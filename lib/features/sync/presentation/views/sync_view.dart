@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/failure.dart';
@@ -8,9 +9,31 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../keys/application/keys_providers.dart';
+import '../../../keys/domain/entities/ssh_key.dart';
 import '../../../security/application/security_providers.dart';
 import '../../application/sync_providers.dart';
 import '../../application/sync_service.dart';
+import '../../domain/sync.dart';
+
+final _historyProvider = FutureProvider.autoDispose<List<SyncVersion>>((ref) async {
+  ref.watch(syncControllerProvider.select((status) => status.value?.settings?.lastSync));
+  return switch (await ref.read(syncControllerProvider.notifier).history()) {
+    Ok(:final value) => value,
+    Err(:final failure) => throw failure,
+  };
+});
+
+String _describeTime(DateTime time, DateTime now) {
+  final hour = '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(time.year, time.month, time.day);
+  return switch (today.difference(day).inDays) {
+    0 => 'Hoy, $hour',
+    1 => 'Ayer, $hour',
+    _ => '${time.day}/${time.month}/${time.year}, $hour',
+  };
+}
 
 class SyncView extends ConsumerWidget {
   const SyncView({super.key});
@@ -19,8 +42,33 @@ class SyncView extends ConsumerWidget {
     ref.read(appLockProvider.notifier).allowNextExit();
     final folder = await ref.read(syncFolderAccessProvider).pick();
     if (folder == null || !context.mounted) return;
+    await _connect(context, ref, folder);
+  }
+
+  Future<void> _chooseGit(BuildContext context, WidgetRef ref) async {
+    final keys = switch (await ref.read(sshKeyRepositoryProvider).getAll()) {
+      Ok(:final value) => value,
+      Err() => const <SshKey>[],
+    };
+    if (!context.mounted) return;
+    if (keys.isEmpty) {
+      _report(context, const ValidationFailure('Primero genera o importa una clave en Claves'));
+      return;
+    }
+    final target = await showDialog<GitTarget>(
+      context: context,
+      builder: (_) => _GitSetupDialog(keys: keys),
+    );
+    if (target == null || !context.mounted) return;
+    await _connect(context, ref, target);
+  }
+
+  Future<void> _connect(BuildContext context, WidgetRef ref, SyncTarget target) async {
     final controller = ref.read(syncControllerProvider.notifier);
-    final hasVault = await ref.read(syncServiceProvider).folderHasVault(folder);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(const SnackBar(content: Text('Comprobando…'), duration: Duration(seconds: 30)));
+    final hasVault = await ref.read(syncServiceProvider).targetHasVault(target);
+    messenger.hideCurrentSnackBar();
     if (!context.mounted) return;
     final joining = switch (hasVault) {
       Ok(:final value) => value,
@@ -31,11 +79,31 @@ class SyncView extends ConsumerWidget {
       context,
       title: joining ? 'Contraseña maestra' : 'Crea la contraseña maestra',
       message: joining
-          ? 'Esta carpeta ya tiene un vault de Shelly. Escribe la contraseña con la que se creó.'
+          ? 'Ya hay un vault de Shelly ahí. Escribe la contraseña con la que se creó.'
           : 'Cifra lo que se sincroniza. Sin ella nadie puede leer el archivo, y no se puede recuperar.',
       confirm: !joining,
-      submit: (password, _) => controller.enable(folder, password),
+      submit: (password, _) => controller.enable(target, password),
     );
+  }
+
+  Future<void> _restore(BuildContext context, WidgetRef ref, SyncVersion version) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Restaurar versión'),
+        content: Text(
+          'Hosts, claves y snippets vuelven a como estaban el ${_describeTime(version.time, DateTime.now()).toLowerCase()}, '
+          'en todos los dispositivos. Lo de después se borra.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Restaurar')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final failure = await ref.read(syncControllerProvider.notifier).restore(version);
+    if (context.mounted) _report(context, failure ?? const ValidationFailure('Versión restaurada'));
   }
 
   bool? _report(BuildContext context, Failure failure) {
@@ -117,15 +185,16 @@ class SyncView extends ConsumerWidget {
                     _Backend(
                       icon: Icons.folder_outlined,
                       name: 'Carpeta local',
-                      detail: settings?.folder.name ?? 'Para Syncthing u otra app',
-                      selected: settings != null,
+                      detail: settings?.target is FolderTarget ? settings!.target.label : 'Para Syncthing u otra app',
+                      selected: settings?.target is FolderTarget,
                       onTap: settings == null && !syncing ? () => _chooseFolder(context, ref) : null,
                     ),
-                    const _Backend(
+                    _Backend(
                       icon: Icons.commit,
                       name: 'Repositorio Git',
-                      detail: 'Próximamente',
-                      selected: false,
+                      detail: settings?.target is GitTarget ? settings!.target.label : 'Privado, por SSH',
+                      selected: settings?.target is GitTarget,
+                      onTap: settings == null && !syncing ? () => _chooseGit(context, ref) : null,
                     ),
                   ],
                 ),
@@ -137,12 +206,16 @@ class SyncView extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Cifrado en el móvil con tu contraseña maestra. La carpeta solo ve un archivo ilegible.',
+                        'Cifrado en el móvil con tu contraseña maestra. El almacenamiento solo ve un archivo ilegible.',
                         style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                       ),
                     ),
                   ],
                 ),
+                if (settings?.target is GitTarget) ...[
+                  const SectionHeader('Historial'),
+                  _History(onRestore: (version) => _restore(context, ref, version)),
+                ],
                 if (settings != null) ...[
                   const SectionHeader('Contraseña'),
                   ShellyCard(
@@ -167,7 +240,7 @@ class SyncView extends ConsumerWidget {
                           style: ShellyText.body.copyWith(color: ShellyColors.danger),
                         ),
                         subtitle: Text(
-                          'Los datos se quedan aquí y en la carpeta',
+                          'Los datos se quedan aquí y en el almacenamiento',
                           style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                         ),
                         onTap: controller.disable,
@@ -305,6 +378,131 @@ class _PasswordDialogState extends State<_PasswordDialog> {
               : const Text('Continuar'),
         ),
       ],
+    );
+  }
+}
+
+class _GitSetupDialog extends StatefulWidget {
+  const _GitSetupDialog({required this.keys});
+
+  final List<SshKey> keys;
+
+  @override
+  State<_GitSetupDialog> createState() => _GitSetupDialogState();
+}
+
+class _GitSetupDialogState extends State<_GitSetupDialog> {
+  final _url = TextEditingController();
+  late SshKey _key = widget.keys.first;
+  String? _error;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (parseGitUrl(_url.text) == null) {
+      setState(() => _error = 'Usa la URL SSH, p. ej. git@github.com:usuario/vault.git');
+      return;
+    }
+    Navigator.pop(context, GitTarget(url: _url.text.trim(), keyId: _key.id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Repositorio Git'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Usa un repositorio privado. Añade la clave pública como clave de despliegue con permiso de escritura.',
+              style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _url,
+              autofocus: true,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: InputDecoration(hintText: 'git@github.com:usuario/vault.git', errorText: _error),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<SshKey>(
+              initialValue: _key,
+              items: [for (final key in widget.keys) DropdownMenuItem(value: key, child: Text(key.name))],
+              onChanged: (key) => setState(() => _key = key ?? _key),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: _key.publicKey));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Clave pública copiada')));
+                }
+              },
+              icon: const Icon(Icons.copy, size: 18),
+              label: const Text('Copiar clave pública'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        FilledButton(onPressed: _submit, child: const Text('Continuar')),
+      ],
+    );
+  }
+}
+
+class _History extends ConsumerWidget {
+  const _History({required this.onRestore});
+
+  final ValueChanged<SyncVersion> onRestore;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(_historyProvider);
+    final now = DateTime.now();
+    return ShellyCard(
+      children: switch (history) {
+        AsyncData(value: final versions) when versions.isEmpty => [
+          ListTile(
+            title: Text('Sin versiones', style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted)),
+          ),
+        ],
+        AsyncData(value: final versions) => [
+          for (final (index, version) in versions.indexed)
+            ListTile(
+              title: Text(_describeTime(version.time, now), style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+              subtitle: index == 0
+                  ? Text('Actual', style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted))
+                  : null,
+              trailing: index == 0
+                  ? null
+                  : TextButton(onPressed: () => onRestore(version), child: const Text('Restaurar')),
+            ),
+        ],
+        AsyncError(:final error) => [
+          ListTile(
+            title: Text(
+              error is Failure ? error.message : 'No se pudo leer el historial',
+              style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
+            ),
+          ),
+        ],
+        _ => [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ],
+      },
     );
   }
 }

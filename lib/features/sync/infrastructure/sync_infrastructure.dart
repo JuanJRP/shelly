@@ -89,14 +89,14 @@ class SafFolderAccess implements SyncFolderAccess {
   static const _channel = MethodChannel('shelly/folder');
 
   @override
-  Future<SyncFolder?> pick() async {
+  Future<FolderTarget?> pick() async {
     final picked = await _channel.invokeMapMethod<String, String>('pick');
     if (picked == null) return null;
-    return (uri: picked['uri']!, name: picked['name']!);
+    return FolderTarget(uri: picked['uri']!, name: picked['name']!);
   }
 
   @override
-  Future<Result<Uint8List?>> read(SyncFolder folder, String name) async {
+  Future<Result<Uint8List?>> read(FolderTarget folder, String name) async {
     try {
       return Ok(await _channel.invokeMethod<Uint8List>('read', {'uri': folder.uri, 'name': name}));
     } on PlatformException catch (e) {
@@ -105,7 +105,7 @@ class SafFolderAccess implements SyncFolderAccess {
   }
 
   @override
-  Future<Result<void>> write(SyncFolder folder, String name, Uint8List bytes) async {
+  Future<Result<void>> write(FolderTarget folder, String name, Uint8List bytes) async {
     try {
       await _channel.invokeMethod<void>('write', {'uri': folder.uri, 'name': name, 'bytes': bytes});
       return const Ok(null);
@@ -129,18 +129,21 @@ class SecureStorageSyncState implements SyncStateStore {
     if (raw == null) return null;
     final data = jsonDecode(raw) as Map<String, Object?>;
     final lastSync = data['lastSync'] as int?;
-    return (
-      folder: (uri: data['uri']! as String, name: data['name']! as String),
-      lastSync: lastSync == null ? null : DateTime.fromMillisecondsSinceEpoch(lastSync),
-    );
+    final SyncTarget target = switch (data['kind']) {
+      'git' => GitTarget(url: data['url']! as String, keyId: data['keyId']! as String),
+      _ => FolderTarget(uri: data['uri']! as String, name: data['name']! as String),
+    };
+    return (target: target, lastSync: lastSync == null ? null : DateTime.fromMillisecondsSinceEpoch(lastSync));
   }
 
   @override
   Future<void> saveSettings(SyncSettings settings) => _storage.write(
     key: _settingsKey,
     value: jsonEncode({
-      'uri': settings.folder.uri,
-      'name': settings.folder.name,
+      ...switch (settings.target) {
+        FolderTarget(:final uri, :final name) => {'kind': 'folder', 'uri': uri, 'name': name},
+        GitTarget(:final url, :final keyId) => {'kind': 'git', 'url': url, 'keyId': keyId},
+      },
       'lastSync': settings.lastSync?.millisecondsSinceEpoch,
     }),
   );

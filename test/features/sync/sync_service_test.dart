@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelly/core/failure.dart';
@@ -16,13 +17,13 @@ typedef Device = ({MemoryVaultStore vault, SyncService sync});
 void main() {
   late MemoryFolder folder;
   var now = DateTime(2026);
-  const sharedFolder = (uri: 'memory', name: 'Sync');
+  const sharedFolder = FolderTarget(uri: 'memory', name: 'Sync');
 
   Device device() {
     final vault = MemoryVaultStore(clock: () => now);
     final sync = SyncService(
       vault: vault,
-      folders: folder,
+      openBackend: (target) async => Ok(_MemoryBackend(folder)),
       crypto: const Argon2SyncCrypto(),
       state: MemorySyncState(),
       clock: () => now,
@@ -78,6 +79,51 @@ void main() {
     okValue(await tablet.sync.unlockWithNewPassword('battery staple'));
   });
 
+  test('does not rewrite the file when nothing changed', () async {
+    final phone = device();
+    await phone.vault.put('hosts', 'a', {'alias': 'web'});
+    okValue(await phone.sync.enable(sharedFolder, 'correct horse'));
+    final written = folder.files[syncFileName];
+
+    tick();
+    okValue(await phone.sync.syncNow());
+    expect(identical(folder.files[syncFileName], written), isTrue);
+  });
+
+  test('restoring a version brings back its records and drops later ones', () async {
+    final phone = device();
+    await phone.vault.put('hosts', 'a', {'alias': 'web'});
+    okValue(await phone.sync.enable(sharedFolder, 'correct horse'));
+    final version = (time: now, file: folder.files[syncFileName]!);
+
+    tick();
+    await phone.vault.remove('hosts', 'a');
+    await phone.vault.put('hosts', 'b', {'alias': 'db'});
+    okValue(await phone.sync.syncNow());
+    tick();
+
+    okValue(await phone.sync.restore(version));
+    expect(phone.vault.collections['hosts'], {
+      'a': {'alias': 'web'},
+    });
+  });
+
+  test('parses SSH Git URLs', () {
+    expect(parseGitUrl('git@github.com:me/vault.git'), (
+      user: 'git',
+      host: 'github.com',
+      port: 22,
+      path: 'me/vault.git',
+    ));
+    expect(parseGitUrl('ssh://deploy@example.com:2222/srv/vault.git'), (
+      user: 'deploy',
+      host: 'example.com',
+      port: 2222,
+      path: '/srv/vault.git',
+    ));
+    expect(parseGitUrl('https://github.com/me/vault.git'), isNull);
+  });
+
   test('newer change wins and a deletion wins a tie', () {
     final merged = mergeSnapshots(
       {
@@ -108,4 +154,19 @@ void main() {
     expect(merged['hosts']!['a']!['data'], {'v': 'remote'});
     expect(merged['hosts']!['b']!['deleted'], isTrue);
   });
+}
+
+class _MemoryBackend implements SyncBackend {
+  _MemoryBackend(this._folder);
+
+  final MemoryFolder _folder;
+
+  @override
+  Future<Result<Uint8List?>> read() async => Ok(_folder.files[syncFileName]);
+
+  @override
+  Future<Result<void>> write(Uint8List bytes) async {
+    _folder.files[syncFileName] = bytes;
+    return const Ok(null);
+  }
 }

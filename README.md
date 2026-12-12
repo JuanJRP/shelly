@@ -30,7 +30,7 @@ Hecho:
 
 - Bloqueo con PIN o huella, bloqueo automático y ocultar en apps recientes
 - Barra de teclas (esc, tab, ctrl, alt, F1-F12, flechas), copiar y pegar, teclado físico
-- Sincronización cifrada con contraseña maestra a través de una carpeta local (Syncthing)
+- Sincronización cifrada con contraseña maestra a través de una carpeta local (Syncthing) o un repositorio Git por SSH, con historial y restauración
 
 ## Instalación
 Descargar el APK desde los releases de GitHub. No se publica en Google Play.
