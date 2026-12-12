@@ -7,6 +7,7 @@ import '../features/hosts/presentation/views/hosts_view.dart';
 import '../features/keys/presentation/views/keys_view.dart';
 import '../features/settings/presentation/views/settings_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
+import '../features/terminal/presentation/views/terminal_screen.dart';
 import 'home_shell.dart';
 
 GoRouter createRouter() {
@@ -15,6 +16,11 @@ GoRouter createRouter() {
     navigatorKey: rootKey,
     initialLocation: '/hosts',
     routes: [
+      GoRoute(
+        path: '/terminal/:id',
+        parentNavigatorKey: rootKey,
+        builder: (_, state) => TerminalScreen(hostId: state.pathParameters['id']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
