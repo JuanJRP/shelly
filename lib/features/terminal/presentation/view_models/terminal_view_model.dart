@@ -11,6 +11,7 @@ import '../../../connection/application/connection_providers.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
+import '../../../hosts/domain/entities/host.dart';
 import '../../../snippets/application/snippets_providers.dart';
 import '../../application/open_sessions.dart';
 import '../../domain/modifiers.dart';
@@ -133,7 +134,10 @@ class TerminalViewModel extends Notifier<TerminalState> {
     final hostId = this.hostId;
 
     final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
-      Ok(value: (host: final host?, groups: _, identities: _)) => host,
+      Ok(value: (host: final host?, :final groups, identities: _)) => withGroupDefaults(
+        host,
+        groups.where((g) => g.id == host.groupId).firstOrNull,
+      ),
       Ok() => null,
       Err() => null,
     };

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../keys/application/keys_providers.dart';
 import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/host_repository.dart';
+import '../domain/services/text_file_picker.dart';
+import 'use_cases/organize_hosts.dart';
 import 'use_cases/create_group.dart';
 import 'use_cases/delete_host.dart';
 import 'use_cases/load_host_form.dart';
@@ -22,6 +24,11 @@ final loadHostListProvider = Provider(
 );
 final saveHostProvider = Provider((ref) => SaveHost(ref.watch(hostRepositoryProvider)));
 final deleteHostProvider = Provider((ref) => DeleteHost(ref.watch(hostRepositoryProvider)));
+final textFilePickerProvider = Provider<TextFilePicker>(
+  (_) => throw UnimplementedError('textFilePickerProvider must be overridden'),
+);
+final saveGroupProvider = Provider((ref) => SaveGroup(ref.watch(groupRepositoryProvider)));
+final importSshConfigProvider = Provider((ref) => ImportSshConfig(ref.watch(hostRepositoryProvider)));
 final createGroupProvider = Provider((ref) => CreateGroup(ref.watch(groupRepositoryProvider)));
 final loadHostFormProvider = Provider(
   (ref) => LoadHostForm(

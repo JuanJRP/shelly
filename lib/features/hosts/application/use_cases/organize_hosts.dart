@@ -1,0 +1,74 @@
+import '../../../../core/failure.dart';
+import '../../../../core/id.dart';
+import '../../../../core/result.dart';
+import '../../domain/entities/group.dart';
+import '../../domain/entities/host.dart';
+import '../../domain/repositories/group_repository.dart';
+import '../../domain/repositories/host_repository.dart';
+import '../../domain/ssh_config.dart';
+import '../../domain/value_objects/hostname.dart';
+import '../../domain/value_objects/port.dart';
+
+typedef GroupDraft = ({String name, String username, String? identityId, String startupCommand});
+
+class SaveGroup {
+  const SaveGroup(this._groups);
+
+  final GroupRepository _groups;
+
+  Future<Result<Group>> call(Group group, GroupDraft draft) async {
+    final name = draft.name.trim();
+    if (name.isEmpty) return const Err(ValidationFailure('Ponle un nombre al grupo', field: 'name'));
+    String? optional(String text) => text.trim().isEmpty ? null : text.trim();
+    final updated = group.copyWith(
+      name: name,
+      username: optional(draft.username),
+      identityId: draft.identityId,
+      startupCommand: optional(draft.startupCommand),
+    );
+    return switch (await _groups.save(updated)) {
+      Ok() => Ok(updated),
+      Err(:final failure) => Err(failure),
+    };
+  }
+}
+
+typedef ImportSummary = ({int added, int skipped});
+
+/// Adds the config's hosts; aliases that already exist are left alone so importing twice changes nothing.
+class ImportSshConfig {
+  const ImportSshConfig(this._hosts);
+
+  final HostRepository _hosts;
+
+  Future<Result<ImportSummary>> call(String config) async {
+    final Set<String> existing;
+    switch (await _hosts.getAll()) {
+      case Ok(:final value):
+        existing = {for (final host in value) host.alias.toLowerCase()};
+      case Err(:final failure):
+        return Err(failure);
+    }
+    var added = 0;
+    var skipped = 0;
+    for (final entry in parseSshConfig(config)) {
+      final address = Hostname.create(entry.address);
+      final port = Port.create(entry.port);
+      if (existing.contains(entry.alias.toLowerCase()) || address is! Ok<Hostname> || port is! Ok<Port>) {
+        skipped++;
+        continue;
+      }
+      final host = Host(
+        id: newId(),
+        alias: entry.alias,
+        address: address.value,
+        port: port.value,
+        username: entry.username,
+      );
+      if (await _hosts.save(host) case Err(:final failure)) return Err(failure);
+      existing.add(entry.alias.toLowerCase());
+      added++;
+    }
+    return Ok((added: added, skipped: skipped));
+  }
+}

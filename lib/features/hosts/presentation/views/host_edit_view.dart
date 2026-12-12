@@ -27,6 +27,8 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   final _address = TextEditingController();
   final _port = TextEditingController(text: '22');
   final _username = TextEditingController();
+  final _startupCommand = TextEditingController();
+  final _tags = TextEditingController();
   String? _groupId;
   String? _identityId;
   ValidationFailure? _error;
@@ -37,7 +39,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
 
   @override
   void dispose() {
-    for (final c in [_alias, _address, _port, _username]) {
+    for (final c in [_alias, _address, _port, _username, _startupCommand, _tags]) {
       c.dispose();
     }
     super.dispose();
@@ -51,6 +53,8 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       _address.text = host.address.value;
       _port.text = '${host.port.value}';
       _username.text = host.username ?? '';
+      _startupCommand.text = host.startupCommand ?? '';
+      _tags.text = host.tags.join(', ');
       _groupId = host.groupId;
       _identityId = host.identityId;
     }
@@ -65,6 +69,8 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       username: _username.text,
       groupId: _groupId,
       identityId: _identityId,
+      startupCommand: _startupCommand.text,
+      tags: _tags.text,
     ));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -104,6 +110,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
 
   Widget _buildForm(HostForm form) {
     final identity = form.identities.where((i) => i.id == _identityId).firstOrNull;
+    final group = form.groups.where((g) => g.id == _groupId).firstOrNull;
     return Column(
       children: [
         FormHeader(
@@ -147,6 +154,19 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 label: 'Grupo',
                 value: form.groups.where((g) => g.id == _groupId).firstOrNull?.name ?? 'Sin grupo',
                 onTap: () => _pickGroup(form),
+              ),
+              LabeledField(
+                label: 'Etiquetas',
+                controller: _tags,
+                hint: 'casa, raspberry',
+                helper: 'Separadas por comas; sirven para filtrar la lista',
+              ),
+              LabeledField(
+                label: 'Comando inicial',
+                controller: _startupCommand,
+                hint: group?.startupCommand ?? 'tmux new -A -s main',
+                mono: true,
+                helper: 'Se escribe al conectar',
               ),
             ],
           ),

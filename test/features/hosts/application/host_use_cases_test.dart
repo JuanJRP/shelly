@@ -10,8 +10,16 @@ import 'package:shelly/features/hosts/infrastructure/vault_host_repository.dart'
 
 import '../../../support/memory_vault_store.dart';
 
-HostDraft draft({String alias = '', String address = 'nas.lan', String port = '22', String? groupId}) =>
-    (alias: alias, address: address, port: port, username: '', groupId: groupId, identityId: null);
+HostDraft draft({String alias = '', String address = 'nas.lan', String port = '22', String? groupId}) => (
+  alias: alias,
+  address: address,
+  port: port,
+  username: '',
+  groupId: groupId,
+  identityId: null,
+  startupCommand: '',
+  tags: '',
+);
 
 void main() {
   late VaultHostRepository hosts;
@@ -43,7 +51,7 @@ void main() {
 
     test('editing keeps the fields the form does not show', () async {
       final created = okValue(await SaveHost(hosts)(draft()));
-      okValue(await hosts.save(created.copyWith(startupCommand: 'tmux a', tags: ['casa'])));
+      okValue(await hosts.save(created.copyWith(jumpHostId: 'bastion')));
       final existing = okValue(await hosts.getAll()).single;
 
       final edited = okValue(
@@ -55,8 +63,7 @@ void main() {
 
       expect(edited.id, created.id);
       expect(edited.port.value, 2222);
-      expect(edited.startupCommand, 'tmux a');
-      expect(edited.tags, ['casa']);
+      expect(edited.jumpHostId, 'bastion');
       expect(okValue(await hosts.getAll()), hasLength(1));
     });
   });

@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Group {
 
- String get id; String get name;
+ String get id; String get name; String? get username; String? get identityId; String? get startupCommand;
 /// Create a copy of Group
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $GroupCopyWith<Group> get copyWith => _$GroupCopyWithImpl<Group>(this as Group, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Group&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Group&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode => Object.hash(runtimeType,id,name,username,identityId,startupCommand);
 
 @override
 String toString() {
-  return 'Group(id: $id, name: $name)';
+  return 'Group(id: $id, name: $name, username: $username, identityId: $identityId, startupCommand: $startupCommand)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $GroupCopyWith<$Res>  {
   factory $GroupCopyWith(Group value, $Res Function(Group) _then) = _$GroupCopyWithImpl;
 @useResult
 $Res call({
- String id, String name
+ String id, String name, String? username, String? identityId, String? startupCommand
 });
 
 
@@ -62,11 +62,14 @@ class _$GroupCopyWithImpl<$Res>
 
 /// Create a copy of Group
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? username = freezed,Object? identityId = freezed,Object? startupCommand = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String?,identityId: freezed == identityId ? _self.identityId : identityId // ignore: cast_nullable_to_non_nullable
+as String?,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -151,10 +154,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? username,  String? identityId,  String? startupCommand)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Group() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.username,_that.identityId,_that.startupCommand);case _:
   return orElse();
 
 }
@@ -172,10 +175,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? username,  String? identityId,  String? startupCommand)  $default,) {final _that = this;
 switch (_that) {
 case _Group():
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.username,_that.identityId,_that.startupCommand);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -192,10 +195,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? username,  String? identityId,  String? startupCommand)?  $default,) {final _that = this;
 switch (_that) {
 case _Group() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.username,_that.identityId,_that.startupCommand);case _:
   return null;
 
 }
@@ -207,11 +210,14 @@ return $default(_that.id,_that.name);case _:
 
 
 class _Group implements Group {
-  const _Group({required this.id, required this.name});
+  const _Group({required this.id, required this.name, this.username, this.identityId, this.startupCommand});
   
 
 @override final  String id;
 @override final  String name;
+@override final  String? username;
+@override final  String? identityId;
+@override final  String? startupCommand;
 
 /// Create a copy of Group
 /// with the given fields replaced by the non-null parameter values.
@@ -223,16 +229,16 @@ _$GroupCopyWith<_Group> get copyWith => __$GroupCopyWithImpl<_Group>(this, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Group&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Group&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode => Object.hash(runtimeType,id,name,username,identityId,startupCommand);
 
 @override
 String toString() {
-  return 'Group(id: $id, name: $name)';
+  return 'Group(id: $id, name: $name, username: $username, identityId: $identityId, startupCommand: $startupCommand)';
 }
 
 
@@ -243,7 +249,7 @@ abstract mixin class _$GroupCopyWith<$Res> implements $GroupCopyWith<$Res> {
   factory _$GroupCopyWith(_Group value, $Res Function(_Group) _then) = __$GroupCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name
+ String id, String name, String? username, String? identityId, String? startupCommand
 });
 
 
@@ -260,11 +266,14 @@ class __$GroupCopyWithImpl<$Res>
 
 /// Create a copy of Group
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? username = freezed,Object? identityId = freezed,Object? startupCommand = freezed,}) {
   return _then(_Group(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String?,identityId: freezed == identityId ? _self.identityId : identityId // ignore: cast_nullable_to_non_nullable
+as String?,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

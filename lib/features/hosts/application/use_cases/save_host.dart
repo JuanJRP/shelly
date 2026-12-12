@@ -6,7 +6,16 @@ import '../../domain/repositories/host_repository.dart';
 import '../../domain/value_objects/hostname.dart';
 import '../../domain/value_objects/port.dart';
 
-typedef HostDraft = ({String alias, String address, String port, String username, String? groupId, String? identityId});
+typedef HostDraft = ({
+  String alias,
+  String address,
+  String port,
+  String username,
+  String? groupId,
+  String? identityId,
+  String startupCommand,
+  String tags,
+});
 
 class SaveHost {
   const SaveHost(this._hosts);
@@ -36,6 +45,8 @@ class SaveHost {
       username: username,
       groupId: draft.groupId,
       identityId: draft.identityId,
+      startupCommand: draft.startupCommand.trim().isEmpty ? null : draft.startupCommand.trim(),
+      tags: parseTags(draft.tags),
     );
 
     return switch (await _hosts.save(host)) {
@@ -44,3 +55,9 @@ class SaveHost {
     };
   }
 }
+
+/// Comma or space separated, lower case, without repeats.
+List<String> parseTags(String text) => {
+  for (final tag in text.split(RegExp(r'[,\s]+')))
+    if (tag.trim().isNotEmpty) tag.trim().toLowerCase(),
+}.toList();

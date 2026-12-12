@@ -14,6 +14,7 @@ import java.util.concurrent.Executors
 class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHandler {
     companion object {
         const val PICK_REQUEST = 4210
+        const val OPEN_TEXT_REQUEST = 4211
     }
 
     private val io = Executors.newSingleThreadExecutor()
@@ -23,6 +24,7 @@ class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHa
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pick" -> pick(result)
+            "openText" -> openText(result)
             "read" -> background(result) { read(Uri.parse(call.argument<String>("uri")), call.argument<String>("name")!!) }
             "write" -> background(result) {
                 write(Uri.parse(call.argument<String>("uri")), call.argument<String>("name")!!, call.argument<ByteArray>("bytes")!!)
@@ -40,6 +42,23 @@ class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHa
                 Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
         )
         activity.startActivityForResult(intent, PICK_REQUEST)
+    }
+
+    private var pendingText: MethodChannel.Result? = null
+
+    private fun openText(result: MethodChannel.Result) {
+        pendingText?.success(null)
+        pendingText = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        activity.startActivityForResult(intent, OPEN_TEXT_REQUEST)
+    }
+
+    fun onTextOpened(resultCode: Int, data: Intent?) {
+        val result = pendingText ?: return
+        pendingText = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) return result.success(null)
+        background(result) { activity.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }
     }
 
     fun onPicked(resultCode: Int, data: Intent?) {

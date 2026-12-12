@@ -17,6 +17,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == FolderChannel.PICK_REQUEST) folders.onPicked(resultCode, data)
+        if (requestCode == FolderChannel.OPEN_TEXT_REQUEST) folders.onTextOpened(resultCode, data)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

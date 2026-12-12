@@ -6,6 +6,7 @@ import '../features/connection/infrastructure/vault_known_host_repository.dart';
 import '../features/hosts/application/hosts_providers.dart';
 import '../features/hosts/infrastructure/vault_group_repository.dart';
 import '../features/hosts/infrastructure/vault_host_repository.dart';
+import '../features/hosts/infrastructure/document_text_file_picker.dart';
 import '../features/keys/application/keys_providers.dart';
 import '../features/keys/infrastructure/dartssh2_key_tool.dart';
 import '../features/keys/infrastructure/vault_key_repositories.dart';
@@ -50,6 +51,7 @@ List<Override> dependencies(
   windowPrivacyProvider.overrideWithValue(windowPrivacy ?? const MethodChannelWindowPrivacy()),
   syncFolderAccessProvider.overrideWithValue(folders ?? const SafFolderAccess()),
   snippetRepositoryProvider.overrideWithValue(VaultSnippetRepository(vaultStore)),
+  textFilePickerProvider.overrideWithValue(const DocumentTextFilePicker()),
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   sessionKeeperProvider.overrideWithValue(sessionKeeper ?? const ForegroundSessionKeeper()),
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
