@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xterm/xterm.dart';
 
@@ -8,6 +9,7 @@ import '../../../connection/application/use_cases/connect_to_host.dart';
 import '../terminal_theme.dart';
 import '../view_models/terminal_view_model.dart';
 import '../widgets/connection_dialogs.dart';
+import '../widgets/key_bar.dart';
 
 class TerminalScreen extends ConsumerStatefulWidget {
   const TerminalScreen({super.key, required this.hostId});
@@ -20,6 +22,34 @@ class TerminalScreen extends ConsumerStatefulWidget {
 
 class _TerminalScreenState extends ConsumerState<TerminalScreen> implements ConnectionPrompts {
   TerminalViewModel get _viewModel => ref.read(terminalViewModelProvider(widget.hostId).notifier);
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _toggleKeyboard() {
+    if (_focus.hasFocus) {
+      _focus.unfocus();
+    } else {
+      _focus.requestFocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    }
+  }
+
+  Future<void> _copy() async {
+    final text = _viewModel.takeSelection();
+    if (text == null || text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copiado')));
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (data?.text case final text? when text.isNotEmpty) _viewModel.paste(text);
+  }
 
   @override
   void initState() {
@@ -82,12 +112,35 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
         body: SafeArea(
           child: Column(
             children: [
-              _TopBar(title: state.title, status: state.status, onBack: () => Navigator.maybePop(context)),
+              _TopBar(
+                title: state.title,
+                status: state.status,
+                onBack: () => Navigator.maybePop(context),
+                actions: [
+                  ListenableBuilder(
+                    listenable: _viewModel.controller,
+                    builder: (_, _) => _viewModel.controller.selection == null
+                        ? const SizedBox.shrink()
+                        : IconButton(
+                            tooltip: 'Copiar selección',
+                            onPressed: _copy,
+                            icon: const Icon(Icons.copy, color: ShellyColors.accent),
+                          ),
+                  ),
+                  IconButton(
+                    tooltip: 'Pegar',
+                    onPressed: state.status is Connected ? _paste : null,
+                    icon: const Icon(Icons.content_paste, color: ShellyColors.inkSecondary),
+                  ),
+                ],
+              ),
               Expanded(
                 child: Stack(
                   children: [
                     TerminalView(
                       _viewModel.terminal,
+                      controller: _viewModel.controller,
+                      focusNode: _focus,
                       theme: shellyTerminalTheme,
                       textStyle: shellyTerminalStyle,
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -103,6 +156,16 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                   ],
                 ),
               ),
+              if (state.status is Connected)
+                KeyBar(
+                  ctrl: state.ctrl,
+                  alt: state.alt,
+                  onToggleCtrl: _viewModel.toggleCtrl,
+                  onToggleAlt: _viewModel.toggleAlt,
+                  onKey: _viewModel.sendKey,
+                  onText: _viewModel.sendText,
+                  onToggleKeyboard: _toggleKeyboard,
+                ),
             ],
           ),
         ),
@@ -112,11 +175,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.status, required this.onBack});
+  const _TopBar({required this.title, required this.status, required this.onBack, required this.actions});
 
   final String title;
   final TerminalStatus status;
   final VoidCallback onBack;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +226,7 @@ class _TopBar extends StatelessWidget {
               ],
             ),
           ),
+          ...actions,
         ],
       ),
     );

@@ -29,8 +29,7 @@ Hecho:
 - Generar claves Ed25519, ECDSA y RSA; importar claves con passphrase; identidades
 
 - Bloqueo con PIN o huella, bloqueo automático y ocultar en apps recientes
-
-En curso: barra de teclas de la terminal.
+- Barra de teclas (esc, tab, ctrl, alt, F1-F12, flechas), copiar y pegar, teclado físico
 
 ## Instalación
 Descargar el APK desde los releases de GitHub. No se publica en Google Play.
