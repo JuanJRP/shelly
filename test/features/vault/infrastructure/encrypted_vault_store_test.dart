@@ -18,9 +18,9 @@ class MemoryKeySource implements VaultKeySource {
 }
 
 T okValue<T>(Result<T> result) => switch (result) {
-      Ok(:final value) => value,
-      Err(:final failure) => throw TestFailure('Expected Ok, got $failure'),
-    };
+  Ok(:final value) => value,
+  Err(:final failure) => throw TestFailure('Expected Ok, got $failure'),
+};
 
 void main() {
   late Directory dir;
@@ -88,7 +88,9 @@ void main() {
 
   test('concurrent writes are all kept', () async {
     final store = openStore();
-    await Future.wait([for (var i = 0; i < 20; i++) store.put('snippets', '$i', {'n': i})]);
+    await Future.wait([
+      for (var i = 0; i < 20; i++) store.put('snippets', '$i', {'n': i}),
+    ]);
 
     expect(okValue(await openStore().readCollection('snippets')), hasLength(20));
   });
