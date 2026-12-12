@@ -2,8 +2,17 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'ssh_key.freezed.dart';
 
-enum KeyType { ed25519, ecdsa, rsa }
+enum KeyType {
+  ed25519('Ed25519'),
+  ecdsa('ECDSA'),
+  rsa('RSA');
 
+  const KeyType(this.label);
+
+  final String label;
+}
+
+/// [privateKey] is kept unencrypted in OpenSSH PEM form: the vault around it is what protects it.
 @freezed
 abstract class SshKey with _$SshKey {
   const factory SshKey({
@@ -12,6 +21,6 @@ abstract class SshKey with _$SshKey {
     required KeyType type,
     required String publicKey,
     required String privateKey,
-    @Default(false) bool hasPassphrase,
+    required String fingerprint,
   }) = _SshKey;
 }
