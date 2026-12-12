@@ -10,6 +10,7 @@ import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../security/application/security_providers.dart';
 import '../../../security/domain/entities/security_settings.dart';
+import '../../../sync/application/sync_providers.dart';
 
 final _biometricAvailableProvider = FutureProvider.autoDispose((ref) => ref.watch(biometricAuthProvider).isAvailable());
 
@@ -29,6 +30,22 @@ class SettingsView extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
+                const SizedBox(height: 8),
+                ShellyCard(
+                  children: [
+                    ListTile(
+                      minTileHeight: 64,
+                      leading: const Icon(Icons.sync, color: ShellyColors.accent),
+                      title: Text('Sincronización', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                      subtitle: Text(
+                        describeLastSync(ref.watch(syncControllerProvider).value?.settings, ref.read(clockProvider)()),
+                        style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                      ),
+                      trailing: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+                      onTap: () => context.push('/settings/sync'),
+                    ),
+                  ],
+                ),
                 const SectionHeader('Seguridad'),
                 ShellyCard(
                   children: [

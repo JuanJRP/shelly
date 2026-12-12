@@ -6,6 +6,7 @@ import 'package:cryptography/cryptography.dart';
 
 import '../../../core/failure.dart';
 import '../../../core/result.dart';
+import '../domain/merge.dart';
 import '../domain/vault_store.dart';
 import 'vault_key_source.dart';
 
@@ -47,6 +48,14 @@ class EncryptedVaultStore implements VaultStore {
   @override
   Future<Result<void>> remove(String collection, String id) =>
       _serialized(() => _write(collection, id, {'updatedAt': _now(), 'deleted': true}));
+
+  @override
+  Future<Result<VaultSnapshot>> mergeIn(VaultSnapshot incoming) => _serialized(() async {
+    final merged = mergeSnapshots(await _load(), incoming);
+    await _save(merged);
+    _collections = merged;
+    return Ok(merged);
+  });
 
   int _now() => _clock().toUtc().millisecondsSinceEpoch;
 

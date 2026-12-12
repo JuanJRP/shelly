@@ -25,3 +25,8 @@ final class ConnectionFailure extends Failure {
 final class CancelledFailure extends Failure {
   const CancelledFailure() : super('Cancelled by the user');
 }
+
+/// The synced file was re-encrypted with another master password on a different device.
+final class PasswordChangedFailure extends Failure {
+  const PasswordChangedFailure() : super('La contraseña maestra cambió en otro dispositivo');
+}

@@ -1,5 +1,6 @@
 package io.github.juanjrp.shelly
 
+import android.content.Intent
 import android.os.Build
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -8,6 +9,14 @@ import io.flutter.plugin.common.MethodChannel
 
 // FlutterFragmentActivity is required by local_auth's biometric prompt.
 class MainActivity : FlutterFragmentActivity() {
+    private val folders by lazy { FolderChannel(this) }
+
+    @Deprecated("Still the only callback for a plain startActivityForResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == FolderChannel.PICK_REQUEST) folders.onPicked(resultCode, data)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/window").setMethodCallHandler { call, result ->
@@ -23,5 +32,6 @@ class MainActivity : FlutterFragmentActivity() {
             }
             result.success(null)
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/folder").setMethodCallHandler(folders)
     }
 }
