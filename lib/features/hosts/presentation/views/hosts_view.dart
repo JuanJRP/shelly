@@ -8,6 +8,7 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../terminal/application/open_sessions.dart';
 import '../../domain/entities/host.dart';
 import '../view_models/hosts_view_model.dart';
 import '../widgets/host_actions_sheet.dart';
@@ -21,6 +22,8 @@ class HostsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(hostsViewModelProvider);
+    final sessions = ref.watch(openSessionsProvider);
+    final openHosts = {for (final s in sessions) s.hostId};
     return ScreenPage(
       title: 'Hosts',
       action: IconButton(
@@ -33,6 +36,7 @@ class HostsView extends ConsumerWidget {
         AsyncData(value: final sections) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
+            if (sessions.isNotEmpty) ...[_OpenSessionsBanner(sessions: sessions), const SizedBox(height: 8)],
             for (final (i, section) in sections.indexed) ...[
               SectionHeader(section.group?.name ?? 'Sin grupo', trailing: '${section.hosts.length}'),
               ShellyCard(
@@ -41,7 +45,8 @@ class HostsView extends ConsumerWidget {
                     HostTile(
                       host: host,
                       color: _groupColors[i % _groupColors.length],
-                      onTap: () => context.push('/terminal/${host.id}'),
+                      open: openHosts.contains(host.id),
+                      onTap: () => openTerminal(context, ref, host.id),
                       onLongPress: () => _showActions(context, ref, host, _groupColors[i % _groupColors.length]),
                     ),
                 ],
@@ -64,8 +69,9 @@ class HostsView extends ConsumerWidget {
   Future<void> _showActions(BuildContext context, WidgetRef ref, Host host, Color color) async {
     final action = await showHostActions(context, host, color);
     if (action == null || !context.mounted) return;
+    if (action == HostAction.connect) return openTerminal(context, ref, host.id);
     if (action != HostAction.delete) {
-      await context.push(action == HostAction.connect ? '/terminal/${host.id}' : '/hosts/${host.id}');
+      await context.push('/hosts/${host.id}');
       return;
     }
     final confirmed = await _confirmDelete(context, host);
@@ -119,6 +125,41 @@ class _EmptyHosts extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Goes back to the host's open session, or starts one.
+Future<void> openTerminal(BuildContext context, WidgetRef ref, String hostId) {
+  final sessions = ref.read(openSessionsProvider.notifier);
+  return context.push('/terminal/${sessions.latestFor(hostId) ?? sessions.open(hostId)}');
+}
+
+class _OpenSessionsBanner extends StatelessWidget {
+  const _OpenSessionsBanner({required this.sessions});
+
+  final List<OpenSession> sessions;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = sessions.length;
+    return ShellyCard(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.terminal, color: ShellyColors.success),
+          title: Text(
+            count == 1 ? '1 sesión abierta' : '$count sesiones abiertas',
+            style: ShellyText.body.copyWith(color: ShellyColors.ink),
+          ),
+          subtitle: Text(
+            sessions.map((s) => s.title).where((t) => t.isNotEmpty).join(', '),
+            overflow: TextOverflow.ellipsis,
+            style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+          ),
+          trailing: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+          onTap: () => context.push('/terminal/${sessions.last.id}'),
+        ),
+      ],
     );
   }
 }

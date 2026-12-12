@@ -8,6 +8,7 @@ import 'package:shelly/features/security/domain/entities/security_settings.dart'
 import 'package:shelly/features/security/domain/repositories/security_settings_repository.dart';
 import 'package:shelly/features/security/domain/services/security_services.dart';
 import 'package:shelly/features/sync/domain/sync.dart';
+import 'package:shelly/features/terminal/domain/session_keeper.dart';
 import 'package:shelly/features/vault/domain/vault_store.dart';
 
 import 'memory_vault_store.dart';
@@ -97,6 +98,11 @@ class MemorySyncState implements SyncStateStore {
   Future<void> clear() async => settings = key = null;
 }
 
+class NoSessionKeeper implements SessionKeeper {
+  @override
+  Future<void> update(List<String> titles) async {}
+}
+
 class _Unlocked extends AppLock {
   @override
   LockStatus build() => LockStatus.unlocked;
@@ -119,6 +125,7 @@ List<Override> testDependencies({
     windowPrivacy: NoWindowPrivacy(),
     folders: MemoryFolder(),
     syncState: MemorySyncState(),
+    sessionKeeper: NoSessionKeeper(),
   ),
   if (!locked) appLockProvider.overrideWith(_Unlocked.new),
 ];

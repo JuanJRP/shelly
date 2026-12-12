@@ -17,6 +17,9 @@ class FakeShell implements ShellSession {
   Stream<List<int>> get output => const Stream.empty();
   @override
   Future<void> get done => Future.value();
+
+  @override
+  int? get exitCode => 0;
   @override
   void write(List<int> data) {}
   @override

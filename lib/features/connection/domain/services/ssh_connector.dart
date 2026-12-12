@@ -8,6 +8,9 @@ abstract interface class ShellSession {
 
   Future<void> get done;
 
+  /// Set when the remote shell exited on its own; null when the connection dropped.
+  int? get exitCode;
+
   void write(List<int> data);
 
   void resize(int columns, int rows);
