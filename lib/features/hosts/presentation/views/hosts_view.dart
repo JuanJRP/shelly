@@ -41,7 +41,7 @@ class HostsView extends ConsumerWidget {
                     HostTile(
                       host: host,
                       color: _groupColors[i % _groupColors.length],
-                      onTap: () => context.push('/hosts/${host.id}'),
+                      onTap: () => context.push('/terminal/${host.id}'),
                       onLongPress: () => _showActions(context, ref, host, _groupColors[i % _groupColors.length]),
                     ),
                 ],
@@ -64,8 +64,8 @@ class HostsView extends ConsumerWidget {
   Future<void> _showActions(BuildContext context, WidgetRef ref, Host host, Color color) async {
     final action = await showHostActions(context, host, color);
     if (action == null || !context.mounted) return;
-    if (action == HostAction.edit) {
-      await context.push('/hosts/${host.id}');
+    if (action != HostAction.delete) {
+      await context.push(action == HostAction.connect ? '/terminal/${host.id}' : '/hosts/${host.id}');
       return;
     }
     final confirmed = await _confirmDelete(context, host);

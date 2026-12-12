@@ -5,30 +5,34 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../domain/entities/host.dart';
 import 'host_badge.dart';
 
-enum HostAction { edit, delete }
+enum HostAction { connect, edit, delete }
 
 Future<HostAction?> showHostActions(BuildContext context, Host host, Color color) {
   return showModalBottomSheet<HostAction>(
     context: context,
+    isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: HostBadge(host: host, color: color),
-            title: Text(host.alias, style: ShellyText.title.copyWith(color: ShellyColors.ink)),
-            subtitle: Text(hostTarget(host), style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
-          ),
-          const Divider(color: ShellyColors.divider),
-          _ActionTile(icon: Icons.edit_outlined, label: 'Editar', action: HostAction.edit),
-          _ActionTile(
-            icon: Icons.delete_outline,
-            label: 'Eliminar',
-            action: HostAction.delete,
-            color: ShellyColors.danger,
-          ),
-          const SizedBox(height: 8),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: HostBadge(host: host, color: color),
+              title: Text(host.alias, style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+              subtitle: Text(hostTarget(host), style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
+            ),
+            const Divider(color: ShellyColors.divider),
+            _ActionTile(icon: Icons.terminal, label: 'Conectar', action: HostAction.connect),
+            _ActionTile(icon: Icons.edit_outlined, label: 'Editar', action: HostAction.edit),
+            _ActionTile(
+              icon: Icons.delete_outline,
+              label: 'Eliminar',
+              action: HostAction.delete,
+              color: ShellyColors.danger,
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     ),
   );
