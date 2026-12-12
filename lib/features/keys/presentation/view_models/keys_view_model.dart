@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/result.dart';
+import '../../../vault/application/vault_providers.dart';
 import '../../application/keys_providers.dart';
 import '../../application/use_cases/key_use_cases.dart';
 import '../../domain/entities/identity.dart';
@@ -10,10 +11,13 @@ final keysViewModelProvider = AsyncNotifierProvider<KeysViewModel, KeysOverview>
 
 class KeysViewModel extends AsyncNotifier<KeysOverview> {
   @override
-  Future<KeysOverview> build() async => switch (await ref.watch(loadKeysProvider)()) {
-    Ok(:final value) => value,
-    Err(:final failure) => throw failure,
-  };
+  Future<KeysOverview> build() async {
+    ref.watch(vaultRevisionProvider);
+    return switch (await ref.watch(loadKeysProvider)()) {
+      Ok(:final value) => value,
+      Err(:final failure) => throw failure,
+    };
+  }
 
   Future<Result<SshKey>> generate(String name, KeyType type) =>
       _refreshAfter(ref.read(generateKeyProvider)(name, type));

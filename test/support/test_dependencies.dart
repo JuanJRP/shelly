@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/misc.dart';
+import 'package:shelly/core/result.dart';
 import 'package:shelly/app/dependencies.dart';
 import 'package:shelly/features/security/application/security_providers.dart';
 import 'package:shelly/features/security/domain/entities/security_settings.dart';
 import 'package:shelly/features/security/domain/repositories/security_settings_repository.dart';
 import 'package:shelly/features/security/domain/services/security_services.dart';
+import 'package:shelly/features/sync/domain/sync.dart';
 import 'package:shelly/features/vault/domain/vault_store.dart';
 
 import 'memory_vault_store.dart';
@@ -57,6 +61,42 @@ class NoWindowPrivacy implements WindowPrivacy {
   Future<void> setHiddenInRecents(bool hidden) async {}
 }
 
+class MemoryFolder implements SyncFolderAccess {
+  final files = <String, Uint8List>{};
+
+  @override
+  Future<SyncFolder?> pick() async => (uri: 'memory', name: 'Sync');
+
+  @override
+  Future<Result<Uint8List?>> read(SyncFolder folder, String name) async => Ok(files[name]);
+
+  @override
+  Future<Result<void>> write(SyncFolder folder, String name, Uint8List bytes) async {
+    files[name] = bytes;
+    return const Ok(null);
+  }
+}
+
+class MemorySyncState implements SyncStateStore {
+  SyncSettings? settings;
+  SyncKey? key;
+
+  @override
+  Future<SyncSettings?> loadSettings() async => settings;
+
+  @override
+  Future<void> saveSettings(SyncSettings settings) async => this.settings = settings;
+
+  @override
+  Future<SyncKey?> loadKey() async => key;
+
+  @override
+  Future<void> saveKey(SyncKey key) async => this.key = key;
+
+  @override
+  Future<void> clear() async => settings = key = null;
+}
+
 class _Unlocked extends AppLock {
   @override
   LockStatus build() => LockStatus.unlocked;
@@ -77,6 +117,8 @@ List<Override> testDependencies({
     securitySettings: settings ?? MemorySettingsRepository(),
     biometrics: biometrics ?? FakeBiometrics(),
     windowPrivacy: NoWindowPrivacy(),
+    folders: MemoryFolder(),
+    syncState: MemorySyncState(),
   ),
   if (!locked) appLockProvider.overrideWith(_Unlocked.new),
 ];

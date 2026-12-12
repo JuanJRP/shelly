@@ -52,6 +52,7 @@ final appLockProvider = NotifierProvider<AppLock, LockStatus>(AppLock.new);
 class AppLock extends Notifier<LockStatus> {
   DateTime? _backgroundedAt;
   Timer? _idleTimer;
+  bool _exitAllowed = false;
 
   @override
   LockStatus build() {
@@ -82,6 +83,9 @@ class AppLock extends Notifier<LockStatus> {
     if (state == LockStatus.unlocked && after > Duration.zero) _idleTimer = Timer(after, lock);
   }
 
+  /// For a system screen the app opens itself, such as the folder picker: coming back from it does not lock.
+  void allowNextExit() => _exitAllowed = true;
+
   void backgrounded() {
     _idleTimer?.cancel();
     _backgroundedAt = ref.read(clockProvider)();
@@ -89,8 +93,11 @@ class AppLock extends Notifier<LockStatus> {
 
   void foregrounded() {
     final since = _backgroundedAt;
+    final exitAllowed = _exitAllowed;
     _backgroundedAt = null;
+    _exitAllowed = false;
     if (since == null || state != LockStatus.unlocked) return;
+    if (exitAllowed) return userActivity();
     if (ref.read(clockProvider)().difference(since) >= _autoLock.after) {
       lock();
     } else {

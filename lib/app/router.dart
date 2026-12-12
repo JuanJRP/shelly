@@ -9,6 +9,7 @@ import '../features/keys/presentation/views/import_key_view.dart';
 import '../features/keys/presentation/views/keys_view.dart';
 import '../features/security/presentation/views/pin_setup_view.dart';
 import '../features/settings/presentation/views/settings_view.dart';
+import '../features/sync/presentation/views/sync_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
 import '../features/terminal/presentation/views/terminal_screen.dart';
 import 'home_shell.dart';
@@ -76,6 +77,7 @@ GoRouter createRouter() {
                 path: '/settings',
                 builder: (_, _) => const SettingsView(),
                 routes: [
+                  GoRoute(path: 'sync', parentNavigatorKey: rootKey, builder: (_, _) => const SyncView()),
                   GoRoute(
                     path: 'pin',
                     parentNavigatorKey: rootKey,

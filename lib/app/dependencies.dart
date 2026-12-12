@@ -13,16 +13,21 @@ import '../features/security/application/security_providers.dart';
 import '../features/security/domain/repositories/security_settings_repository.dart';
 import '../features/security/domain/services/security_services.dart';
 import '../features/security/infrastructure/secure_storage_security.dart';
+import '../features/sync/application/sync_providers.dart';
+import '../features/sync/domain/sync.dart';
+import '../features/sync/infrastructure/sync_infrastructure.dart';
 import '../features/vault/application/vault_providers.dart';
 import '../features/vault/domain/vault_store.dart';
 
-/// Security services can be swapped because tests have no platform keystore, biometrics or window.
+/// Platform services can be swapped because tests have no keystore, biometrics, window or document picker.
 List<Override> dependencies(
   VaultStore vaultStore, {
   PinStore? pins,
   SecuritySettingsRepository? securitySettings,
   BiometricAuth? biometrics,
   WindowPrivacy? windowPrivacy,
+  SyncFolderAccess? folders,
+  SyncStateStore? syncState,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   hostRepositoryProvider.overrideWith((ref) => VaultHostRepository(ref.watch(vaultStoreProvider))),
@@ -36,4 +41,7 @@ List<Override> dependencies(
   securitySettingsRepositoryProvider.overrideWithValue(securitySettings ?? const SecureStorageSettingsRepository()),
   biometricAuthProvider.overrideWithValue(biometrics ?? LocalAuthBiometrics()),
   windowPrivacyProvider.overrideWithValue(windowPrivacy ?? const MethodChannelWindowPrivacy()),
+  syncFolderAccessProvider.overrideWithValue(folders ?? const SafFolderAccess()),
+  syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
+  syncStateStoreProvider.overrideWithValue(syncState ?? const SecureStorageSyncState()),
 ];
