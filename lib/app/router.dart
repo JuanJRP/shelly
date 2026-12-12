@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../features/files/presentation/views/files_view.dart';
 import '../features/hosts/presentation/views/host_edit_view.dart';
 import '../features/hosts/presentation/views/hosts_view.dart';
+import '../features/keys/presentation/views/identity_edit_view.dart';
+import '../features/keys/presentation/views/import_key_view.dart';
 import '../features/keys/presentation/views/keys_view.dart';
 import '../features/settings/presentation/views/settings_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
@@ -41,7 +43,25 @@ GoRouter createRouter() {
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/keys', builder: (_, _) => const KeysView())],
+            routes: [
+              GoRoute(
+                path: '/keys',
+                builder: (_, _) => const KeysView(),
+                routes: [
+                  GoRoute(path: 'import', parentNavigatorKey: rootKey, builder: (_, _) => const ImportKeyView()),
+                  GoRoute(
+                    path: 'identities/new',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const IdentityEditView(),
+                  ),
+                  GoRoute(
+                    path: 'identities/:id',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, state) => IdentityEditView(identityId: state.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/snippets', builder: (_, _) => const SnippetsView())],
