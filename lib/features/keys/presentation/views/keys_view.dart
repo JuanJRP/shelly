@@ -7,10 +7,15 @@ import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../hosts/application/hosts_providers.dart';
+import '../../../hosts/domain/entities/host.dart';
+import '../../../terminal/application/open_sessions.dart';
 import '../../application/use_cases/key_use_cases.dart';
 import '../../domain/entities/ssh_key.dart';
+import '../../domain/services/authorized_keys.dart';
 import '../view_models/keys_view_model.dart';
 import '../widgets/generate_key_sheet.dart';
 
@@ -139,6 +144,26 @@ class _KeysViewState extends ConsumerState<KeysView> {
     );
   }
 
+  /// Opens a session on the chosen host and types the install command; the user logs in as usual there.
+  Future<void> _install(SshKey key) async {
+    final hosts = switch (await ref.read(loadHostListProvider)()) {
+      Ok(:final value) => [for (final section in value) ...section.hosts],
+      Err() => const <Host>[],
+    };
+    if (!mounted) return;
+    if (hosts.isEmpty) return _snack('Primero añade un host');
+    final picked = await showChoiceSheet<Host>(
+      context,
+      title: 'Instalar ${key.name} en',
+      choices: [for (final host in hosts) (value: host, label: host.alias, detail: hostTarget(host), selected: false)],
+    );
+    if (picked == null || !mounted) return;
+    final session = ref
+        .read(openSessionsProvider.notifier)
+        .open(picked.value.id, command: authorizedKeysCommand(key.publicKey, key.name));
+    await context.push('/terminal/$session');
+  }
+
   Future<void> _keyActions(SshKey key) async {
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -157,6 +182,15 @@ class _KeysViewState extends ConsumerState<KeysView> {
               onTap: () => Navigator.pop(context, 'copy'),
             ),
             ListTile(
+              leading: const Icon(Icons.upload_outlined, color: ShellyColors.ink),
+              title: Text('Instalar en un servidor', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+              subtitle: Text(
+                'La añade a ~/.ssh/authorized_keys',
+                style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+              ),
+              onTap: () => Navigator.pop(context, 'install'),
+            ),
+            ListTile(
               leading: const Icon(Icons.delete_outline, color: ShellyColors.danger),
               title: Text('Eliminar', style: ShellyText.body.copyWith(color: ShellyColors.danger)),
               onTap: () => Navigator.pop(context, 'delete'),
@@ -171,6 +205,8 @@ class _KeysViewState extends ConsumerState<KeysView> {
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${key.publicKey} ${key.name}'));
         if (mounted) _snack('Clave pública copiada');
+      case 'install':
+        await _install(key);
       case 'delete':
         final confirmed = await showDialog<bool>(
           context: context,
