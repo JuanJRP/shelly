@@ -1,6 +1,8 @@
 package io.github.juanjrp.shelly
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -33,5 +35,17 @@ class MainActivity : FlutterFragmentActivity() {
             result.success(null)
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/folder").setMethodCallHandler(folders)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/sessions").setMethodCallHandler { call, result ->
+            if (call.method != "update") return@setMethodCallHandler result.notImplemented()
+            @Suppress("UNCHECKED_CAST")
+            val titles = call.arguments as List<String>
+            if (titles.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+            }
+            SessionService.update(this, titles)
+            result.success(null)
+        }
     }
 }

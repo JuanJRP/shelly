@@ -106,6 +106,9 @@ class _DartSsh2Shell implements ShellSession {
   Future<void> get done => _session.done;
 
   @override
+  int? get exitCode => _session.exitCode;
+
+  @override
   void write(List<int> data) => _session.write(Uint8List.fromList(data));
 
   @override

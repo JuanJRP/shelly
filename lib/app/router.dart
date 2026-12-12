@@ -23,7 +23,7 @@ GoRouter createRouter() {
       GoRoute(
         path: '/terminal/:id',
         parentNavigatorKey: rootKey,
-        builder: (_, state) => TerminalScreen(hostId: state.pathParameters['id']!),
+        builder: (_, state) => TerminalScreen(sessionId: state.pathParameters['id']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),

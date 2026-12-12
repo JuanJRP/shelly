@@ -6,9 +6,17 @@ import '../../domain/entities/host.dart';
 import 'host_badge.dart';
 
 class HostTile extends StatelessWidget {
-  const HostTile({super.key, required this.host, required this.color, required this.onTap, required this.onLongPress});
+  const HostTile({
+    super.key,
+    required this.host,
+    required this.color,
+    required this.onTap,
+    required this.onLongPress,
+    this.open = false,
+  });
 
   final Host host;
+  final bool open;
   final Color color;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
@@ -28,10 +36,27 @@ class HostTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    host.alias,
-                    style: ShellyText.body.copyWith(color: ShellyColors.ink),
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          host.alias,
+                          style: ShellyText.body.copyWith(color: ShellyColors.ink),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (open) ...[
+                        const SizedBox(width: 8),
+                        Semantics(
+                          label: 'Sesión abierta',
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(color: ShellyColors.success, shape: BoxShape.circle),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(

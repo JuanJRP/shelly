@@ -1,31 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:xterm/xterm.dart';
 
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
 import '../terminal_theme.dart';
+import '../../application/open_sessions.dart';
 import '../view_models/terminal_view_model.dart';
+import '../widgets/terminal_menu.dart';
 import '../widgets/connection_dialogs.dart';
 import '../widgets/key_bar.dart';
 
 class TerminalScreen extends ConsumerStatefulWidget {
-  const TerminalScreen({super.key, required this.hostId});
+  const TerminalScreen({super.key, required this.sessionId});
 
-  final String hostId;
+  final String sessionId;
 
   @override
   ConsumerState<TerminalScreen> createState() => _TerminalScreenState();
 }
 
 class _TerminalScreenState extends ConsumerState<TerminalScreen> implements ConnectionPrompts {
-  TerminalViewModel get _viewModel => ref.read(terminalViewModelProvider(widget.hostId).notifier);
+  late final TerminalViewModel _viewModel = ref.read(terminalViewModelProvider(widget.sessionId).notifier);
   final _focus = FocusNode();
 
   @override
   void dispose() {
+    if (identical(_viewModel.prompts, this)) _viewModel.prompts = const NoPrompts();
     _focus.dispose();
     super.dispose();
   }
@@ -54,7 +60,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _viewModel.connect(this));
+    _viewModel.prompts = this;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _viewModel.start());
   }
 
   @override
@@ -68,106 +75,100 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   @override
   Future<bool> confirmHostKey(String hostAlias, HostKeyPrompt prompt) => showHostKeyDialog(context, hostAlias, prompt);
 
-  Future<void> _confirmLeave() async {
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('¿Desconectar?'),
-        content: Text('Se cierra la sesión con el servidor.', style: ShellyText.bodySmall),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-            child: const Text('Desconectar'),
-          ),
-        ],
-      ),
-    );
-    if (leave == true && mounted) {
-      _viewModel.disconnect();
-      Navigator.pop(context);
+  void _close() {
+    _viewModel.close();
+    Navigator.pop(context);
+  }
+
+  Future<void> _openMenu() async {
+    final action = await showTerminalMenu(context, currentSessionId: widget.sessionId);
+    if (action == null || !mounted) return;
+    final sessions = ref.read(openSessionsProvider.notifier);
+    switch (action) {
+      case SwitchSession(:final id):
+        context.pushReplacement('/terminal/$id');
+      case NewSession():
+        context.go('/hosts');
+      case DuplicateSession():
+        final hostId = _viewModel.hostId;
+        if (hostId != null) context.pushReplacement('/terminal/${sessions.open(hostId)}');
+      case Disconnect():
+        _close();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = terminalViewModelProvider(widget.hostId);
+    final provider = terminalViewModelProvider(widget.sessionId);
+    final sessionCount = ref.watch(openSessionsProvider.select((sessions) => sessions.length));
+    final fontSize = ref.watch(terminalFontSizeProvider);
     final state = ref.watch(provider);
     ref.listen(provider, (_, next) {
-      if (next.status is ConnectionCancelled) Navigator.pop(context);
+      if (next.status is ConnectionCancelled) _close();
     });
 
-    return PopScope(
-      canPop: state.status is! Connected,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmLeave();
-      },
-      child: Scaffold(
-        backgroundColor: ShellyColors.terminalBg,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _TopBar(
-                title: state.title,
-                status: state.status,
-                onBack: () => Navigator.maybePop(context),
-                actions: [
-                  ListenableBuilder(
-                    listenable: _viewModel.controller,
-                    builder: (_, _) => _viewModel.controller.selection == null
-                        ? const SizedBox.shrink()
-                        : IconButton(
-                            tooltip: 'Copiar selección',
-                            onPressed: _copy,
-                            icon: const Icon(Icons.copy, color: ShellyColors.accent),
-                          ),
+    return Scaffold(
+      backgroundColor: ShellyColors.terminalBg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _TopBar(
+              title: state.title,
+              status: state.status,
+              sessionCount: sessionCount,
+              onBack: () => Navigator.maybePop(context),
+              actions: [
+                ListenableBuilder(
+                  listenable: _viewModel.controller,
+                  builder: (_, _) => _viewModel.controller.selection == null
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          tooltip: 'Copiar selección',
+                          onPressed: _copy,
+                          icon: const Icon(Icons.copy, color: ShellyColors.accent),
+                        ),
+                ),
+                IconButton(
+                  tooltip: 'Pegar',
+                  onPressed: state.status is Connected ? _paste : null,
+                  icon: const Icon(Icons.content_paste, color: ShellyColors.inkSecondary),
+                ),
+                IconButton(
+                  tooltip: 'Menú de la terminal',
+                  onPressed: _openMenu,
+                  icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
+                ),
+              ],
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  TerminalView(
+                    _viewModel.terminal,
+                    controller: _viewModel.controller,
+                    focusNode: _focus,
+                    theme: shellyTerminalTheme,
+                    textStyle: shellyTerminalStyle.copyWith(fontSize: fontSize, height: 19 / 12.5),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    autofocus: true,
+                    keyboardType: TextInputType.visiblePassword,
                   ),
-                  IconButton(
-                    tooltip: 'Pegar',
-                    onPressed: state.status is Connected ? _paste : null,
-                    icon: const Icon(Icons.content_paste, color: ShellyColors.inkSecondary),
-                  ),
+                  if (state.status case Disconnected(:final error))
+                    _DisconnectedPanel(error: error, onReconnect: _viewModel.connect, onClose: _close),
                 ],
               ),
-              Expanded(
-                child: Stack(
-                  children: [
-                    TerminalView(
-                      _viewModel.terminal,
-                      controller: _viewModel.controller,
-                      focusNode: _focus,
-                      theme: shellyTerminalTheme,
-                      textStyle: shellyTerminalStyle,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      autofocus: true,
-                      keyboardType: TextInputType.visiblePassword,
-                    ),
-                    if (state.status case Disconnected(:final error))
-                      _DisconnectedPanel(
-                        error: error,
-                        onReconnect: () => _viewModel.connect(this),
-                        onClose: () => Navigator.pop(context),
-                      ),
-                  ],
-                ),
+            ),
+            if (state.status is Connected)
+              KeyBar(
+                ctrl: state.ctrl,
+                alt: state.alt,
+                onToggleCtrl: _viewModel.toggleCtrl,
+                onToggleAlt: _viewModel.toggleAlt,
+                onKey: _viewModel.sendKey,
+                onText: _viewModel.sendText,
+                onToggleKeyboard: _toggleKeyboard,
               ),
-              if (state.status is Connected)
-                KeyBar(
-                  ctrl: state.ctrl,
-                  alt: state.alt,
-                  onToggleCtrl: _viewModel.toggleCtrl,
-                  onToggleAlt: _viewModel.toggleAlt,
-                  onKey: _viewModel.sendKey,
-                  onText: _viewModel.sendText,
-                  onToggleKeyboard: _toggleKeyboard,
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -175,7 +176,15 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.status, required this.onBack, required this.actions});
+  const _TopBar({
+    required this.title,
+    required this.status,
+    required this.sessionCount,
+    required this.onBack,
+    required this.actions,
+  });
+
+  final int sessionCount;
 
   final String title;
   final TerminalStatus status;
@@ -185,7 +194,8 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      Connected() => ('SSH · conectado', ShellyColors.success),
+      Connected() => ('SSH · ${sessionCount == 1 ? '1 sesión' : '$sessionCount sesiones'}', ShellyColors.success),
+      Reconnecting(:final attempt) => ('Reconectando ($attempt)…', ShellyColors.accent),
       Connecting() || ConnectionCancelled() => ('Conectando…', ShellyColors.accent),
       Disconnected() => ('Desconectado', ShellyColors.inkMuted),
     };

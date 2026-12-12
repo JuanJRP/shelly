@@ -10,6 +10,7 @@ import '../../../connection/application/connection_providers.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
+import '../../application/open_sessions.dart';
 import '../../domain/modifiers.dart';
 
 sealed class TerminalStatus {
@@ -28,6 +29,12 @@ final class Disconnected extends TerminalStatus {
   const Disconnected([this.error]);
 
   final String? error;
+}
+
+final class Reconnecting extends TerminalStatus {
+  const Reconnecting(this.attempt);
+
+  final int attempt;
 }
 
 final class ConnectionCancelled extends TerminalStatus {
@@ -49,31 +56,78 @@ abstract interface class ConnectionPrompts {
   Future<bool> confirmHostKey(String hostAlias, HostKeyPrompt prompt);
 }
 
-final terminalViewModelProvider = NotifierProvider.autoDispose.family<TerminalViewModel, TerminalState, String>(
+class NoPrompts implements ConnectionPrompts {
+  const NoPrompts();
+
+  @override
+  Future<String?> askUsername(String hostAlias) async => null;
+
+  @override
+  Future<String?> askPassword(String target) async => null;
+
+  @override
+  Future<bool> confirmHostKey(String hostAlias, HostKeyPrompt prompt) async => false;
+}
+
+/// Keyed by session id and kept alive while the session is open, so leaving the screen does not drop the
+/// connection. Closed with [TerminalViewModel.close].
+final terminalFontSizeProvider = NotifierProvider<TerminalFontSize, double>(TerminalFontSize.new);
+
+class TerminalFontSize extends Notifier<double> {
+  static const min = 9.0;
+  static const max = 22.0;
+
+  @override
+  double build() => 12.5;
+
+  void change(double delta) => state = (state + delta).clamp(min, max);
+}
+
+final terminalViewModelProvider = NotifierProvider.family<TerminalViewModel, TerminalState, String>(
   TerminalViewModel.new,
 );
 
 class TerminalViewModel extends Notifier<TerminalState> {
-  TerminalViewModel(this.hostId);
+  TerminalViewModel(this.sessionId);
 
-  final String hostId;
+  static const _reconnectDelays = [Duration(seconds: 2), Duration(seconds: 5), Duration(seconds: 15)];
+
+  final String sessionId;
   final terminal = Terminal(maxLines: 10000);
   final controller = TerminalController();
   ShellSession? _session;
   StreamSubscription<String>? _output;
+  bool _started = false;
+  int _reconnectAttempt = 0;
+  Timer? _reconnect;
+
+  /// The screen showing this session, while there is one; prompts with no screen are answered "no".
+  ConnectionPrompts prompts = const NoPrompts();
+
+  String? get hostId => ref.read(openSessionsProvider.notifier).byId(sessionId)?.hostId;
 
   @override
   TerminalState build() {
     ref.onDispose(() {
+      _reconnect?.cancel();
       _closeSession();
       controller.dispose();
     });
     return (title: '', status: const Connecting(), ctrl: false, alt: false);
   }
 
-  Future<void> connect(ConnectionPrompts prompts) async {
+  /// Connects the first time the session is shown; later visits find it already running.
+  void start() {
+    if (_started) return;
+    _started = true;
+    unawaited(connect());
+  }
+
+  Future<void> connect() async {
+    _reconnect?.cancel();
     _closeSession();
     state = state.copyWith(status: const Connecting());
+    final hostId = this.hostId;
 
     final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
       Ok(value: (host: final host?, groups: _, identities: _)) => host,
@@ -81,11 +135,12 @@ class TerminalViewModel extends Notifier<TerminalState> {
       Err() => null,
     };
     if (!ref.mounted) return;
-    if (host == null) {
+    if (hostId == null || host == null) {
       state = state.copyWith(status: const Disconnected('El host ya no existe'));
       return;
     }
     state = state.copyWith(title: host.alias, status: const Connecting());
+    ref.read(openSessionsProvider.notifier).rename(sessionId, host.alias);
 
     final result = await ref.read(connectToHostProvider)(
       host,
@@ -93,7 +148,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
       rows: terminal.viewHeight,
       askUsername: () => prompts.askUsername(host.alias),
       confirmHostKey: (prompt) => prompts.confirmHostKey(host.alias, prompt),
-      askPassword: prompts.askPassword,
+      askPassword: (target) => prompts.askPassword(target),
     );
     if (!ref.mounted) {
       if (result case Ok(value: final session)) session.close();
@@ -103,12 +158,33 @@ class TerminalViewModel extends Notifier<TerminalState> {
     switch (result) {
       case Ok(value: final session):
         _attach(session);
+        _reconnectAttempt = 0;
         state = state.copyWith(title: host.alias, status: const Connected());
       case Err(failure: CancelledFailure()):
         state = state.copyWith(title: host.alias, status: const ConnectionCancelled());
+      case Err(:final failure) when _reconnectAttempt > 0:
+        _scheduleReconnect(failure.message);
       case Err(:final failure):
         state = state.copyWith(title: host.alias, status: Disconnected(failure.message));
     }
+  }
+
+  /// A dropped connection (network change, server restart) is retried a few times before giving up.
+  void _scheduleReconnect(String reason) {
+    if (_reconnectAttempt >= _reconnectDelays.length) {
+      _reconnectAttempt = 0;
+      state = state.copyWith(status: Disconnected(reason));
+      return;
+    }
+    state = state.copyWith(status: Reconnecting(_reconnectAttempt + 1));
+    _reconnect = Timer(_reconnectDelays[_reconnectAttempt++], () => unawaited(connect()));
+  }
+
+  void close() {
+    _reconnect?.cancel();
+    _closeSession();
+    ref.read(openSessionsProvider.notifier).close(sessionId);
+    ref.invalidateSelf();
   }
 
   void toggleCtrl() => state = state.copyWith(ctrl: !state.ctrl);
@@ -133,11 +209,6 @@ class TerminalViewModel extends Notifier<TerminalState> {
     return terminal.buffer.getText(selection);
   }
 
-  void disconnect() {
-    _closeSession();
-    state = state.copyWith(status: const Disconnected());
-  }
-
   void _attach(ShellSession session) {
     _session = session;
     _output = session.output.transform(const Utf8Decoder(allowMalformed: true)).listen(terminal.write);
@@ -148,9 +219,13 @@ class TerminalViewModel extends Notifier<TerminalState> {
     };
     terminal.onResize = (columns, rows, _, _) => session.resize(columns, rows);
     session.done.whenComplete(() {
-      if (ref.mounted && identical(_session, session)) {
-        _closeSession();
+      if (!ref.mounted || !identical(_session, session)) return;
+      final exitedNormally = session.exitCode != null;
+      _closeSession();
+      if (exitedNormally) {
         state = state.copyWith(status: const Disconnected());
+      } else {
+        _scheduleReconnect('Se perdió la conexión');
       }
     });
   }
