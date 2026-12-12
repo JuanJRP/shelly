@@ -9,4 +9,4 @@ Cliente SSH open source para móvil, con sincronización gratuita de hosts y cla
 - Soporte para tmux y teclado extendido
 
 ## Estado
-🚧 En desarrollo inicial.
+En desarrollo inicial.
