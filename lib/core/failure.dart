@@ -8,7 +8,9 @@ sealed class Failure {
 }
 
 final class ValidationFailure extends Failure {
-  const ValidationFailure(super.message);
+  const ValidationFailure(super.message, {this.field});
+
+  final String? field;
 }
 
 final class StorageFailure extends Failure {

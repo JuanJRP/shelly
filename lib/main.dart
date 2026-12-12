@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
-import 'features/vault/application/vault_providers.dart';
+import 'app/dependencies.dart';
 import 'features/vault/infrastructure/encrypted_vault_store.dart';
 import 'features/vault/infrastructure/vault_key_source.dart';
 
@@ -21,12 +21,7 @@ Future<void> main() async {
     keySource: const SecureStorageVaultKeySource(),
   );
 
-  runApp(
-    ProviderScope(
-      overrides: [vaultStoreProvider.overrideWithValue(vaultStore)],
-      child: const ShellyApp(),
-    ),
-  );
+  runApp(ProviderScope(overrides: dependencies(vaultStore), child: const ShellyApp()));
 }
 
 void _registerFontLicenses() {
