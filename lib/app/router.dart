@@ -7,6 +7,7 @@ import '../features/hosts/presentation/views/hosts_view.dart';
 import '../features/keys/presentation/views/identity_edit_view.dart';
 import '../features/keys/presentation/views/import_key_view.dart';
 import '../features/keys/presentation/views/keys_view.dart';
+import '../features/security/presentation/views/pin_setup_view.dart';
 import '../features/settings/presentation/views/settings_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
 import '../features/terminal/presentation/views/terminal_screen.dart';
@@ -70,7 +71,19 @@ GoRouter createRouter() {
             routes: [GoRoute(path: '/files', builder: (_, _) => const FilesView())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsView())],
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (_, _) => const SettingsView(),
+                routes: [
+                  GoRoute(
+                    path: 'pin',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, _) => PinSetupView(requireCurrent: true, onDone: () => Navigator.pop(context)),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

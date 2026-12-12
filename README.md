@@ -28,7 +28,9 @@ Hecho:
 - Verificación de huellas de servidor (known hosts)
 - Generar claves Ed25519, ECDSA y RSA; importar claves con passphrase; identidades
 
-En curso: bloqueo de la app, barra de teclas de la terminal.
+- Bloqueo con PIN o huella, bloqueo automático y ocultar en apps recientes
+
+En curso: barra de teclas de la terminal.
 
 ## Instalación
 Descargar el APK desde los releases de GitHub. No se publica en Google Play.

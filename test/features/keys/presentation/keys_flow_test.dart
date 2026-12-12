@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelly/app/app.dart';
-import 'package:shelly/app/dependencies.dart';
 
-import '../../../support/memory_vault_store.dart';
+import '../../../support/test_dependencies.dart';
 
 void main() {
   testWidgets('generates a key and creates an identity that uses it', (tester) async {
-    await tester.pumpWidget(ProviderScope(overrides: dependencies(MemoryVaultStore()), child: const ShellyApp()));
+    await tester.pumpWidget(ProviderScope(overrides: testDependencies(), child: const ShellyApp()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Claves'));
     await tester.pumpAndSettle();

@@ -76,6 +76,13 @@ final shellyTheme = ThemeData(
     contentTextStyle: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
     behavior: SnackBarBehavior.floating,
   ),
+  switchTheme: SwitchThemeData(
+    thumbColor: const WidgetStatePropertyAll(Color(0xFFF4F5F7)),
+    trackColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? ShellyColors.accent : ShellyColors.surfaceKey,
+    ),
+    trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+  ),
   navigationBarTheme: NavigationBarThemeData(
     backgroundColor: ShellyColors.surfaceSunken,
     indicatorColor: ShellyColors.accentTint,

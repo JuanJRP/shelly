@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../features/security/presentation/widgets/app_lock_gate.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -26,6 +27,7 @@ class _ShellyAppState extends State<ShellyApp> {
       theme: shellyTheme,
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
+      builder: (_, child) => AppLockGate(child: child!),
     );
   }
 }

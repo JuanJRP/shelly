@@ -1,0 +1,82 @@
+import 'package:flutter_riverpod/misc.dart';
+import 'package:shelly/app/dependencies.dart';
+import 'package:shelly/features/security/application/security_providers.dart';
+import 'package:shelly/features/security/domain/entities/security_settings.dart';
+import 'package:shelly/features/security/domain/repositories/security_settings_repository.dart';
+import 'package:shelly/features/security/domain/services/security_services.dart';
+import 'package:shelly/features/vault/domain/vault_store.dart';
+
+import 'memory_vault_store.dart';
+
+class MemoryPinStore implements PinStore {
+  MemoryPinStore([this.pin]);
+
+  String? pin;
+  int failures = 0;
+
+  @override
+  Future<bool> hasPin() async => pin != null;
+
+  @override
+  Future<void> setPin(String pin) async => this.pin = pin;
+
+  @override
+  Future<bool> verify(String pin) async => pin == this.pin;
+
+  @override
+  Future<int> failedAttempts() async => failures;
+
+  @override
+  Future<void> setFailedAttempts(int count) async => failures = count;
+}
+
+class MemorySettingsRepository implements SecuritySettingsRepository {
+  // "Al salir" keeps widget tests free of pending idle timers.
+  SecuritySettings settings = const SecuritySettings(autoLock: AutoLock.immediately);
+
+  @override
+  Future<SecuritySettings> load() async => settings;
+
+  @override
+  Future<void> save(SecuritySettings settings) async => this.settings = settings;
+}
+
+class FakeBiometrics implements BiometricAuth {
+  bool available = false;
+  bool succeeds = true;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<bool> authenticate(String reason) async => succeeds;
+}
+
+class NoWindowPrivacy implements WindowPrivacy {
+  @override
+  Future<void> setHiddenInRecents(bool hidden) async {}
+}
+
+class _Unlocked extends AppLock {
+  @override
+  LockStatus build() => LockStatus.unlocked;
+}
+
+/// The app's real bindings with in-memory security. [locked] keeps the real lock flow; otherwise the app
+/// starts unlocked so feature tests can go straight to their screens.
+List<Override> testDependencies({
+  VaultStore? vault,
+  PinStore? pins,
+  BiometricAuth? biometrics,
+  SecuritySettingsRepository? settings,
+  bool locked = false,
+}) => [
+  ...dependencies(
+    vault ?? MemoryVaultStore(),
+    pins: pins ?? MemoryPinStore('123456'),
+    securitySettings: settings ?? MemorySettingsRepository(),
+    biometrics: biometrics ?? FakeBiometrics(),
+    windowPrivacy: NoWindowPrivacy(),
+  ),
+  if (!locked) appLockProvider.overrideWith(_Unlocked.new),
+];
