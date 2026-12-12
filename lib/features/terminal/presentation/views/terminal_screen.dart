@@ -15,6 +15,7 @@ import '../../../connection/application/use_cases/connect_to_host.dart';
 import '../../../snippets/application/snippets_providers.dart';
 import '../../../snippets/domain/entities/snippet.dart';
 import '../../../snippets/domain/snippet_template.dart';
+import '../../domain/search.dart';
 import '../terminal_theme.dart';
 import '../../application/open_sessions.dart';
 import '../view_models/terminal_view_model.dart';
@@ -34,11 +35,19 @@ class TerminalScreen extends ConsumerStatefulWidget {
 class _TerminalScreenState extends ConsumerState<TerminalScreen> implements ConnectionPrompts {
   late final TerminalViewModel _viewModel = ref.read(terminalViewModelProvider(widget.sessionId).notifier);
   final _focus = FocusNode();
+  final _scroll = ScrollController();
+  final _query = TextEditingController();
+  bool _searching = false;
+  List<TextMatch> _matches = const [];
+  int _current = 0;
 
   @override
   void dispose() {
     if (identical(_viewModel.prompts, this)) _viewModel.prompts = const NoPrompts();
+    _viewModel.clearHighlights();
     _focus.dispose();
+    _scroll.dispose();
+    _query.dispose();
     super.dispose();
   }
 
@@ -86,6 +95,39 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     Navigator.pop(context);
   }
 
+  void _search(String query) {
+    final matches = _viewModel.search(query);
+    setState(() {
+      _matches = matches;
+      _current = matches.isEmpty ? 0 : matches.length - 1;
+    });
+    _showMatch();
+  }
+
+  void _step(int delta) {
+    if (_matches.isEmpty) return;
+    setState(() => _current = (_current + delta) % _matches.length);
+    _showMatch();
+  }
+
+  void _showMatch() {
+    _viewModel.highlight(_matches, _current);
+    if (_matches.isEmpty || !_scroll.hasClients) return;
+    final fontSize = ref.read(terminalFontSizeProvider);
+    final lineHeight = fontSize * shellyTerminalStyle.height;
+    final target = _matches[_current].row * lineHeight - _scroll.position.viewportDimension / 2;
+    _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
+  }
+
+  void _closeSearch() {
+    _viewModel.clearHighlights();
+    _query.clear();
+    setState(() {
+      _searching = false;
+      _matches = const [];
+    });
+  }
+
   Future<void> _runSnippet() async {
     final snippets = switch (await ref.read(snippetRepositoryProvider).getAll()) {
       Ok(:final value) => value..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
@@ -122,6 +164,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     switch (action) {
       case SwitchSession(:final id):
         context.pushReplacement('/terminal/$id');
+      case SearchOutput():
+        setState(() => _searching = true);
       case RunSnippet():
         await _runSnippet();
       case NewSession():
@@ -149,40 +193,51 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
       body: SafeArea(
         child: Column(
           children: [
-            _TopBar(
-              title: state.title,
-              status: state.status,
-              sessionCount: sessionCount,
-              onBack: () => Navigator.maybePop(context),
-              actions: [
-                ListenableBuilder(
-                  listenable: _viewModel.controller,
-                  builder: (_, _) => _viewModel.controller.selection == null
-                      ? const SizedBox.shrink()
-                      : IconButton(
-                          tooltip: 'Copiar selección',
-                          onPressed: _copy,
-                          icon: const Icon(Icons.copy, color: ShellyColors.accent),
-                        ),
-                ),
-                IconButton(
-                  tooltip: 'Pegar',
-                  onPressed: state.status is Connected ? _paste : null,
-                  icon: const Icon(Icons.content_paste, color: ShellyColors.inkSecondary),
-                ),
-                IconButton(
-                  tooltip: 'Menú de la terminal',
-                  onPressed: _openMenu,
-                  icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
-                ),
-              ],
-            ),
+            if (_searching)
+              _SearchBar(
+                controller: _query,
+                label: _matches.isEmpty ? (_query.text.isEmpty ? '' : '0/0') : '${_current + 1}/${_matches.length}',
+                onChanged: _search,
+                onPrevious: () => _step(-1),
+                onNext: () => _step(1),
+                onClose: _closeSearch,
+              )
+            else
+              _TopBar(
+                title: state.title,
+                status: state.status,
+                sessionCount: sessionCount,
+                onBack: () => Navigator.maybePop(context),
+                actions: [
+                  ListenableBuilder(
+                    listenable: _viewModel.controller,
+                    builder: (_, _) => _viewModel.controller.selection == null
+                        ? const SizedBox.shrink()
+                        : IconButton(
+                            tooltip: 'Copiar selección',
+                            onPressed: _copy,
+                            icon: const Icon(Icons.copy, color: ShellyColors.accent),
+                          ),
+                  ),
+                  IconButton(
+                    tooltip: 'Pegar',
+                    onPressed: state.status is Connected ? _paste : null,
+                    icon: const Icon(Icons.content_paste, color: ShellyColors.inkSecondary),
+                  ),
+                  IconButton(
+                    tooltip: 'Menú de la terminal',
+                    onPressed: _openMenu,
+                    icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
+                  ),
+                ],
+              ),
             Expanded(
               child: Stack(
                 children: [
                   TerminalView(
                     _viewModel.terminal,
                     controller: _viewModel.controller,
+                    scrollController: _scroll,
                     focusNode: _focus,
                     theme: shellyTerminalTheme,
                     textStyle: shellyTerminalStyle.copyWith(fontSize: fontSize, height: 19 / 12.5),
@@ -274,6 +329,72 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           ...actions,
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({
+    required this.controller,
+    required this.label,
+    required this.onChanged,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onClose,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 52,
+      decoration: const BoxDecoration(
+        color: ShellyColors.surfaceSunken,
+        border: Border(bottom: BorderSide(color: ShellyColors.divider)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Cerrar búsqueda',
+            onPressed: onClose,
+            icon: const Icon(Icons.close, color: ShellyColors.inkSecondary),
+          ),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              autocorrect: false,
+              onChanged: onChanged,
+              onSubmitted: (_) => onPrevious(),
+              style: ShellyText.terminal.copyWith(color: ShellyColors.ink),
+              decoration: const InputDecoration(
+                hintText: 'Buscar en la salida',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+              ),
+            ),
+          ),
+          Text(label, style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted)),
+          IconButton(
+            tooltip: 'Anterior',
+            onPressed: onPrevious,
+            icon: const Icon(Icons.keyboard_arrow_up, color: ShellyColors.inkSecondary),
+          ),
+          IconButton(
+            tooltip: 'Siguiente',
+            onPressed: onNext,
+            icon: const Icon(Icons.keyboard_arrow_down, color: ShellyColors.inkSecondary),
+          ),
         ],
       ),
     );

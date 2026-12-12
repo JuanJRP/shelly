@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xterm/xterm.dart';
 
@@ -13,6 +14,7 @@ import '../../../hosts/application/hosts_providers.dart';
 import '../../../snippets/application/snippets_providers.dart';
 import '../../application/open_sessions.dart';
 import '../../domain/modifiers.dart';
+import '../../domain/search.dart';
 
 sealed class TerminalStatus {
   const TerminalStatus();
@@ -209,6 +211,34 @@ class TerminalViewModel extends Notifier<TerminalState> {
   }
 
   void sendText(String text) => terminal.textInput(text);
+
+  final _highlights = <TerminalHighlight>[];
+
+  /// Highlights every match of [query] in the scrollback; [current] stands out.
+  List<TextMatch> search(String query) {
+    final buffer = terminal.buffer;
+    return findMatches([for (var row = 0; row < buffer.height; row++) buffer.lines[row].getText()], query);
+  }
+
+  void highlight(List<TextMatch> matches, int current) {
+    clearHighlights();
+    for (final (index, match) in matches.indexed) {
+      _highlights.add(
+        controller.highlight(
+          p1: terminal.buffer.createAnchor(match.column, match.row),
+          p2: terminal.buffer.createAnchor(match.column + match.length, match.row),
+          color: index == current ? const Color(0xCCF0A43A) : const Color(0x55F0A43A),
+        ),
+      );
+    }
+  }
+
+  void clearHighlights() {
+    for (final highlight in _highlights) {
+      highlight.dispose();
+    }
+    _highlights.clear();
+  }
 
   /// Types [command] and Enter, as if the user had.
   void run(String command) => _session?.write(utf8.encode('$command\r'));
