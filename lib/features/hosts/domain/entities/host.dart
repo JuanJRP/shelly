@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../value_objects/hostname.dart';
+import 'group.dart';
 import '../value_objects/port.dart';
 
 part 'host.freezed.dart';
@@ -30,3 +31,12 @@ String hostTarget(Host host) {
   final port = host.port.value == 22 ? '' : ':${host.port.value}';
   return '$user${host.address.value}$port';
 }
+
+/// The host as it connects: what it leaves empty comes from its group.
+Host withGroupDefaults(Host host, Group? group) => group == null
+    ? host
+    : host.copyWith(
+        username: host.username ?? group.username,
+        identityId: host.identityId ?? group.identityId,
+        startupCommand: host.startupCommand ?? group.startupCommand,
+      );

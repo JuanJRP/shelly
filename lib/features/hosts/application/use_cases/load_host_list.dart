@@ -39,3 +39,25 @@ class LoadHostList {
     ]);
   }
 }
+
+/// Hosts matching [query] (alias, address, user or tag) and carrying [tag]; empty sections are dropped.
+List<HostSection> filterHostSections(List<HostSection> sections, {String query = '', String? tag}) {
+  final needle = query.trim().toLowerCase();
+  bool matches(Host host) =>
+      (tag == null || host.tags.contains(tag)) &&
+      (needle.isEmpty ||
+          [
+            host.alias,
+            host.address.value,
+            host.username ?? '',
+            ...host.tags,
+          ].any((t) => t.toLowerCase().contains(needle)));
+  return [
+    for (final section in sections)
+      if (section.hosts.where(matches).toList() case final hosts when hosts.isNotEmpty)
+        (group: section.group, hosts: hosts),
+  ];
+}
+
+List<String> hostTags(List<HostSection> sections) =>
+    ({for (final section in sections) ...section.hosts.expand((h) => h.tags)}.toList()..sort());

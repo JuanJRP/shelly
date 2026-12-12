@@ -32,6 +32,7 @@ Hecho:
 - Barra de teclas (esc, tab, ctrl, alt, F1-F12, flechas), copiar y pegar, teclado físico
 - Varias sesiones a la vez, en segundo plano, con reconexión automática
 - Snippets con variables, al conectar y en varios hosts a la vez
+- Búsqueda, etiquetas, grupos con valores heredados e importación de `~/.ssh/config`
 - Sincronización cifrada con contraseña maestra a través de una carpeta local (Syncthing) o un repositorio Git por SSH, con historial y restauración
 
 ## Instalación

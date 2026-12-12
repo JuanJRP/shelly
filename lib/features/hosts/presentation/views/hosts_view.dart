@@ -9,36 +9,100 @@ import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../terminal/application/open_sessions.dart';
+import '../../application/use_cases/load_host_list.dart';
 import '../../domain/entities/host.dart';
+import '../widgets/group_editor.dart';
+import '../widgets/import_ssh_config.dart';
 import '../view_models/hosts_view_model.dart';
 import '../widgets/host_actions_sheet.dart';
 import '../widgets/host_tile.dart';
 
 const _groupColors = [ShellyColors.accent, ShellyColors.groupTeal];
 
-class HostsView extends ConsumerWidget {
+class HostsView extends ConsumerStatefulWidget {
   const HostsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HostsView> createState() => _HostsViewState();
+}
+
+class _HostsViewState extends ConsumerState<HostsView> {
+  final _search = TextEditingController();
+  String? _tag;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sections = ref.watch(hostsViewModelProvider);
     final sessions = ref.watch(openSessionsProvider);
     final openHosts = {for (final s in sessions) s.hostId};
     return ScreenPage(
       title: 'Hosts',
-      action: IconButton(
-        tooltip: 'Nuevo host',
-        icon: const Icon(Icons.add, color: ShellyColors.accent),
-        onPressed: () => context.push('/hosts/new'),
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Importar ~/.ssh/config',
+            icon: const Icon(Icons.file_download_outlined, color: ShellyColors.inkSecondary),
+            onPressed: () => showImportSshConfig(context, ref),
+          ),
+          IconButton(
+            tooltip: 'Nuevo host',
+            icon: const Icon(Icons.add, color: ShellyColors.accent),
+            onPressed: () => context.push('/hosts/new'),
+          ),
+        ],
       ),
       child: switch (sections) {
         AsyncData(value: final sections) when sections.isEmpty => const _EmptyHosts(),
-        AsyncData(value: final sections) => ListView(
+        AsyncData(value: final all) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
+            TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Buscar hosts',
+                prefixIcon: const Icon(Icons.search, color: ShellyColors.inkMuted),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Borrar búsqueda',
+                        icon: const Icon(Icons.close, color: ShellyColors.inkMuted),
+                        onPressed: () => setState(_search.clear),
+                      ),
+              ),
+            ),
+            if (hostTags(all) case final tags when tags.isNotEmpty)
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final tag in [null, ...tags])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8, top: 8),
+                        child: ChoiceChip(
+                          label: Text(tag ?? 'Todos'),
+                          selected: _tag == tag,
+                          onSelected: (_) => setState(() => _tag = tag),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
             if (sessions.isNotEmpty) ...[_OpenSessionsBanner(sessions: sessions), const SizedBox(height: 8)],
-            for (final (i, section) in sections.indexed) ...[
-              SectionHeader(section.group?.name ?? 'Sin grupo', trailing: '${section.hosts.length}'),
+            for (final (i, section) in filterHostSections(all, query: _search.text, tag: _tag).indexed) ...[
+              GestureDetector(
+                onLongPress: section.group == null ? null : () => showGroupEditor(context, ref, section.group!),
+                child: SectionHeader(section.group?.name ?? 'Sin grupo', trailing: '${section.hosts.length}'),
+              ),
               ShellyCard(
                 children: [
                   for (final host in section.hosts)
@@ -47,7 +111,7 @@ class HostsView extends ConsumerWidget {
                       color: _groupColors[i % _groupColors.length],
                       open: openHosts.contains(host.id),
                       onTap: () => openTerminal(context, ref, host.id),
-                      onLongPress: () => _showActions(context, ref, host, _groupColors[i % _groupColors.length]),
+                      onLongPress: () => _showActions(context, host, _groupColors[i % _groupColors.length]),
                     ),
                 ],
               ),
@@ -66,7 +130,7 @@ class HostsView extends ConsumerWidget {
     );
   }
 
-  Future<void> _showActions(BuildContext context, WidgetRef ref, Host host, Color color) async {
+  Future<void> _showActions(BuildContext context, Host host, Color color) async {
     final action = await showHostActions(context, host, color);
     if (action == null || !context.mounted) return;
     if (action == HostAction.connect) return openTerminal(context, ref, host.id);
