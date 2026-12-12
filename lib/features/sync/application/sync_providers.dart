@@ -5,14 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/failure.dart';
 import '../../../core/result.dart';
+import '../../connection/application/connection_providers.dart';
+import '../../keys/application/keys_providers.dart';
 import '../../security/application/security_providers.dart';
 import '../../vault/application/vault_providers.dart';
 import '../domain/sync.dart';
+import 'open_backend.dart';
 import 'sync_service.dart';
 
 // Implementations are bound in app/dependencies.dart.
 final syncFolderAccessProvider = Provider<SyncFolderAccess>(
   (_) => throw UnimplementedError('syncFolderAccessProvider must be overridden'),
+);
+final gitTransportProvider = Provider<GitTransport>(
+  (_) => throw UnimplementedError('gitTransportProvider must be overridden'),
 );
 final syncCryptoProvider = Provider<SyncCrypto>(
   (_) => throw UnimplementedError('syncCryptoProvider must be overridden'),
@@ -24,7 +30,12 @@ final syncStateStoreProvider = Provider<SyncStateStore>(
 final syncServiceProvider = Provider(
   (ref) => SyncService(
     vault: ref.watch(vaultStoreProvider),
-    folders: ref.watch(syncFolderAccessProvider),
+    openBackend: backendOpener(
+      folders: ref.watch(syncFolderAccessProvider),
+      git: ref.watch(gitTransportProvider),
+      keys: ref.watch(sshKeyRepositoryProvider),
+      knownHosts: ref.watch(knownHostRepositoryProvider),
+    ),
     crypto: ref.watch(syncCryptoProvider),
     state: ref.watch(syncStateStoreProvider),
     clock: ref.watch(clockProvider),
@@ -55,7 +66,7 @@ class SyncController extends AsyncNotifier<SyncStatus> {
     await _run(_service.syncNow);
   }
 
-  Future<Failure?> enable(SyncFolder folder, String password) => _run(() => _service.enable(folder, password));
+  Future<Failure?> enable(SyncTarget target, String password) => _run(() => _service.enable(target, password));
 
   Future<Failure?> unlockWithNewPassword(String password) => _run(() => _service.unlockWithNewPassword(password));
 
@@ -65,6 +76,10 @@ class SyncController extends AsyncNotifier<SyncStatus> {
     await sync();
     return null;
   }
+
+  Future<Result<List<SyncVersion>>> history() => _service.history();
+
+  Future<Failure?> restore(SyncVersion version) => _run(() => _service.restore(version));
 
   Future<void> disable() async {
     await _service.disable();
@@ -92,7 +107,7 @@ class SyncController extends AsyncNotifier<SyncStatus> {
 String describeLastSync(SyncSettings? settings, DateTime now) {
   if (settings == null) return 'Desactivada';
   final last = settings.lastSync;
-  if (last == null) return '${settings.folder.name} · sin sincronizar';
+  if (last == null) return '${settings.target.label} · sin sincronizar';
   final ago = now.difference(last);
   final when = ago.inMinutes < 1
       ? 'ahora'
@@ -101,5 +116,5 @@ String describeLastSync(SyncSettings? settings, DateTime now) {
       : ago.inDays < 1
       ? 'hace ${ago.inHours} h'
       : 'hace ${ago.inDays} d';
-  return '${settings.folder.name} · $when';
+  return '${settings.target.label} · $when';
 }

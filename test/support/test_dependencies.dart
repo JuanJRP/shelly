@@ -65,13 +65,13 @@ class MemoryFolder implements SyncFolderAccess {
   final files = <String, Uint8List>{};
 
   @override
-  Future<SyncFolder?> pick() async => (uri: 'memory', name: 'Sync');
+  Future<FolderTarget?> pick() async => const FolderTarget(uri: 'memory', name: 'Sync');
 
   @override
-  Future<Result<Uint8List?>> read(SyncFolder folder, String name) async => Ok(files[name]);
+  Future<Result<Uint8List?>> read(FolderTarget folder, String name) async => Ok(files[name]);
 
   @override
-  Future<Result<void>> write(SyncFolder folder, String name, Uint8List bytes) async {
+  Future<Result<void>> write(FolderTarget folder, String name, Uint8List bytes) async {
     files[name] = bytes;
     return const Ok(null);
   }
