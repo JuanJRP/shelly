@@ -1,4 +1,4 @@
-# Terminux
+# Shelly
 
 Cliente SSH open source para móvil, con sincronización gratuita de hosts y claves (sin suscripciones).
 
