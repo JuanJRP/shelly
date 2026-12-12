@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../keys/application/keys_providers.dart';
 import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/host_repository.dart';
 import 'use_cases/create_group.dart';
@@ -23,5 +24,9 @@ final saveHostProvider = Provider((ref) => SaveHost(ref.watch(hostRepositoryProv
 final deleteHostProvider = Provider((ref) => DeleteHost(ref.watch(hostRepositoryProvider)));
 final createGroupProvider = Provider((ref) => CreateGroup(ref.watch(groupRepositoryProvider)));
 final loadHostFormProvider = Provider(
-  (ref) => LoadHostForm(ref.watch(hostRepositoryProvider), ref.watch(groupRepositoryProvider)),
+  (ref) => LoadHostForm(
+    ref.watch(hostRepositoryProvider),
+    ref.watch(groupRepositoryProvider),
+    ref.watch(identityRepositoryProvider),
+  ),
 );

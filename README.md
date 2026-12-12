@@ -24,8 +24,11 @@ Hecho:
 - Tema y navegación principal
 
 - Lista de hosts con grupos; crear, editar y eliminar
+- Conexión SSH con contraseña o clave y terminal xterm-256color
+- Verificación de huellas de servidor (known hosts)
+- Generar claves Ed25519, ECDSA y RSA; importar claves con passphrase; identidades
 
-En curso: conexión SSH, terminal, claves, bloqueo de la app.
+En curso: bloqueo de la app, barra de teclas de la terminal.
 
 ## Instalación
 Descargar el APK desde los releases de GitHub. No se publica en Google Play.
