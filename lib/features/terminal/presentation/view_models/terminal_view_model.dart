@@ -75,18 +75,6 @@ class NoPrompts implements ConnectionPrompts {
 
 /// Keyed by session id and kept alive while the session is open, so leaving the screen does not drop the
 /// connection. Closed with [TerminalViewModel.close].
-final terminalFontSizeProvider = NotifierProvider<TerminalFontSize, double>(TerminalFontSize.new);
-
-class TerminalFontSize extends Notifier<double> {
-  static const min = 9.0;
-  static const max = 22.0;
-
-  @override
-  double build() => 12.5;
-
-  void change(double delta) => state = (state + delta).clamp(min, max);
-}
-
 final terminalViewModelProvider = NotifierProvider.family<TerminalViewModel, TerminalState, String>(
   TerminalViewModel.new,
 );

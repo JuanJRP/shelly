@@ -21,6 +21,9 @@ import '../features/sync/domain/sync.dart';
 import '../features/sync/infrastructure/git/git_ssh_transport.dart';
 import '../features/sync/infrastructure/sync_infrastructure.dart';
 import '../features/terminal/application/open_sessions.dart';
+import '../features/terminal/application/terminal_settings_providers.dart';
+import '../features/terminal/domain/terminal_settings.dart';
+import '../features/terminal/infrastructure/secure_storage_terminal_settings.dart';
 import '../features/terminal/domain/session_keeper.dart';
 import '../features/terminal/infrastructure/foreground_session_keeper.dart';
 import '../features/vault/application/vault_providers.dart';
@@ -36,6 +39,7 @@ List<Override> dependencies(
   SyncFolderAccess? folders,
   SyncStateStore? syncState,
   SessionKeeper? sessionKeeper,
+  TerminalSettingsStore? terminalSettings,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   hostRepositoryProvider.overrideWith((ref) => VaultHostRepository(ref.watch(vaultStoreProvider))),
@@ -53,6 +57,7 @@ List<Override> dependencies(
   snippetRepositoryProvider.overrideWithValue(VaultSnippetRepository(vaultStore)),
   textFilePickerProvider.overrideWithValue(const DocumentTextFilePicker()),
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
+  terminalSettingsStoreProvider.overrideWithValue(terminalSettings ?? const SecureStorageTerminalSettings()),
   sessionKeeperProvider.overrideWithValue(sessionKeeper ?? const ForegroundSessionKeeper()),
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
   syncStateStoreProvider.overrideWithValue(syncState ?? const SecureStorageSyncState()),

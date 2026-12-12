@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../application/open_sessions.dart';
-import '../view_models/terminal_view_model.dart';
+import '../../application/terminal_settings_providers.dart';
 
 sealed class TerminalMenuAction {
   const TerminalMenuAction();
@@ -51,8 +51,8 @@ class _TerminalMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(openSessionsProvider);
-    final fontSize = ref.watch(terminalFontSizeProvider);
-    final fontSizes = ref.read(terminalFontSizeProvider.notifier);
+    final fontSize = ref.watch(terminalSettingsProvider.select((s) => s.fontSize));
+    final settings = ref.read(terminalSettingsProvider.notifier);
 
     Widget item(IconData icon, String label, TerminalMenuAction action, {Color color = ShellyColors.ink}) => ListTile(
       leading: Icon(icon, color: color == ShellyColors.ink ? ShellyColors.inkSecondary : color),
@@ -103,7 +103,9 @@ class _TerminalMenu extends ConsumerWidget {
                 children: [
                   IconButton(
                     tooltip: 'Reducir',
-                    onPressed: fontSize > TerminalFontSize.min ? () => fontSizes.change(-0.5) : null,
+                    onPressed: fontSize > TerminalSettingsController.minFontSize
+                        ? () => settings.change(fontSize: fontSize - 0.5)
+                        : null,
                     icon: const Icon(Icons.remove),
                   ),
                   SizedBox(
@@ -116,7 +118,9 @@ class _TerminalMenu extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: 'Aumentar',
-                    onPressed: fontSize < TerminalFontSize.max ? () => fontSizes.change(0.5) : null,
+                    onPressed: fontSize < TerminalSettingsController.maxFontSize
+                        ? () => settings.change(fontSize: fontSize + 0.5)
+                        : null,
                     icon: const Icon(Icons.add),
                   ),
                 ],

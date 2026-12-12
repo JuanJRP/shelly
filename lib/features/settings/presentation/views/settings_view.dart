@@ -11,6 +11,8 @@ import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../security/application/security_providers.dart';
 import '../../../security/domain/entities/security_settings.dart';
 import '../../../sync/application/sync_providers.dart';
+import '../../../terminal/application/terminal_settings_providers.dart';
+import '../../../terminal/domain/terminal_settings.dart';
 
 final _biometricAvailableProvider = FutureProvider.autoDispose((ref) => ref.watch(biometricAuthProvider).isAvailable());
 
@@ -22,6 +24,8 @@ class SettingsView extends ConsumerWidget {
     final settings = ref.watch(securitySettingsProvider).value;
     final biometricAvailable = ref.watch(_biometricAvailableProvider).value ?? false;
     final controller = ref.read(securitySettingsProvider.notifier);
+    final terminal = ref.watch(terminalSettingsProvider);
+    final terminalSettings = ref.read(terminalSettingsProvider.notifier);
 
     return ScreenPage(
       title: 'Ajustes',
@@ -86,6 +90,71 @@ class SettingsView extends ConsumerWidget {
                       onChanged: (on) => controller.change(settings.copyWith(hideInRecents: on)),
                     ),
                     _Row(label: 'Cambiar PIN', value: '', onTap: () => context.push('/settings/pin')),
+                  ],
+                ),
+                const SectionHeader('Terminal'),
+                ShellyCard(
+                  children: [
+                    _Row(
+                      label: 'Tema',
+                      value: terminal.theme.label,
+                      onTap: () async {
+                        final picked = await showChoiceSheet<TerminalThemeId>(
+                          context,
+                          title: 'Tema',
+                          choices: [
+                            for (final theme in TerminalThemeId.values)
+                              (value: theme, label: theme.label, detail: null, selected: theme == terminal.theme),
+                          ],
+                        );
+                        if (picked != null) terminalSettings.change(theme: picked.value);
+                      },
+                    ),
+                    _Row(
+                      label: 'Fuente',
+                      value: terminal.font.label,
+                      onTap: () async {
+                        final picked = await showChoiceSheet<TerminalFont>(
+                          context,
+                          title: 'Fuente',
+                          choices: [
+                            for (final font in TerminalFont.values)
+                              (value: font, label: font.label, detail: null, selected: font == terminal.font),
+                          ],
+                        );
+                        if (picked != null) terminalSettings.change(font: picked.value);
+                      },
+                    ),
+                    _Row(
+                      label: 'Tamaño',
+                      value: '${terminal.fontSize.toStringAsFixed(terminal.fontSize % 1 == 0 ? 0 : 1)} px',
+                      onTap: () async {
+                        final picked = await showChoiceSheet<double>(
+                          context,
+                          title: 'Tamaño de texto',
+                          choices: [
+                            for (var size = 10.0; size <= 20; size += 1)
+                              (
+                                value: size,
+                                label: '${size.toInt()} px',
+                                detail: null,
+                                selected: size == terminal.fontSize,
+                              ),
+                          ],
+                        );
+                        if (picked != null) terminalSettings.change(fontSize: picked.value);
+                      },
+                    ),
+                    _Row(
+                      label: 'Barra de teclas',
+                      value: '${terminal.keys.length} teclas',
+                      onTap: () => context.push('/settings/keys'),
+                    ),
+                    _Toggle(
+                      label: 'Vibrar al pulsar',
+                      value: terminal.haptics,
+                      onChanged: (on) => terminalSettings.change(haptics: on),
+                    ),
                   ],
                 ),
               ],

@@ -6,6 +6,7 @@ import 'package:xterm/xterm.dart';
 
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../domain/terminal_settings.dart';
 
 class KeyBar extends StatefulWidget {
   const KeyBar({
@@ -17,7 +18,12 @@ class KeyBar extends StatefulWidget {
     required this.onKey,
     required this.onText,
     required this.onToggleKeyboard,
+    this.keys = defaultKeyBar,
+    this.haptics = true,
   });
+
+  final List<String> keys;
+  final bool haptics;
 
   final bool ctrl;
   final bool alt;
@@ -56,22 +62,38 @@ class _KeyBarState extends State<KeyBar> {
 
   @override
   Widget build(BuildContext context) {
-    final keys = <Widget>[
-      _Key(label: 'esc', semantics: 'Escape', onTap: () => widget.onKey(TerminalKey.escape)),
-      _Key(label: 'tab', semantics: 'Tabulador', onTap: () => widget.onKey(TerminalKey.tab)),
-      _Key(label: 'ctrl', semantics: 'Control', active: widget.ctrl, onTap: widget.onToggleCtrl),
-      _Key(label: 'alt', semantics: 'Alt', active: widget.alt, onTap: widget.onToggleAlt),
-      if (_functionKeys)
-        for (final (label, key) in _functionRow) _Key(label: label, onTap: () => widget.onKey(key))
-      else
-        for (final symbol in ['~', '/', '|', '-', '_', ':', '*', r'$'])
-          _Key(label: symbol, onTap: () => widget.onText(symbol)),
-      _Key(
+    final haptics = widget.haptics;
+    Widget key(String id) => switch (id) {
+      'esc' => _Key(label: 'esc', semantics: 'Escape', haptics: haptics, onTap: () => widget.onKey(TerminalKey.escape)),
+      'tab' => _Key(label: 'tab', semantics: 'Tabulador', haptics: haptics, onTap: () => widget.onKey(TerminalKey.tab)),
+      'ctrl' => _Key(
+        label: 'ctrl',
+        semantics: 'Control',
+        haptics: haptics,
+        active: widget.ctrl,
+        onTap: widget.onToggleCtrl,
+      ),
+      'alt' => _Key(label: 'alt', semantics: 'Alt', haptics: haptics, active: widget.alt, onTap: widget.onToggleAlt),
+      'fn' => _Key(
         label: 'fn',
         semantics: 'Teclas de función',
+        haptics: haptics,
         active: _functionKeys,
         onTap: () => setState(() => _functionKeys = !_functionKeys),
       ),
+      'home' => _Key(label: 'home', haptics: haptics, onTap: () => widget.onKey(TerminalKey.home)),
+      'end' => _Key(label: 'end', haptics: haptics, onTap: () => widget.onKey(TerminalKey.end)),
+      'pgup' => _Key(label: 'pgup', haptics: haptics, onTap: () => widget.onKey(TerminalKey.pageUp)),
+      'pgdn' => _Key(label: 'pgdn', haptics: haptics, onTap: () => widget.onKey(TerminalKey.pageDown)),
+      _ => _Key(label: id, haptics: haptics, onTap: () => widget.onText(id)),
+    };
+    const fixed = {'esc', 'tab', 'ctrl', 'alt', 'fn'};
+    final keys = <Widget>[
+      for (final id in widget.keys)
+        if (!_functionKeys || fixed.contains(id)) key(id),
+      if (_functionKeys)
+        for (final (label, terminalKey) in _functionRow)
+          _Key(label: label, haptics: haptics, onTap: () => widget.onKey(terminalKey)),
     ];
 
     return Container(
@@ -94,7 +116,7 @@ class _KeyBarState extends State<KeyBar> {
             ),
           ),
           const SizedBox(width: 8),
-          _ArrowPad(onKey: widget.onKey),
+          _ArrowPad(onKey: widget.onKey, haptics: haptics),
           const SizedBox(width: 4),
           IconButton(
             tooltip: 'Teclado del sistema',
@@ -108,7 +130,9 @@ class _KeyBarState extends State<KeyBar> {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.label, required this.onTap, this.semantics, this.active = false});
+  const _Key({required this.label, required this.onTap, required this.haptics, this.semantics, this.active = false});
+
+  final bool haptics;
 
   final String label;
   final String? semantics;
@@ -123,7 +147,7 @@ class _Key extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () {
-          unawaited(HapticFeedback.selectionClick());
+          if (haptics) unawaited(HapticFeedback.selectionClick());
           onTap();
         },
         child: Container(
@@ -160,25 +184,46 @@ class _Key extends StatelessWidget {
 }
 
 class _ArrowPad extends StatelessWidget {
-  const _ArrowPad({required this.onKey});
+  const _ArrowPad({required this.onKey, required this.haptics});
 
   final ValueChanged<TerminalKey> onKey;
+  final bool haptics;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Arrow(icon: Icons.keyboard_arrow_up, label: 'Arriba', onKey: () => onKey(TerminalKey.arrowUp)),
+        _Arrow(
+          icon: Icons.keyboard_arrow_up,
+          label: 'Arriba',
+          haptics: haptics,
+          onKey: () => onKey(TerminalKey.arrowUp),
+        ),
         const SizedBox(height: 2),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Arrow(icon: Icons.keyboard_arrow_left, label: 'Izquierda', onKey: () => onKey(TerminalKey.arrowLeft)),
+            _Arrow(
+              icon: Icons.keyboard_arrow_left,
+              label: 'Izquierda',
+              haptics: haptics,
+              onKey: () => onKey(TerminalKey.arrowLeft),
+            ),
             const SizedBox(width: 2),
-            _Arrow(icon: Icons.keyboard_arrow_down, label: 'Abajo', onKey: () => onKey(TerminalKey.arrowDown)),
+            _Arrow(
+              icon: Icons.keyboard_arrow_down,
+              label: 'Abajo',
+              haptics: haptics,
+              onKey: () => onKey(TerminalKey.arrowDown),
+            ),
             const SizedBox(width: 2),
-            _Arrow(icon: Icons.keyboard_arrow_right, label: 'Derecha', onKey: () => onKey(TerminalKey.arrowRight)),
+            _Arrow(
+              icon: Icons.keyboard_arrow_right,
+              label: 'Derecha',
+              haptics: haptics,
+              onKey: () => onKey(TerminalKey.arrowRight),
+            ),
           ],
         ),
       ],
@@ -188,7 +233,9 @@ class _ArrowPad extends StatelessWidget {
 
 /// Repeats while held, like a physical arrow key.
 class _Arrow extends StatefulWidget {
-  const _Arrow({required this.icon, required this.label, required this.onKey});
+  const _Arrow({required this.icon, required this.label, required this.onKey, required this.haptics});
+
+  final bool haptics;
 
   final IconData icon;
   final String label;
@@ -202,7 +249,7 @@ class _ArrowState extends State<_Arrow> {
   Timer? _repeat;
 
   void _start() {
-    unawaited(HapticFeedback.selectionClick());
+    if (widget.haptics) unawaited(HapticFeedback.selectionClick());
     widget.onKey();
     _repeat = Timer(const Duration(milliseconds: 400), () {
       _repeat = Timer.periodic(const Duration(milliseconds: 70), (_) => widget.onKey());

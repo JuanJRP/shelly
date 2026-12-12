@@ -33,6 +33,7 @@ Hecho:
 - Varias sesiones a la vez, en segundo plano, con reconexión automática
 - Snippets con variables, al conectar y en varios hosts a la vez
 - Búsqueda, etiquetas, grupos con valores heredados e importación de `~/.ssh/config`
+- Instalar una clave en un servidor, búsqueda en la salida, temas, barra de teclas configurable y gestos
 - Sincronización cifrada con contraseña maestra a través de una carpeta local (Syncthing) o un repositorio Git por SSH, con historial y restauración
 
 ## Instalación
