@@ -10,6 +10,7 @@ import '../../../connection/application/connection_providers.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
+import '../../../snippets/application/snippets_providers.dart';
 import '../../application/open_sessions.dart';
 import '../../domain/modifiers.dart';
 
@@ -160,6 +161,15 @@ class TerminalViewModel extends Notifier<TerminalState> {
         _attach(session);
         _reconnectAttempt = 0;
         state = state.copyWith(title: host.alias, status: const Connected());
+        final commands = [
+          ...await ref.read(loadOnConnectCommandsProvider)(startupCommand: host.startupCommand),
+          ?ref.read(openSessionsProvider.notifier).takeCommand(sessionId),
+        ];
+        if (ref.mounted && identical(_session, session)) {
+          for (final command in commands) {
+            session.write(utf8.encode('$command\r'));
+          }
+        }
       case Err(failure: CancelledFailure()):
         state = state.copyWith(title: host.alias, status: const ConnectionCancelled());
       case Err(:final failure) when _reconnectAttempt > 0:
@@ -199,6 +209,9 @@ class TerminalViewModel extends Notifier<TerminalState> {
   }
 
   void sendText(String text) => terminal.textInput(text);
+
+  /// Types [command] and Enter, as if the user had.
+  void run(String command) => _session?.write(utf8.encode('$command\r'));
 
   void paste(String text) => terminal.paste(text);
 

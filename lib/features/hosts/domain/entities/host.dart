@@ -23,3 +23,10 @@ abstract class Host with _$Host {
     @Default(<String>[]) List<String> tags,
   }) = _Host;
 }
+
+/// `user@address:port` as typed in a terminal, leaving out what is default.
+String hostTarget(Host host) {
+  final user = host.username == null ? '' : '${host.username}@';
+  final port = host.port.value == 22 ? '' : ':${host.port.value}';
+  return '$user${host.address.value}$port';
+}

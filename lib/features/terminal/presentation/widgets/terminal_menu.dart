@@ -16,6 +16,10 @@ final class SwitchSession extends TerminalMenuAction {
   final String id;
 }
 
+final class RunSnippet extends TerminalMenuAction {
+  const RunSnippet();
+}
+
 final class NewSession extends TerminalMenuAction {
   const NewSession();
 }
@@ -83,6 +87,7 @@ class _TerminalMenu extends ConsumerWidget {
                 onTap: () => Navigator.pop(context, session.id == currentSessionId ? null : SwitchSession(session.id)),
               ),
             const Divider(color: ShellyColors.divider),
+            item(Icons.bolt_outlined, 'Snippets', const RunSnippet()),
             item(Icons.add, 'Nueva sesión', const NewSession()),
             item(Icons.copy_all_outlined, 'Duplicar sesión', const DuplicateSession()),
             ListTile(

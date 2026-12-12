@@ -13,6 +13,8 @@ import '../features/security/application/security_providers.dart';
 import '../features/security/domain/repositories/security_settings_repository.dart';
 import '../features/security/domain/services/security_services.dart';
 import '../features/security/infrastructure/secure_storage_security.dart';
+import '../features/snippets/application/snippets_providers.dart';
+import '../features/snippets/infrastructure/vault_snippet_repository.dart';
 import '../features/sync/application/sync_providers.dart';
 import '../features/sync/domain/sync.dart';
 import '../features/sync/infrastructure/git/git_ssh_transport.dart';
@@ -47,6 +49,7 @@ List<Override> dependencies(
   biometricAuthProvider.overrideWithValue(biometrics ?? LocalAuthBiometrics()),
   windowPrivacyProvider.overrideWithValue(windowPrivacy ?? const MethodChannelWindowPrivacy()),
   syncFolderAccessProvider.overrideWithValue(folders ?? const SafFolderAccess()),
+  snippetRepositoryProvider.overrideWithValue(VaultSnippetRepository(vaultStore)),
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   sessionKeeperProvider.overrideWithValue(sessionKeeper ?? const ForegroundSessionKeeper()),
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
