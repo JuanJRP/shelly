@@ -1,24 +1,53 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/files/presentation/views/files_view.dart';
+import '../features/hosts/presentation/views/host_edit_view.dart';
 import '../features/hosts/presentation/views/hosts_view.dart';
 import '../features/keys/presentation/views/keys_view.dart';
 import '../features/settings/presentation/views/settings_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
 import 'home_shell.dart';
 
-GoRouter createRouter() => GoRouter(
-      initialLocation: '/hosts',
-      routes: [
-        StatefulShellRoute.indexedStack(
-          builder: (_, _, shell) => HomeShell(shell: shell),
-          branches: [
-            StatefulShellBranch(routes: [GoRoute(path: '/hosts', builder: (_, _) => const HostsView())]),
-            StatefulShellBranch(routes: [GoRoute(path: '/keys', builder: (_, _) => const KeysView())]),
-            StatefulShellBranch(routes: [GoRoute(path: '/snippets', builder: (_, _) => const SnippetsView())]),
-            StatefulShellBranch(routes: [GoRoute(path: '/files', builder: (_, _) => const FilesView())]),
-            StatefulShellBranch(routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsView())]),
-          ],
-        ),
-      ],
-    );
+GoRouter createRouter() {
+  final rootKey = GlobalKey<NavigatorState>();
+  return GoRouter(
+    navigatorKey: rootKey,
+    initialLocation: '/hosts',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => HomeShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/hosts',
+                builder: (_, _) => const HostsView(),
+                routes: [
+                  GoRoute(path: 'new', parentNavigatorKey: rootKey, builder: (_, _) => const HostEditView()),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, state) => HostEditView(hostId: state.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/keys', builder: (_, _) => const KeysView())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/snippets', builder: (_, _) => const SnippetsView())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/files', builder: (_, _) => const FilesView())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsView())],
+          ),
+        ],
+      ),
+    ],
+  );
+}

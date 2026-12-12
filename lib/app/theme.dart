@@ -26,6 +26,56 @@ final shellyTheme = ThemeData(
     bodySmall: ShellyText.caption,
     labelSmall: ShellyText.nav,
   ).apply(bodyColor: ShellyColors.ink, displayColor: ShellyColors.ink),
+  inputDecorationTheme: InputDecorationTheme(
+    filled: true,
+    fillColor: ShellyColors.surface,
+    hintStyle: ShellyText.body.copyWith(color: ShellyColors.inkMuted),
+    errorStyle: ShellyText.caption.copyWith(color: ShellyColors.danger),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    border: _fieldBorder(ShellyColors.border),
+    enabledBorder: _fieldBorder(ShellyColors.border),
+    focusedBorder: _fieldBorder(ShellyColors.accent),
+    errorBorder: _fieldBorder(ShellyColors.danger),
+    focusedErrorBorder: _fieldBorder(ShellyColors.danger),
+  ),
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      foregroundColor: ShellyColors.accent,
+      textStyle: ShellyText.body,
+      minimumSize: const Size(44, 44),
+    ),
+  ),
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: ShellyColors.accent,
+      foregroundColor: ShellyColors.onAccent,
+      textStyle: ShellyText.body.copyWith(
+        fontWeight: FontWeight.w600,
+        fontVariations: const [FontVariation('wght', 600)],
+      ),
+      minimumSize: const Size(44, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+  ),
+  bottomSheetTheme: const BottomSheetThemeData(
+    backgroundColor: ShellyColors.surfaceOverlay,
+    modalBarrierColor: ShellyColors.scrim,
+    showDragHandle: true,
+    dragHandleColor: ShellyColors.surfaceKey,
+    dragHandleSize: Size(40, 4),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+  ),
+  dialogTheme: DialogThemeData(
+    backgroundColor: ShellyColors.surfaceOverlay,
+    barrierColor: ShellyColors.scrim,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    titleTextStyle: ShellyText.title.copyWith(color: ShellyColors.ink),
+  ),
+  snackBarTheme: SnackBarThemeData(
+    backgroundColor: ShellyColors.surfaceOverlay,
+    contentTextStyle: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
+    behavior: SnackBarBehavior.floating,
+  ),
   navigationBarTheme: NavigationBarThemeData(
     backgroundColor: ShellyColors.surfaceSunken,
     indicatorColor: ShellyColors.accentTint,
@@ -41,4 +91,9 @@ final shellyTheme = ThemeData(
       ),
     ),
   ),
+);
+
+OutlineInputBorder _fieldBorder(Color color) => OutlineInputBorder(
+  borderRadius: BorderRadius.circular(12),
+  borderSide: BorderSide(color: color),
 );
