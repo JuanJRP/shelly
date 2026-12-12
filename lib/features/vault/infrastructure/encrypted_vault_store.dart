@@ -15,11 +15,8 @@ typedef _Collections = Map<String, Map<String, _Record>>;
 /// File layout: `SHLY` + format version byte + 12-byte nonce + AES-256-GCM ciphertext + 16-byte MAC.
 /// Deleted records stay as tombstones so a later sync merge can tell a deletion from a record never seen.
 class EncryptedVaultStore implements VaultStore {
-  EncryptedVaultStore({
-    required this._file,
-    required this._keySource,
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  EncryptedVaultStore({required this._file, required this._keySource, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   static final _header = Uint8List.fromList([...ascii.encode('SHLY'), 1]);
   static const _nonceLength = 12;
@@ -36,22 +33,20 @@ class EncryptedVaultStore implements VaultStore {
 
   @override
   Future<Result<Map<String, VaultData>>> readCollection(String collection) => _serialized(() async {
-        final records = (await _load())[collection] ?? const {};
-        return Ok({
-          for (final entry in records.entries)
-            if (entry.value['deleted'] != true) entry.key: entry.value['data']! as VaultData,
-        });
-      });
+    final records = (await _load())[collection] ?? const {};
+    return Ok({
+      for (final entry in records.entries)
+        if (entry.value['deleted'] != true) entry.key: entry.value['data']! as VaultData,
+    });
+  });
 
   @override
-  Future<Result<void>> put(String collection, String id, VaultData data) => _serialized(
-        () => _write(collection, id, {'updatedAt': _now(), 'deleted': false, 'data': data}),
-      );
+  Future<Result<void>> put(String collection, String id, VaultData data) =>
+      _serialized(() => _write(collection, id, {'updatedAt': _now(), 'deleted': false, 'data': data}));
 
   @override
-  Future<Result<void>> remove(String collection, String id) => _serialized(
-        () => _write(collection, id, {'updatedAt': _now(), 'deleted': true}),
-      );
+  Future<Result<void>> remove(String collection, String id) =>
+      _serialized(() => _write(collection, id, {'updatedAt': _now(), 'deleted': true}));
 
   int _now() => _clock().toUtc().millisecondsSinceEpoch;
 

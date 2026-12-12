@@ -37,8 +37,8 @@ void main() {
         final targetPath = uri.startsWith('package:shelly/')
             ? 'lib/${uri.substring('package:shelly/'.length)}'
             : uri.contains(':')
-                ? null
-                : file.parent.uri.resolve(uri).path;
+            ? null
+            : file.parent.uri.resolve(uri).path;
         final target = targetPath == null ? null : _locate(targetPath);
         if (target == null) continue;
         final sameFeature = target.feature == source.feature;

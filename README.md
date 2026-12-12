@@ -23,7 +23,9 @@ Hecho:
 - Vault local cifrado
 - Tema y navegación principal
 
-En curso: lista de hosts, conexión SSH, terminal, claves, bloqueo de la app.
+- Lista de hosts con grupos; crear, editar y eliminar
+
+En curso: conexión SSH, terminal, claves, bloqueo de la app.
 
 ## Instalación
 Descargar el APK desde los releases de GitHub. No se publica en Google Play.
@@ -40,8 +42,8 @@ MVVM + DDD + Clean Architecture, organizado por feature. Cada feature es un boun
 
 ```
 lib/
-  main.dart             composición de dependencias
-  app/                  router, tema, navegación principal
+  main.dart             arranque
+  app/                  router, tema, navegación, enlace de dependencias
   core/                 Result, Failure, ids
   shared/presentation/  tema y componentes del sistema de diseño
   features/
@@ -49,7 +51,7 @@ lib/
     files/  sync/  security/  settings/  updates/
       domain/           entities, value objects, interfaces de repositorio
       application/      use cases, providers
-      infrastructure/   implementaciones, DTOs, acceso a disco y red
+      infrastructure/   implementaciones, mapeo, acceso a disco y red
       presentation/     views, view models, widgets
 ```
 
