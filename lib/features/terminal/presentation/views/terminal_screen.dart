@@ -6,9 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:xterm/xterm.dart';
 
+import '../../../../core/result.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/choice_sheet.dart';
+import '../../../../shared/presentation/widgets/fields_dialog.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
+import '../../../snippets/application/snippets_providers.dart';
+import '../../../snippets/domain/entities/snippet.dart';
+import '../../../snippets/domain/snippet_template.dart';
 import '../terminal_theme.dart';
 import '../../application/open_sessions.dart';
 import '../view_models/terminal_view_model.dart';
@@ -80,6 +86,35 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     Navigator.pop(context);
   }
 
+  Future<void> _runSnippet() async {
+    final snippets = switch (await ref.read(snippetRepositoryProvider).getAll()) {
+      Ok(:final value) => value..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+      Err() => const <Snippet>[],
+    };
+    if (!mounted) return;
+    if (snippets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Todavía no hay snippets')));
+      return;
+    }
+    final picked = await showChoiceSheet<Snippet>(
+      context,
+      title: 'Ejecutar snippet',
+      choices: [
+        for (final snippet in snippets) (value: snippet, label: snippet.name, detail: snippet.command, selected: false),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    final snippet = picked.value;
+    final names = snippetVariables(snippet.command);
+    var command = snippet.command;
+    if (names.isNotEmpty) {
+      final values = await showFieldsDialog(context, title: snippet.name, fields: names, confirm: 'Ejecutar');
+      if (values == null) return;
+      command = fillSnippet(command, values);
+    }
+    _viewModel.run(command);
+  }
+
   Future<void> _openMenu() async {
     final action = await showTerminalMenu(context, currentSessionId: widget.sessionId);
     if (action == null || !mounted) return;
@@ -87,6 +122,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     switch (action) {
       case SwitchSession(:final id):
         context.pushReplacement('/terminal/$id');
+      case RunSnippet():
+        await _runSnippet();
       case NewSession():
         context.go('/hosts');
       case DuplicateSession():

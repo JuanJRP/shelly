@@ -25,9 +25,3 @@ class HostBadge extends StatelessWidget {
     );
   }
 }
-
-String hostTarget(Host host) {
-  final user = host.username == null ? '' : '${host.username}@';
-  final port = host.port.value == 22 ? '' : ':${host.port.value}';
-  return '$user${host.address.value}$port';
-}
