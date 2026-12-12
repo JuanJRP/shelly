@@ -18,10 +18,12 @@ import '../../../snippets/domain/snippet_template.dart';
 import '../../domain/search.dart';
 import '../terminal_theme.dart';
 import '../../application/open_sessions.dart';
+import '../../application/terminal_settings_providers.dart';
 import '../view_models/terminal_view_model.dart';
 import '../widgets/terminal_menu.dart';
 import '../widgets/connection_dialogs.dart';
 import '../widgets/key_bar.dart';
+import '../widgets/terminal_gestures.dart';
 
 class TerminalScreen extends ConsumerStatefulWidget {
   const TerminalScreen({super.key, required this.sessionId});
@@ -113,7 +115,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   void _showMatch() {
     _viewModel.highlight(_matches, _current);
     if (_matches.isEmpty || !_scroll.hasClients) return;
-    final fontSize = ref.read(terminalFontSizeProvider);
+    final fontSize = ref.read(terminalSettingsProvider).fontSize;
     final lineHeight = fontSize * shellyTerminalStyle.height;
     final target = _matches[_current].row * lineHeight - _scroll.position.viewportDimension / 2;
     _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
@@ -182,14 +184,15 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   Widget build(BuildContext context) {
     final provider = terminalViewModelProvider(widget.sessionId);
     final sessionCount = ref.watch(openSessionsProvider.select((sessions) => sessions.length));
-    final fontSize = ref.watch(terminalFontSizeProvider);
+    final settings = ref.watch(terminalSettingsProvider);
+    final theme = terminalThemeFor(settings.theme);
     final state = ref.watch(provider);
     ref.listen(provider, (_, next) {
       if (next.status is ConnectionCancelled) _close();
     });
 
     return Scaffold(
-      backgroundColor: ShellyColors.terminalBg,
+      backgroundColor: theme.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -234,16 +237,22 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
             Expanded(
               child: Stack(
                 children: [
-                  TerminalView(
-                    _viewModel.terminal,
-                    controller: _viewModel.controller,
-                    scrollController: _scroll,
-                    focusNode: _focus,
-                    theme: shellyTerminalTheme,
-                    textStyle: shellyTerminalStyle.copyWith(fontSize: fontSize, height: 19 / 12.5),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    autofocus: true,
-                    keyboardType: TextInputType.visiblePassword,
+                  TerminalGestures(
+                    fontSize: settings.fontSize,
+                    cellWidth: settings.fontSize * 0.6,
+                    onZoom: (size) => ref.read(terminalSettingsProvider.notifier).change(fontSize: size),
+                    onArrow: state.status is Connected ? _viewModel.sendKey : null,
+                    child: TerminalView(
+                      _viewModel.terminal,
+                      controller: _viewModel.controller,
+                      scrollController: _scroll,
+                      focusNode: _focus,
+                      theme: theme,
+                      textStyle: terminalStyleFor(settings),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      autofocus: true,
+                      keyboardType: TextInputType.visiblePassword,
+                    ),
                   ),
                   if (state.status case Disconnected(:final error))
                     _DisconnectedPanel(error: error, onReconnect: _viewModel.connect, onClose: _close),
@@ -259,6 +268,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                 onKey: _viewModel.sendKey,
                 onText: _viewModel.sendText,
                 onToggleKeyboard: _toggleKeyboard,
+                keys: settings.keys,
+                haptics: settings.haptics,
               ),
           ],
         ),
