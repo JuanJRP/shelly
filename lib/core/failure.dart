@@ -16,3 +16,12 @@ final class ValidationFailure extends Failure {
 final class StorageFailure extends Failure {
   const StorageFailure(super.message);
 }
+
+final class ConnectionFailure extends Failure {
+  const ConnectionFailure(super.message);
+}
+
+/// The user backed out of a prompt; callers close quietly instead of showing an error.
+final class CancelledFailure extends Failure {
+  const CancelledFailure() : super('Cancelled by the user');
+}
