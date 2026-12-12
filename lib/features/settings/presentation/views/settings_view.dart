@@ -1,10 +1,121 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../shared/presentation/theme/shelly_colors.dart';
+import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
+import '../../../../shared/presentation/widgets/section_header.dart';
+import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../security/application/security_providers.dart';
+import '../../../security/domain/entities/security_settings.dart';
 
-class SettingsView extends StatelessWidget {
+final _biometricAvailableProvider = FutureProvider.autoDispose((ref) => ref.watch(biometricAuthProvider).isAvailable());
+
+class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
 
   @override
-  Widget build(BuildContext context) => const ScreenPage(title: 'Ajustes');
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(securitySettingsProvider).value;
+    final biometricAvailable = ref.watch(_biometricAvailableProvider).value ?? false;
+    final controller = ref.read(securitySettingsProvider.notifier);
+
+    return ScreenPage(
+      title: 'Ajustes',
+      child: settings == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              children: [
+                const SectionHeader('Seguridad'),
+                ShellyCard(
+                  children: [
+                    _Toggle(
+                      label: 'Desbloquear con huella',
+                      detail: biometricAvailable ? null : 'No hay huella configurada en el teléfono',
+                      value: settings.biometricUnlock && biometricAvailable,
+                      onChanged: biometricAvailable
+                          ? (on) async {
+                              if (on &&
+                                  !await ref
+                                      .read(biometricAuthProvider)
+                                      .authenticate('Activar desbloqueo con huella')) {
+                                return;
+                              }
+                              await controller.change(settings.copyWith(biometricUnlock: on));
+                            }
+                          : null,
+                    ),
+                    _Row(
+                      label: 'Bloqueo automático',
+                      value: settings.autoLock.label,
+                      onTap: () async {
+                        final picked = await showChoiceSheet<AutoLock>(
+                          context,
+                          title: 'Bloqueo automático',
+                          choices: [
+                            for (final option in AutoLock.values)
+                              (value: option, label: option.label, detail: null, selected: option == settings.autoLock),
+                          ],
+                        );
+                        if (picked != null) await controller.change(settings.copyWith(autoLock: picked.value));
+                      },
+                    ),
+                    _Toggle(
+                      label: 'Ocultar en apps recientes',
+                      value: settings.hideInRecents,
+                      onChanged: (on) => controller.change(settings.copyWith(hideInRecents: on)),
+                    ),
+                    _Row(label: 'Cambiar PIN', value: '', onTap: () => context.push('/settings/pin')),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _Toggle extends StatelessWidget {
+  const _Toggle({required this.label, required this.value, required this.onChanged, this.detail});
+
+  final String label;
+  final String? detail;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      value: value,
+      onChanged: onChanged,
+      title: Text(label, style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+      subtitle: detail == null ? null : Text(detail!, style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted)),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.value, required this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      minTileHeight: 52,
+      title: Text(label, style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value, style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted)),
+          const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
 }
