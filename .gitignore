@@ -1,0 +1,29 @@
+# AI
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+AGENTS.md
+GEMINI.md
+.cursor/
+.cursorrules
+.cursorignore
+.windsurfrules
+.github/copilot-instructions.md
+.aider*
+.continue/
+.codeium/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Env
+.env
+.env.*
