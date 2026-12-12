@@ -19,11 +19,19 @@ class DartSsh2Connector implements SshConnector {
     required String address,
     required int port,
     required String username,
+    required List<String> privateKeys,
     required int columns,
     required int rows,
     required Future<bool> Function(PresentedHostKey key) verifyHostKey,
     required Future<String?> Function() askPassword,
   }) async {
+    final List<SSHKeyPair> identities;
+    try {
+      identities = [for (final pem in privateKeys) ...SSHKeyPair.fromPem(pem)];
+    } on SSHKeyDecodeError {
+      return const Err(ConnectionFailure('La clave guardada no se pudo leer'));
+    }
+
     final SSHSocket socket;
     try {
       socket = await SSHSocket.connect(address, port, timeout: _connectTimeout);
@@ -37,6 +45,7 @@ class DartSsh2Connector implements SshConnector {
     final client = SSHClient(
       socket,
       username: username,
+      identities: identities,
       onVerifyHostKeyBlob: (_, fingerprint, hostKey) async {
         final accepted = await verifyHostKey((
           keyType: SSHHostKey.getType(hostKey),
@@ -63,7 +72,7 @@ class DartSsh2Connector implements SshConnector {
       if (userCancelled) return const Err(CancelledFailure());
       return Err(
         ConnectionFailure(switch (e) {
-          SSHAuthFailError() => 'Usuario o contraseña incorrectos',
+          SSHAuthFailError() => 'El servidor rechazó la clave y la contraseña',
           SSHHostkeyError() => 'La clave del servidor no es válida',
           _ => '$e',
         }),

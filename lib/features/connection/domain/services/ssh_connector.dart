@@ -20,6 +20,7 @@ abstract interface class SshConnector {
     required String address,
     required int port,
     required String username,
+    required List<String> privateKeys,
     required int columns,
     required int rows,
     required Future<bool> Function(PresentedHostKey key) verifyHostKey,

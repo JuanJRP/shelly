@@ -66,7 +66,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
     state = (title: state.title, status: const Connecting());
 
     final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
-      Ok(value: (host: final host?, groups: _)) => host,
+      Ok(value: (host: final host?, groups: _, identities: _)) => host,
       Ok() => null,
       Err() => null,
     };
@@ -77,20 +77,13 @@ class TerminalViewModel extends Notifier<TerminalState> {
     }
     state = (title: host.alias, status: const Connecting());
 
-    final username = host.username ?? await prompts.askUsername(host.alias);
-    if (!ref.mounted) return;
-    if (username == null || username.trim().isEmpty) {
-      state = (title: host.alias, status: const ConnectionCancelled());
-      return;
-    }
-
     final result = await ref.read(connectToHostProvider)(
       host,
-      username: username.trim(),
       columns: terminal.viewWidth,
       rows: terminal.viewHeight,
+      askUsername: () => prompts.askUsername(host.alias),
       confirmHostKey: (prompt) => prompts.confirmHostKey(host.alias, prompt),
-      askPassword: () => prompts.askPassword('$username@${host.address.value}'),
+      askPassword: prompts.askPassword,
     );
     if (!ref.mounted) {
       if (result case Ok(value: final session)) session.close();
