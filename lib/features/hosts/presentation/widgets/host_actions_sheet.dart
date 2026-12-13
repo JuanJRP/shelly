@@ -5,7 +5,7 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../domain/entities/host.dart';
 import 'host_badge.dart';
 
-enum HostAction { connect, edit, delete }
+enum HostAction { connect, files, edit, copyAddress, delete }
 
 Future<HostAction?> showHostActions(BuildContext context, Host host, Color color) {
   return showModalBottomSheet<HostAction>(
@@ -13,29 +13,124 @@ Future<HostAction?> showHostActions(BuildContext context, Host host, Color color
     isScrollControlled: true,
     builder: (context) => SafeArea(
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(
-              leading: HostBadge(host: host, color: color),
-              title: Text(host.alias, style: ShellyText.title.copyWith(color: ShellyColors.ink)),
-              subtitle: Text(hostTarget(host), style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
+            Row(
+              children: [
+                HostBadge(host: host, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        host.alias,
+                        style: ShellyText.body.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: ShellyColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(hostTarget(host), style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const Divider(color: ShellyColors.divider),
-            _ActionTile(icon: Icons.terminal, label: 'Conectar', action: HostAction.connect),
-            _ActionTile(icon: Icons.edit_outlined, label: 'Editar', action: HostAction.edit),
-            _ActionTile(
-              icon: Icons.delete_outline,
-              label: 'Eliminar',
-              action: HostAction.delete,
-              color: ShellyColors.danger,
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _BigAction(icon: Icons.terminal, label: 'Conectar', action: HostAction.connect, primary: true),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: _BigAction(icon: Icons.folder_outlined, label: 'Archivos', action: HostAction.files),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
+            Material(
+              color: const Color(0xFF191C22),
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: Color(0xFF262A31)),
+              ),
+              child: const Column(
+                children: [
+                  _ActionTile(icon: Icons.edit_outlined, label: 'Editar', action: HostAction.edit),
+                  Divider(height: 1, thickness: 1, color: ShellyColors.divider),
+                  _ActionTile(icon: Icons.content_copy, label: 'Copiar dirección', action: HostAction.copyAddress),
+                  Divider(height: 1, thickness: 1, color: ShellyColors.divider),
+                  _ActionTile(
+                    icon: Icons.delete_outline,
+                    label: 'Eliminar',
+                    action: HostAction.delete,
+                    color: ShellyColors.danger,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     ),
   );
+}
+
+class _BigAction extends StatelessWidget {
+  const _BigAction({required this.icon, required this.label, required this.action, this.primary = false});
+
+  final IconData icon;
+  final String label;
+  final HostAction action;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = primary ? ShellyColors.onAccent : ShellyColors.ink;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: primary ? null : const Color(0xFF20242B),
+        border: primary ? null : Border.all(color: ShellyColors.border),
+        gradient: primary
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [ShellyColors.accentLight, ShellyColors.accentDark],
+              )
+            : null,
+        boxShadow: primary ? const [BoxShadow(color: Color(0x47F0A43A), blurRadius: 18, offset: Offset(0, 6))] : null,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.pop(context, action),
+          child: SizedBox(
+            height: 76,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 22, color: primary ? foreground : ShellyColors.inkSecondary),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: ShellyText.bodySmall.copyWith(fontSize: 13, fontWeight: FontWeight.w600, color: foreground),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ActionTile extends StatelessWidget {
@@ -49,9 +144,9 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      minTileHeight: 52,
-      leading: Icon(icon, color: color),
-      title: Text(label, style: ShellyText.body.copyWith(color: color)),
+      minTileHeight: 50,
+      leading: Icon(icon, size: 20, color: color),
+      title: Text(label, style: ShellyText.bodySmall.copyWith(color: color)),
       onTap: () => Navigator.pop(context, action),
     );
   }
