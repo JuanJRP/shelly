@@ -33,7 +33,12 @@ class HostEditViewModel extends AsyncNotifier<HostForm> {
     final result = await ref.read(createGroupProvider)(name);
     if (result case Ok(value: final group)) {
       final form = state.requireValue;
-      state = AsyncData((host: form.host, groups: [...form.groups, group], identities: form.identities));
+      state = AsyncData((
+        host: form.host,
+        groups: [...form.groups, group],
+        identities: form.identities,
+        jumpHosts: form.jumpHosts,
+      ));
     }
     return result;
   }

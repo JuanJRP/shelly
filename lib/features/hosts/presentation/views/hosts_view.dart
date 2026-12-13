@@ -41,6 +41,10 @@ class _HostsViewState extends ConsumerState<HostsView> {
     final sections = ref.watch(hostsViewModelProvider);
     final sessions = ref.watch(openSessionsProvider);
     final openHosts = {for (final s in sessions) s.hostId};
+    final aliases = {
+      for (final section in sections.value ?? const <HostSection>[])
+        for (final host in section.hosts) host.id: host.alias,
+    };
     return ScreenPage(
       title: 'Hosts',
       action: Row(
@@ -110,6 +114,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
                       host: host,
                       color: _groupColors[i % _groupColors.length],
                       open: openHosts.contains(host.id),
+                      via: aliases[host.jumpHostId],
                       onTap: () => openTerminal(context, ref, host.id),
                       onLongPress: () => _showActions(context, host, _groupColors[i % _groupColors.length]),
                     ),

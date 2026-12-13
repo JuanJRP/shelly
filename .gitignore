@@ -23,6 +23,7 @@ Thumbs.db
 .vscode/
 *.iml
 *.swp
+/.obsidian/
 
 # Env
 .env

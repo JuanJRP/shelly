@@ -5,6 +5,7 @@ import '../../domain/entities/host.dart';
 import '../../domain/repositories/host_repository.dart';
 import '../../domain/value_objects/hostname.dart';
 import '../../domain/value_objects/port.dart';
+import '../../domain/value_objects/proxy.dart';
 
 typedef HostDraft = ({
   String alias,
@@ -15,6 +16,8 @@ typedef HostDraft = ({
   String? identityId,
   String startupCommand,
   String tags,
+  String? jumpHostId,
+  String proxy,
 });
 
 class SaveHost {
@@ -36,6 +39,14 @@ class SaveHost {
       return const Err(ValidationFailure('El puerto debe estar entre 1 y 65535', field: 'port'));
     }
 
+    final proxy = draft.proxy.trim().isEmpty ? null : draft.proxy.trim();
+    if (proxy != null && parseProxy(proxy) == null) {
+      return const Err(ValidationFailure('Usa socks5://host:puerto o http://host:puerto', field: 'proxy'));
+    }
+    if (existing != null && draft.jumpHostId == existing.id) {
+      return const Err(ValidationFailure('Un host no puede saltar por sí mismo', field: 'jump'));
+    }
+
     final alias = draft.alias.trim().isEmpty ? address.value.value : draft.alias.trim();
     final username = draft.username.trim().isEmpty ? null : draft.username.trim();
     final host = (existing ?? Host(id: newId(), alias: alias, address: address.value)).copyWith(
@@ -47,6 +58,8 @@ class SaveHost {
       identityId: draft.identityId,
       startupCommand: draft.startupCommand.trim().isEmpty ? null : draft.startupCommand.trim(),
       tags: parseTags(draft.tags),
+      jumpHostId: draft.jumpHostId,
+      proxy: proxy,
     );
 
     return switch (await _hosts.save(host)) {

@@ -122,7 +122,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
     final hostId = this.hostId;
 
     final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
-      Ok(value: (host: final host?, :final groups, identities: _)) => withGroupDefaults(
+      Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
         host,
         groups.where((g) => g.id == host.groupId).firstOrNull,
       ),
@@ -141,8 +141,8 @@ class TerminalViewModel extends Notifier<TerminalState> {
       host,
       columns: terminal.viewWidth,
       rows: terminal.viewHeight,
-      askUsername: () => prompts.askUsername(host.alias),
-      confirmHostKey: (prompt) => prompts.confirmHostKey(host.alias, prompt),
+      askUsername: (alias) => prompts.askUsername(alias),
+      confirmHostKey: (alias, prompt) => prompts.confirmHostKey(alias, prompt),
       askPassword: (target) => prompts.askPassword(target),
     );
     if (!ref.mounted) {

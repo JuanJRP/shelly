@@ -1,4 +1,5 @@
 import '../../../../core/result.dart';
+import '../../../hosts/domain/value_objects/proxy.dart';
 
 typedef PresentedHostKey = ({String keyType, String fingerprint});
 
@@ -18,15 +19,22 @@ abstract interface class ShellSession {
   void close();
 }
 
+/// One server on the way: the first is reached directly (or through a proxy), each next one through the
+/// previous, like `ssh -J`.
+typedef SshHop = ({
+  String address,
+  int port,
+  String username,
+  List<String> privateKeys,
+  Future<bool> Function(PresentedHostKey key) verifyHostKey,
+  Future<String?> Function() askPassword,
+});
+
 abstract interface class SshConnector {
   Future<Result<ShellSession>> connect({
-    required String address,
-    required int port,
-    required String username,
-    required List<String> privateKeys,
+    required List<SshHop> route,
+    ProxyEndpoint? proxy,
     required int columns,
     required int rows,
-    required Future<bool> Function(PresentedHostKey key) verifyHostKey,
-    required Future<String?> Function() askPassword,
   });
 }

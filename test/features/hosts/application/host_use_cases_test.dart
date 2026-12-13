@@ -19,6 +19,8 @@ HostDraft draft({String alias = '', String address = 'nas.lan', String port = '2
   identityId: null,
   startupCommand: '',
   tags: '',
+  jumpHostId: null,
+  proxy: '',
 );
 
 void main() {
@@ -49,22 +51,50 @@ void main() {
       expect(host.alias, 'nas.lan');
     });
 
-    test('editing keeps the fields the form does not show', () async {
+    test('editing keeps the id and saves the jump host and proxy', () async {
       final created = okValue(await SaveHost(hosts)(draft()));
-      okValue(await hosts.save(created.copyWith(jumpHostId: 'bastion')));
-      final existing = okValue(await hosts.getAll()).single;
+      final edit = draft(alias: 'nas', port: '2222');
 
       final edited = okValue(
         await SaveHost(hosts)(
-          draft(alias: 'nas', port: '2222'),
-          existing: existing,
+          (
+            alias: edit.alias,
+            address: edit.address,
+            port: edit.port,
+            username: edit.username,
+            groupId: edit.groupId,
+            identityId: edit.identityId,
+            startupCommand: edit.startupCommand,
+            tags: edit.tags,
+            jumpHostId: 'bastion',
+            proxy: ' socks5://10.0.0.1:1080 ',
+          ),
+          existing: created,
         ),
       );
 
       expect(edited.id, created.id);
       expect(edited.port.value, 2222);
       expect(edited.jumpHostId, 'bastion');
+      expect(edited.proxy, 'socks5://10.0.0.1:1080');
       expect(okValue(await hosts.getAll()), hasLength(1));
+    });
+
+    test('rejects a proxy it cannot use', () async {
+      final d = draft();
+      final result = await SaveHost(hosts)((
+        alias: d.alias,
+        address: d.address,
+        port: d.port,
+        username: d.username,
+        groupId: d.groupId,
+        identityId: d.identityId,
+        startupCommand: d.startupCommand,
+        tags: d.tags,
+        jumpHostId: null,
+        proxy: 'ftp://proxy',
+      ));
+      expect(((result as Err).failure as ValidationFailure).field, 'proxy');
     });
   });
 

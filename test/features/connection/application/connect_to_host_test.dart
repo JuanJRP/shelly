@@ -6,6 +6,9 @@ import 'package:shelly/features/connection/domain/services/ssh_connector.dart';
 import 'package:shelly/features/connection/infrastructure/vault_known_host_repository.dart';
 import 'package:shelly/features/hosts/domain/entities/host.dart';
 import 'package:shelly/features/hosts/domain/value_objects/hostname.dart';
+import 'package:shelly/features/hosts/domain/value_objects/proxy.dart';
+import 'package:shelly/features/hosts/infrastructure/vault_group_repository.dart';
+import 'package:shelly/features/hosts/infrastructure/vault_host_repository.dart';
 import 'package:shelly/features/keys/domain/entities/identity.dart';
 import 'package:shelly/features/keys/domain/entities/ssh_key.dart';
 import 'package:shelly/features/keys/infrastructure/vault_key_repositories.dart';
@@ -28,28 +31,31 @@ class FakeShell implements ShellSession {
   void close() {}
 }
 
-/// Presents [fingerprint] as the server's host key and connects only if it is accepted.
+/// Presents [fingerprint] as each server's host key and connects only if every one is accepted.
 class FakeConnector implements SshConnector {
   String fingerprint = 'SHA256:first';
-  String? username;
-  List<String> privateKeys = [];
+  List<SshHop> route = [];
+  ProxyEndpoint? proxy;
   List<String?> passwords = [];
+
+  String get username => route.last.username;
+  List<String> get privateKeys => route.last.privateKeys;
 
   @override
   Future<Result<ShellSession>> connect({
-    required String address,
-    required int port,
-    required String username,
-    required List<String> privateKeys,
+    required List<SshHop> route,
+    ProxyEndpoint? proxy,
     required int columns,
     required int rows,
-    required Future<bool> Function(PresentedHostKey key) verifyHostKey,
-    required Future<String?> Function() askPassword,
   }) async {
-    this.username = username;
-    this.privateKeys = privateKeys;
-    if (!await verifyHostKey((keyType: 'ssh-ed25519', fingerprint: fingerprint))) return const Err(CancelledFailure());
-    passwords = [await askPassword(), await askPassword()];
+    this.route = route;
+    this.proxy = proxy;
+    for (final hop in route) {
+      if (!await hop.verifyHostKey((keyType: 'ssh-ed25519', fingerprint: fingerprint))) {
+        return const Err(CancelledFailure());
+      }
+    }
+    passwords = [await route.last.askPassword(), await route.last.askPassword()];
     return Ok(FakeShell());
   }
 }
@@ -66,8 +72,8 @@ void main() {
     host,
     columns: 80,
     rows: 24,
-    askUsername: () async => 'admin',
-    confirmHostKey: (prompt) async {
+    askUsername: (_) async => 'admin',
+    confirmHostKey: (_, prompt) async {
       prompts.add(prompt);
       return answer;
     },
@@ -82,6 +88,8 @@ void main() {
       VaultKnownHostRepository(store),
       VaultIdentityRepository(store),
       VaultSshKeyRepository(store),
+      VaultHostRepository(store),
+      VaultGroupRepository(store),
     );
     prompts = [];
     answer = true;
@@ -136,8 +144,8 @@ void main() {
       host.copyWith(identityId: 'i'),
       columns: 80,
       rows: 24,
-      askUsername: () async => fail('username comes from the identity'),
-      confirmHostKey: (_) async => true,
+      askUsername: (_) async => fail('username comes from the identity'),
+      confirmHostKey: (_, _) async => true,
       askPassword: (target) async {
         targets.add(target);
         return 'typed';
@@ -148,5 +156,44 @@ void main() {
     expect(connector.privateKeys, ['PEM']);
     expect(connector.passwords, ['saved', 'typed']);
     expect(targets, ['deploy@nas.lan']);
+  });
+
+  test('goes through the jump hosts in order, with the proxy of the first', () async {
+    final hosts = VaultHostRepository(store);
+    Host server(String id, {String? jump, String? proxy}) =>
+        Host(id: id, alias: id, address: okValue(Hostname.create('$id.lan')), jumpHostId: jump, proxy: proxy);
+    await hosts.save(server('edge', proxy: 'socks5://10.0.0.1:1080'));
+    await hosts.save(server('bastion', jump: 'edge'));
+
+    final result = await connect(
+      server('api', jump: 'bastion'),
+      columns: 80,
+      rows: 24,
+      askUsername: (alias) async => 'u-$alias',
+      confirmHostKey: (_, _) async => true,
+      askPassword: (_) async => null,
+    );
+
+    expect(result, isA<Ok<ShellSession>>());
+    expect([for (final hop in connector.route) hop.address], ['edge.lan', 'bastion.lan', 'api.lan']);
+    expect([for (final hop in connector.route) hop.username], ['u-edge', 'u-bastion', 'u-api']);
+    expect(connector.proxy, (kind: ProxyKind.socks5, host: '10.0.0.1', port: 1080, username: null, password: null));
+  });
+
+  test('a jump loop is refused', () async {
+    final hosts = VaultHostRepository(store);
+    final a = Host(id: 'a', alias: 'a', address: okValue(Hostname.create('a')), jumpHostId: 'b');
+    await hosts.save(a);
+    await hosts.save(Host(id: 'b', alias: 'b', address: okValue(Hostname.create('b')), jumpHostId: 'a'));
+
+    final result = await connect(
+      a,
+      columns: 80,
+      rows: 24,
+      askUsername: (_) async => 'u',
+      confirmHostKey: (_, _) async => true,
+      askPassword: (_) async => null,
+    );
+    expect((result as Err).failure.message, contains('ciclo'));
   });
 }

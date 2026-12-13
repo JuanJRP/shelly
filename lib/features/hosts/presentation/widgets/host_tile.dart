@@ -13,7 +13,11 @@ class HostTile extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     this.open = false,
+    this.via,
   });
+
+  /// Alias of the jump host this one connects through.
+  final String? via;
 
   final Host host;
   final bool open;
@@ -60,7 +64,7 @@ class HostTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    hostTarget(host),
+                    via == null ? hostTarget(host) : '${hostTarget(host)} vía $via',
                     style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
                     overflow: TextOverflow.ellipsis,
                   ),

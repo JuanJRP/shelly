@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../hosts/application/hosts_providers.dart';
 import '../../keys/application/keys_providers.dart';
 import '../domain/repositories/known_host_repository.dart';
 import '../domain/services/ssh_connector.dart';
@@ -19,5 +20,7 @@ final connectToHostProvider = Provider(
     ref.watch(knownHostRepositoryProvider),
     ref.watch(identityRepositoryProvider),
     ref.watch(sshKeyRepositoryProvider),
+    ref.watch(hostRepositoryProvider),
+    ref.watch(groupRepositoryProvider),
   ),
 );
