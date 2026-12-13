@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/outline_tag.dart';
 import '../../domain/entities/host.dart';
 import 'host_badge.dart';
 
@@ -45,7 +46,7 @@ class HostTile extends StatelessWidget {
                       Flexible(
                         child: Text(
                           host.alias,
-                          style: ShellyText.body.copyWith(color: ShellyColors.ink),
+                          style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -71,7 +72,7 @@ class HostTile extends StatelessWidget {
                 ],
               ),
             ),
-            Text(host.protocol.name.toUpperCase(), style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
+            OutlineTag(host.protocol.name.toUpperCase()),
           ],
         ),
       ),

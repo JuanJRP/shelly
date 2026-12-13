@@ -6,9 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/failure.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/accent_card.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../../shared/presentation/widgets/shelly_fab.dart';
+import '../../../sync/application/sync_providers.dart';
+import '../../../sync/domain/sync.dart';
 import '../../../terminal/application/open_sessions.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../terminal/application/terminal_settings_providers.dart';
@@ -23,6 +27,8 @@ import '../widgets/host_actions_sheet.dart';
 import '../widgets/host_tile.dart';
 
 const _groupColors = [ShellyColors.accent, ShellyColors.groupTeal];
+
+enum _HostsMenu { serial, localShell, import }
 
 class HostsView extends ConsumerStatefulWidget {
   const HostsView({super.key});
@@ -55,40 +61,36 @@ class _HostsViewState extends ConsumerState<HostsView> {
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.windows) ...[
-            IconButton(
-              tooltip: 'Serial USB',
-              icon: const Icon(Icons.usb, color: ShellyColors.inkSecondary),
-              onPressed: () => _openSerial(context, ref),
-            ),
-            IconButton(
-              tooltip: 'Shell local',
-              icon: const Icon(Icons.terminal, color: ShellyColors.inkSecondary),
-              onPressed: () => openTerminal(context, ref, localShellHostId),
-            ),
-          ],
-          IconButton(
-            tooltip: 'Importar hosts',
-            icon: const Icon(Icons.file_download_outlined, color: ShellyColors.inkSecondary),
-            onPressed: () => showImportHosts(context),
-          ),
-          IconButton(
-            tooltip: 'Nuevo host',
-            icon: const Icon(Icons.add, color: ShellyColors.accent),
-            onPressed: () => context.push('/hosts/new'),
+          const _SyncPill(),
+          PopupMenuButton<_HostsMenu>(
+            tooltip: 'Más',
+            icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
+            onSelected: (choice) => switch (choice) {
+              _HostsMenu.serial => _openSerial(context, ref),
+              _HostsMenu.localShell => openTerminal(context, ref, localShellHostId),
+              _HostsMenu.import => showImportHosts(context),
+            },
+            itemBuilder: (_) => [
+              if (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.windows) ...[
+                const PopupMenuItem(value: _HostsMenu.serial, child: Text('Serial USB')),
+                const PopupMenuItem(value: _HostsMenu.localShell, child: Text('Shell local')),
+              ],
+              const PopupMenuItem(value: _HostsMenu.import, child: Text('Importar hosts')),
+            ],
           ),
         ],
       ),
+      fab: ShellyFab(tooltip: 'Nuevo host', onPressed: () => context.push('/hosts/new')),
       child: switch (sections) {
         AsyncData(value: final sections) when sections.isEmpty => const _EmptyHosts(),
         AsyncData(value: final all) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
           children: [
             TextField(
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'Buscar hosts',
+                hintText: 'Buscar host, usuario o etiqueta',
                 prefixIcon: const Icon(Icons.search, color: ShellyColors.inkMuted),
                 suffixIcon: _search.text.isEmpty
                     ? null
@@ -255,23 +257,85 @@ class _OpenSessionsBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = sessions.length;
-    return ShellyCard(
-      children: [
-        ListTile(
-          leading: const Icon(Icons.terminal, color: ShellyColors.success),
-          title: Text(
-            count == 1 ? '1 sesión abierta' : '$count sesiones abiertas',
-            style: ShellyText.body.copyWith(color: ShellyColors.ink),
-          ),
-          subtitle: Text(
-            sessions.map((s) => s.title).where((t) => t.isNotEmpty).join(', '),
-            overflow: TextOverflow.ellipsis,
-            style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
-          ),
-          trailing: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
-          onTap: () => context.push('/terminal/${sessions.last.id}'),
+    return AccentCard(
+      radius: 12,
+      onTap: () => context.push('/terminal/${sessions.last.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            const Icon(Icons.terminal, color: ShellyColors.accent, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    count == 1 ? '1 sesión abierta' : '$count sesiones abiertas',
+                    style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sessions.map((s) => s.title).where((t) => t.isNotEmpty).join(', '),
+                    overflow: TextOverflow.ellipsis,
+                    style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+class _SyncPill extends ConsumerWidget {
+  const _SyncPill();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(syncControllerProvider).value?.settings;
+    final where = switch (settings?.target) {
+      FolderTarget() => 'Carpeta',
+      GitTarget() => 'Git',
+      null => null,
+    };
+    final (label, dot) = switch ((where, settings?.lastSync)) {
+      (null, _) => ('Sin sincronizar', ShellyColors.inkMuted),
+      (final where?, null) => ('Pendiente · $where', ShellyColors.accent),
+      (final where?, _) => ('Sincronizado · $where', ShellyColors.success),
+    };
+    return Material(
+      color: ShellyColors.surface,
+      shape: const StadiumBorder(side: BorderSide(color: ShellyColors.border)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => context.push('/settings/sync'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: dot,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: dot, blurRadius: 8)],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(label, style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
