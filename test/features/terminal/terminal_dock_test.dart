@@ -88,7 +88,10 @@ void main() {
 
   testWidgets('a dropped session reconnects from its card', (tester) async {
     await tester.pumpWidget(
-      ProviderScope(overrides: testDependencies(localShell: _IdleLocalShell()), child: const ShellyApp()),
+      ProviderScope(
+        overrides: testDependencies(localShell: _IdleLocalShell()),
+        child: const ShellyApp(),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sesiones'));
