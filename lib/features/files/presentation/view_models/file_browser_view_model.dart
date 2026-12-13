@@ -67,7 +67,8 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
     return const FileBrowserState();
   }
 
-  Future<void> connect(FilePrompts prompts) async {
+  /// Opens [startPath] when given and readable, the home folder otherwise.
+  Future<void> connect(FilePrompts prompts, {String? startPath}) async {
     state = state.copyWith(connecting: true, error: null);
     final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
       Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
@@ -102,7 +103,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
           Err() => '/',
         };
         state = state.copyWith(home: home);
-        await openRemote(home);
+        if (startPath == null || await openRemote(startPath) != null) await openRemote(home);
         state = state.copyWith(connecting: false);
       case Err(failure: CancelledFailure()):
         state = state.copyWith(connecting: false, error: 'Conexión cancelada');

@@ -193,14 +193,21 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   Future<void> _newSession() async {
     final hostId = _viewModel.hostId;
     final title = ref.read(terminalViewModelProvider(widget.sessionId)).title;
-    final choice = await showNewSessionSheet(context, hostTitle: _savedHost ? title : null);
+    final choice = await showNewSessionSheet(
+      context,
+      hostTitle: _savedHost ? title : null,
+      folder: _viewModel.workingDirectory,
+    );
     if (choice == null || !mounted) return;
     final sessions = ref.read(openSessionsProvider.notifier);
     switch (choice) {
       case NewSessionChoice.sameHost:
         if (hostId != null) widget.onSwitch(sessions.open(hostId));
       case NewSessionChoice.files:
-        if (hostId != null) await context.push('/files/$hostId');
+        final folder = _viewModel.workingDirectory;
+        if (hostId != null) {
+          await context.push(Uri(path: '/files/$hostId', queryParameters: {'path': ?folder}).toString());
+        }
       case NewSessionChoice.otherHost:
         context.go('/hosts');
       case NewSessionChoice.localShell:

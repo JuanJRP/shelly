@@ -60,7 +60,10 @@ GoRouter createRouter() {
                   GoRoute(
                     path: ':id',
                     parentNavigatorKey: rootKey,
-                    builder: (_, state) => FileBrowserScreen(hostId: state.pathParameters['id']!),
+                    builder: (_, state) => FileBrowserScreen(
+                      hostId: state.pathParameters['id']!,
+                      startPath: state.uri.queryParameters['path'],
+                    ),
                   ),
                 ],
               ),

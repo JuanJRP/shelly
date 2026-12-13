@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shelly/app/app.dart';
 import 'package:shelly/core/failure.dart';
 import 'package:shelly/core/result.dart';
 import 'package:shelly/features/connection/domain/services/ssh_connector.dart';
 import 'package:shelly/features/hosts/domain/value_objects/proxy.dart';
 import 'package:shelly/features/hosts/application/hosts_providers.dart';
+import 'package:shelly/features/hosts/domain/entities/host.dart';
 
 import '../../support/test_dependencies.dart';
 
@@ -58,6 +61,29 @@ List<String> _rowsInOrder(WidgetTester tester, List<String> names) {
   return shown..sort((a, b) => tester.getTopLeft(find.text(a)).dy.compareTo(tester.getTopLeft(find.text(b)).dy));
 }
 
+Future<String> _saveHost(ProviderContainer container) async {
+  final saved = await container.read(saveHostProvider)((
+    alias: 'nas',
+    address: 'nas.lan',
+    port: '22',
+    username: 'juan',
+    groupId: null,
+    identityId: null,
+    startupCommand: '',
+    tags: '',
+    jumpHostId: null,
+    proxy: '',
+    agentForwarding: false,
+    mosh: false,
+    telnet: false,
+    terminalTheme: null,
+    terminalFont: null,
+    encoding: null,
+    environment: '',
+  ));
+  return (saved as Ok<Host>).value.id;
+}
+
 void main() {
   testWidgets('browses a server: path, hidden files, order, search and typed paths', (tester) async {
     await tester.pumpWidget(
@@ -68,25 +94,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
-    await container.read(saveHostProvider)((
-      alias: 'nas',
-      address: 'nas.lan',
-      port: '22',
-      username: 'juan',
-      groupId: null,
-      identityId: null,
-      startupCommand: '',
-      tags: '',
-      jumpHostId: null,
-      proxy: '',
-      agentForwarding: false,
-      mosh: false,
-      telnet: false,
-      terminalTheme: null,
-      terminalFont: null,
-      encoding: null,
-      environment: '',
-    ));
+    await _saveHost(container);
     await tester.tap(find.text('Archivos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('nas'));
@@ -133,5 +141,29 @@ void main() {
     await tester.tap(find.text('juan'));
     await tester.pumpAndSettle();
     expect(_rowsInOrder(tester, names), ['app', '.env', 'notes.txt', 'big.log']);
+  });
+
+  testWidgets('opens in the folder it is given, or at home when that folder is gone', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: testDependencies(sshConnector: _FakeConnector()),
+        child: const ShellyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(Scaffold).first);
+    final id = await _saveHost(ProviderScope.containerOf(context));
+
+    unawaited(GoRouter.of(context).push('/files/$id?path=${Uri.encodeQueryComponent('/home/juan/app')}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remoto'));
+    await tester.pumpAndSettle();
+    expect(find.text('main.py'), findsOneWidget);
+
+    unawaited(GoRouter.of(context).pushReplacement('/files/$id?path=/gone'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remoto'));
+    await tester.pumpAndSettle();
+    expect(find.text('notes.txt'), findsOneWidget);
   });
 }
