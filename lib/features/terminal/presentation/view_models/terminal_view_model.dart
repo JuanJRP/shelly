@@ -14,6 +14,8 @@ import '../../../connection/application/use_cases/port_forwards.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
+import '../../../hosts/domain/value_objects/hostname.dart';
+import '../../../hosts/domain/value_objects/port.dart';
 import '../../../snippets/application/snippets_providers.dart';
 import '../../../snippets/domain/snippet_template.dart';
 import '../../application/open_sessions.dart';
@@ -23,6 +25,7 @@ import '../../domain/command_history.dart';
 import '../../domain/local_shell.dart';
 import '../../domain/serial.dart';
 import '../../domain/modifiers.dart';
+import '../../domain/quick_connect.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
 import '../../domain/terminal_settings.dart';
@@ -181,14 +184,26 @@ class TerminalViewModel extends Notifier<TerminalState> {
       return _startLocal('Serial · $baud', () => ref.read(serialPortsProvider).open(deviceId, baud));
     }
 
-    final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
-      Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
-        host,
-        groups.where((g) => g.id == host.groupId).firstOrNull,
-      ),
-      Ok() => null,
-      Err() => null,
-    };
+    final quick = parseQuickHostId(hostId ?? '');
+    final host = quick != null
+        ? switch ((Hostname.create(quick.address), Port.create(quick.port))) {
+            (Ok(value: final address), Ok(value: final port)) => Host(
+              id: hostId!,
+              alias: quickLabel(quick),
+              address: address,
+              port: port,
+              username: quick.username,
+            ),
+            _ => null,
+          }
+        : switch (await ref.read(loadHostFormProvider)(hostId)) {
+            Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
+              host,
+              groups.where((g) => g.id == host.groupId).firstOrNull,
+            ),
+            Ok() => null,
+            Err() => null,
+          };
     if (!ref.mounted) return;
     if (hostId == null || host == null) {
       state = state.copyWith(status: const Disconnected('El host ya no existe'));
