@@ -2,7 +2,9 @@ enum TerminalThemeId {
   graphite('Grafito'),
   midnight('Medianoche'),
   phosphor('Fósforo'),
-  paper('Papel');
+  paper('Papel'),
+  solarized('Solarizado'),
+  amber('Ámbar');
 
   const TerminalThemeId(this.label);
 
