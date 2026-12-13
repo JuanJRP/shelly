@@ -11,6 +11,7 @@ import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../application/files_providers.dart';
+import '../../domain/file_listing.dart';
 import '../../domain/local_files.dart';
 
 part 'file_browser_view_model.freezed.dart';
@@ -33,6 +34,12 @@ abstract class FileBrowserState with _$FileBrowserState {
 
     /// What is being copied right now, shown under the lists.
     String? transfer,
+    String? home,
+    @Default(FileSort.name) FileSort sort,
+    @Default(false) bool showHidden,
+
+    /// Filters the folder shown; empty shows everything.
+    @Default('') String query,
   }) = _FileBrowserState;
 }
 
@@ -90,8 +97,12 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
     switch (result) {
       case Ok(value: final remote):
         _remote = remote;
-        final home = await remote.home();
-        await openRemote(home is Ok<String> ? home.value : '/');
+        final home = switch (await remote.home()) {
+          Ok(:final value) => value,
+          Err() => '/',
+        };
+        state = state.copyWith(home: home);
+        await openRemote(home);
         state = state.copyWith(connecting: false);
       case Err(failure: CancelledFailure()):
         state = state.copyWith(connecting: false, error: 'Conexión cancelada');
@@ -109,17 +120,102 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
     if (!ref.mounted) return null;
     switch (listed) {
       case Ok(:final value):
-        state = state.copyWith(remotePath: path, remoteEntries: _sorted(value, (e) => e.name, (e) => e.isDirectory));
+        state = state.copyWith(
+          remotePath: path,
+          remoteEntries: value,
+          query: path == state.remotePath ? state.query : '',
+        );
         return null;
       case Err(:final failure):
         return failure;
     }
   }
 
-  Future<Failure?> remoteUp() {
-    final path = state.remotePath ?? '/';
-    final parent = path.substring(0, path.lastIndexOf('/'));
-    return openRemote(parent.isEmpty ? '/' : parent);
+  void setSort(FileSort sort) => state = state.copyWith(sort: sort);
+
+  void toggleHidden() => state = state.copyWith(showHidden: !state.showHidden);
+
+  void search(String query) => state = state.copyWith(query: query);
+
+  List<RemoteEntry> get shownRemote => arrangeEntries(
+    state.remoteEntries,
+    sort: state.sort,
+    showHidden: state.showHidden,
+    query: state.query,
+    fields: (e) => (name: e.name, isDirectory: e.isDirectory, size: e.size, modified: e.modified),
+  );
+
+  List<LocalEntry> get shownLocal => arrangeEntries(
+    state.localEntries,
+    sort: state.sort,
+    showHidden: state.showHidden,
+    query: state.query,
+    fields: (e) => (name: e.name, isDirectory: e.isDirectory, size: e.size, modified: e.modified),
+  );
+
+  /// Opens a path typed by hand: absolute, or from `~`.
+  Future<Failure?> goTo(String typed) {
+    final path = normalizeRemotePath(typed, home: state.home ?? '/');
+    if (path == null) return Future.value(const ValidationFailure('Escribe una ruta que empiece por / o ~'));
+    return openRemote(path);
+  }
+
+  /// Uploads files chosen anywhere on the device into the folder shown.
+  Future<Failure?> uploadPicked() async {
+    final remote = _remote;
+    if (remote == null) return const ConnectionFailure('Sin conexión al servidor');
+    final picked = await ref.read(localFilesProvider).pickFiles();
+    for (final (index, file) in picked.indexed) {
+      if (!ref.mounted) return null;
+      final label = picked.length == 1
+          ? 'Subiendo ${file.name}'
+          : 'Subiendo ${index + 1} de ${picked.length}: ${file.name}';
+      final failure = await _transfer(
+        label,
+        file.size,
+        (onProgress) =>
+            ref.read(copyFilesProvider).pickedToServer(file, remote, remoteChild(file.name), onProgress: onProgress),
+      );
+      if (failure != null) return failure;
+    }
+    if (picked.isNotEmpty) return refreshRemote();
+    return null;
+  }
+
+  /// Uploads a whole folder of the device, with its subfolders, into the folder shown.
+  Future<Failure?> uploadFolder() async {
+    final remote = _remote;
+    if (remote == null) return const ConnectionFailure('Sin conexión al servidor');
+    final folder = await ref.read(localFilesProvider).pickFolder();
+    if (folder == null || !ref.mounted) return null;
+    return _uploadTree(remote, folder, folder.name, null);
+  }
+
+  /// Uploads a folder of the phone side, with everything in it.
+  Future<Failure?> uploadLocalDirectory(LocalEntry directory) async {
+    final remote = _remote;
+    final folder = state.folder;
+    if (remote == null || folder == null) return const ConnectionFailure('Sin conexión al servidor');
+    return _uploadTree(remote, folder, directory.name, directory.id);
+  }
+
+  Future<Failure?> _uploadTree(RemoteFiles remote, LocalFolder folder, String name, String? directoryId) async {
+    state = state.copyWith(transfer: 'Subiendo $name');
+    final result = await ref
+        .read(copyFilesProvider)
+        .folderToServer(
+          folder,
+          remote,
+          remoteChild(name),
+          directoryId: directoryId,
+          onFile: (file) {
+            if (ref.mounted) state = state.copyWith(transfer: 'Subiendo $name · $file');
+          },
+        );
+    if (!ref.mounted) return null;
+    state = state.copyWith(transfer: null);
+    if (result case Err(:final failure)) return failure;
+    return refreshRemote();
   }
 
   Future<Failure?> refreshRemote() => openRemote(state.remotePath ?? '/');
@@ -198,7 +294,8 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
   Future<Failure?> openLocal(LocalEntry directory) =>
       _showLocal(state.folder!, [...state.localPath, (id: directory.id, name: directory.name)]);
 
-  Future<Failure?> localUp() => _showLocal(state.folder!, state.localPath.sublist(0, state.localPath.length - 1));
+  /// Goes back to the [index]th folder of the path shown.
+  Future<Failure?> localTo(int index) => _showLocal(state.folder!, state.localPath.sublist(0, index + 1));
 
   Future<Failure?> refreshLocal() async {
     final folder = state.folder;
@@ -217,11 +314,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
     if (!ref.mounted) return null;
     switch (listed) {
       case Ok(:final value):
-        state = state.copyWith(
-          folder: folder,
-          localPath: path,
-          localEntries: _sorted(value, (e) => e.name, (e) => e.isDirectory),
-        );
+        state = state.copyWith(folder: folder, localPath: path, localEntries: value);
         return null;
       case Err(:final failure):
         return failure;
@@ -259,12 +352,6 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
       return const Err(ValidationFailure('No es un archivo de texto UTF-8'));
     }
   }
-
-  static List<T> _sorted<T>(List<T> entries, String Function(T) name, bool Function(T) isDirectory) =>
-      [...entries]..sort((a, b) {
-        if (isDirectory(a) != isDirectory(b)) return isDirectory(a) ? -1 : 1;
-        return name(a).toLowerCase().compareTo(name(b).toLowerCase());
-      });
 }
 
 String formatSize(int bytes) => switch (bytes) {

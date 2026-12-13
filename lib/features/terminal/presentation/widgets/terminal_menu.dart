@@ -16,14 +16,6 @@ final class SwitchSession extends TerminalMenuAction {
   final String id;
 }
 
-final class SearchOutput extends TerminalMenuAction {
-  const SearchOutput();
-}
-
-final class NewSession extends TerminalMenuAction {
-  const NewSession();
-}
-
 final class DuplicateSession extends TerminalMenuAction {
   const DuplicateSession();
 }
@@ -163,9 +155,7 @@ class _TerminalMenu extends ConsumerWidget {
                   ),
                 ),
               divider,
-              item(Icons.add, 'Nueva sesión', const NewSession()),
               item(Icons.copy_all_outlined, 'Duplicar sesión', const DuplicateSession()),
-              item(Icons.search, 'Buscar en la salida', const SearchOutput()),
               if (split case final split?)
                 item(
                   split ? Icons.crop_square : Icons.vertical_split_outlined,

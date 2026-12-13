@@ -17,14 +17,18 @@ import '../snippets_view_model.dart';
 import '../widgets/snippet_sheets.dart';
 
 class SnippetsView extends ConsumerWidget {
-  const SnippetsView({super.key});
+  const SnippetsView({super.key, this.back});
+
+  /// Label of the screen it was opened from; it then brings its own Scaffold.
+  final String? back;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final snippets = ref.watch(snippetsViewModelProvider);
     final viewModel = ref.read(snippetsViewModelProvider.notifier);
-    return ScreenPage(
+    final page = ScreenPage(
       title: 'Snippets',
+      back: back,
       fab: ShellyFab(
         tooltip: 'Nuevo snippet',
         onPressed: () => showSnippetEditor(context, save: viewModel.save),
@@ -62,6 +66,12 @@ class SnippetsView extends ConsumerWidget {
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },
+    );
+    if (back == null) return page;
+    // Opens above the home shell, so it brings its own Scaffold for Material text styles and the bottom inset.
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(top: false, child: page),
     );
   }
 

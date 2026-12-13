@@ -47,6 +47,10 @@ class SettingsView extends ConsumerWidget {
                   onTap: () => context.push('/settings/sync'),
                 ),
                 const SizedBox(height: 16),
+                ShellyCard(
+                  children: [_Row(label: 'Snippets', value: '', onTap: () => context.push('/settings/snippets'))],
+                ),
+                const SizedBox(height: 16),
                 const SectionHeader('Seguridad'),
                 ShellyCard(
                   children: [

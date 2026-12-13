@@ -31,6 +31,17 @@ class FakeLocalFiles implements LocalFiles {
   }
 
   @override
+  Future<Result<void>> copyPicked(String id, String path) async {
+    calls.add('copyPicked $id $path');
+    return const Ok(null);
+  }
+
+  final tree = <String?, List<LocalEntry>>{};
+
+  @override
+  Future<Result<List<LocalEntry>>> list(LocalFolder folder, String? directoryId) async => Ok(tree[directoryId] ?? []);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -54,6 +65,18 @@ class FakeRemoteFiles implements RemoteFiles {
 
   @override
   Future<Result<Uint8List>> read(String path) => throw UnimplementedError();
+
+  final existing = <String>{};
+
+  @override
+  Future<Result<void>> makeDirectory(String path) async {
+    calls.add('mkdir $path');
+    return existing.contains(path) ? const Err(ConnectionFailure('Failure')) : const Ok(null);
+  }
+
+  @override
+  Future<Result<List<RemoteEntry>>> list(String directory) async =>
+      existing.contains(directory) ? const Ok([]) : const Err(ConnectionFailure('No such file'));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -97,6 +120,35 @@ void main() {
     expect((result as Err).failure.message, 'Permission denied');
     expect(local.calls.where((c) => c.startsWith('copyOut')), isEmpty);
     expect(local.calls.last, 'discard /tmp/scratch-x');
+  });
+
+  test('picked files go up through a scratch file too', () async {
+    await CopyFiles(local).pickedToServer((id: 'content://doc/7', name: 'a.zip', size: 9), remote, '/srv/a.zip');
+
+    expect(local.calls, [
+      'copyPicked content://doc/7 /tmp/scratch-a.zip',
+      'upload /tmp/scratch-a.zip /srv/a.zip',
+      'discard /tmp/scratch-a.zip',
+    ]);
+  });
+
+  test('a whole folder goes up with its subfolders, into one that may already exist', () async {
+    local.tree[null] = [
+      (id: 'f1', name: 'index.html', isDirectory: false, size: 1, modified: null),
+      (id: 'd1', name: 'css', isDirectory: true, size: 0, modified: null),
+    ];
+    local.tree['d1'] = [(id: 'f2', name: 'site.css', isDirectory: false, size: 1, modified: null)];
+    remote.existing.add('/srv/web');
+
+    final result = await CopyFiles(local).folderToServer(folder, remote, '/srv/web');
+
+    expect(result, isA<Ok<int>>().having((r) => r.value, 'files', 2));
+    expect(local.calls.where((c) => !c.startsWith('discard') && !c.startsWith('copyIn')), [
+      'mkdir /srv/web',
+      'upload /tmp/scratch-index.html /srv/web/index.html',
+      'mkdir /srv/web/css',
+      'upload /tmp/scratch-site.css /srv/web/css/site.css',
+    ]);
   });
 
   test('formats sizes and permissions like ls', () {

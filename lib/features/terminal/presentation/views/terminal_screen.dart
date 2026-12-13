@@ -6,16 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:xterm/xterm.dart';
 
-import '../../../../core/result.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
-import '../../../../shared/presentation/widgets/fields_dialog.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
-import '../../../snippets/application/snippets_providers.dart';
-import '../../../snippets/domain/entities/snippet.dart';
-import '../../../snippets/domain/snippet_template.dart';
+import '../../domain/local_shell.dart';
+import '../../domain/quick_connect.dart';
 import '../../domain/search.dart';
+import '../../domain/serial.dart';
 import '../terminal_theme.dart';
 import '../../application/open_sessions.dart';
 import '../../application/terminal_settings_providers.dart';
@@ -23,6 +21,8 @@ import '../view_models/terminal_view_model.dart';
 import '../widgets/terminal_menu.dart';
 import '../../../../shared/presentation/widgets/connection_dialogs.dart';
 import '../widgets/key_bar.dart';
+import '../widgets/new_session.dart';
+import '../widgets/terminal_panel.dart';
 import '../widgets/terminal_gestures.dart';
 
 class TerminalScreen extends ConsumerStatefulWidget {
@@ -90,6 +90,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   @override
   void initState() {
     super.initState();
+    _focus.addListener(_focusChanged);
     _viewModel.prompts = this;
     WidgetsBinding.instance.addPostFrameCallback((_) => _viewModel.start());
   }
@@ -143,33 +144,68 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     });
   }
 
-  Future<void> _runSnippet() async {
-    final snippets = switch (await ref.read(snippetRepositoryProvider).getAll()) {
-      Ok(:final value) => value..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
-      Err() => const <Snippet>[],
-    };
-    if (!mounted) return;
-    if (snippets.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Todavía no hay snippets')));
-      return;
+  bool _panelOpen = false;
+
+  void _togglePanel() {
+    if (_panelOpen) {
+      setState(() => _panelOpen = false);
+      _focus.requestFocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _focus.unfocus();
+      setState(() => _panelOpen = true);
     }
-    final picked = await showChoiceSheet<Snippet>(
+  }
+
+  // The keyboard and the panel share the same space, so bringing one up puts the other away.
+  void _focusChanged() {
+    if (_focus.hasFocus && _panelOpen) setState(() => _panelOpen = false);
+  }
+
+  bool get _savedHost {
+    final hostId = _viewModel.hostId;
+    return hostId != null &&
+        hostId != localShellHostId &&
+        parseSerialHostId(hostId) == null &&
+        parseQuickHostId(hostId) == null;
+  }
+
+  Future<void> _pickSession() async {
+    final sessions = ref.read(openSessionsProvider);
+    final picked = await showChoiceSheet<String>(
       context,
-      title: 'Ejecutar snippet',
+      title: 'Sesiones',
       choices: [
-        for (final snippet in snippets) (value: snippet, label: snippet.name, detail: snippet.command, selected: false),
+        for (final s in sessions)
+          (
+            value: s.id,
+            label: s.title.isEmpty ? 'Conectando…' : s.title,
+            detail: s.status.label,
+            selected: s.id == widget.sessionId,
+          ),
       ],
     );
-    if (picked == null || !mounted) return;
-    final snippet = picked.value;
-    final names = snippetVariables(snippet.command);
-    var command = snippet.command;
-    if (names.isNotEmpty) {
-      final values = await showFieldsDialog(context, title: snippet.name, fields: names, confirm: 'Ejecutar');
-      if (values == null) return;
-      command = fillSnippet(command, values);
+    if (picked != null && picked.value != widget.sessionId && mounted) widget.onSwitch(picked.value);
+  }
+
+  Future<void> _newSession() async {
+    final hostId = _viewModel.hostId;
+    final title = ref.read(terminalViewModelProvider(widget.sessionId)).title;
+    final choice = await showNewSessionSheet(context, hostTitle: _savedHost ? title : null);
+    if (choice == null || !mounted) return;
+    final sessions = ref.read(openSessionsProvider.notifier);
+    switch (choice) {
+      case NewSessionChoice.sameHost:
+        if (hostId != null) widget.onSwitch(sessions.open(hostId));
+      case NewSessionChoice.files:
+        if (hostId != null) await context.push('/files/$hostId');
+      case NewSessionChoice.otherHost:
+        context.go('/hosts');
+      case NewSessionChoice.localShell:
+        widget.onSwitch(sessions.open(localShellHostId));
+      case NewSessionChoice.serial:
+        if (await pickSerialHostId(context, ref) case final id?) widget.onSwitch(sessions.open(id));
     }
-    _viewModel.run(command);
   }
 
   Future<void> _openMenu() async {
@@ -179,10 +215,6 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     switch (action) {
       case SwitchSession(:final id):
         widget.onSwitch(id);
-      case SearchOutput():
-        setState(() => _searching = true);
-      case NewSession():
-        context.go('/hosts');
       case DuplicateSession():
         final hostId = _viewModel.hostId;
         if (hostId != null) widget.onSwitch(sessions.open(hostId));
@@ -228,12 +260,10 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                 onClose: _closeSearch,
               )
             else
-              _TopBar(
+              _StatusLine(
                 background: theme.background,
-                title: state.title,
+                detail: state.detail,
                 status: state.status,
-                sessionCount: sessionCount,
-                onBack: () => Navigator.maybePop(context),
                 actions: [
                   ListenableBuilder(
                     listenable: _viewModel.controller,
@@ -242,23 +272,23 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                         : IconButton(
                             tooltip: 'Copiar selección',
                             onPressed: _copy,
-                            icon: const Icon(Icons.copy, color: ShellyColors.accent),
+                            icon: const Icon(Icons.copy, size: 20, color: ShellyColors.accent),
                           ),
                   ),
                   IconButton(
                     tooltip: 'Pegar',
                     onPressed: state.status is Connected ? _paste : null,
-                    icon: const Icon(Icons.content_paste, color: ShellyColors.inkSecondary),
+                    icon: const Icon(Icons.content_paste, size: 20, color: ShellyColors.inkSecondary),
                   ),
                   IconButton(
-                    tooltip: 'Snippets',
-                    onPressed: state.status is Connected ? _runSnippet : null,
-                    icon: const Icon(Icons.code, color: ShellyColors.inkSecondary),
+                    tooltip: 'Buscar en la salida',
+                    onPressed: () => setState(() => _searching = true),
+                    icon: const Icon(Icons.search, size: 20, color: ShellyColors.inkSecondary),
                   ),
                   IconButton(
                     tooltip: 'Menú de la terminal',
                     onPressed: _openMenu,
-                    icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
+                    icon: const Icon(Icons.more_vert, size: 20, color: ShellyColors.inkSecondary),
                   ),
                 ],
               ),
@@ -310,7 +340,17 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                         ),
                       ),
               ),
-            if (state.status is Connected)
+            _SessionDock(
+              title: state.title,
+              sessionCount: sessionCount,
+              panelOpen: _panelOpen,
+              onBack: () => context.go('/sessions'),
+              onPick: _pickSession,
+              onClose: _close,
+              onNew: _newSession,
+              onTogglePanel: _togglePanel,
+            ),
+            if (state.status is Connected && !_panelOpen)
               KeyBar(
                 ctrl: state.ctrl,
                 alt: state.alt,
@@ -322,6 +362,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                 keys: settings.keys,
                 haptics: settings.haptics,
               ),
+            if (_panelOpen) TerminalPanel(sessionId: widget.sessionId, onPaste: _paste, savedHost: _savedHost),
           ],
         ),
       ),
@@ -329,79 +370,180 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.background,
-    required this.title,
-    required this.status,
-    required this.sessionCount,
-    required this.onBack,
-    required this.actions,
-  });
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.background, required this.detail, required this.status, required this.actions});
 
   final Color background;
-  final int sessionCount;
-
-  final String title;
+  final String detail;
   final TerminalStatus status;
-  final VoidCallback onBack;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      Connected() => ('SSH · ${sessionCount == 1 ? '1 sesión' : '$sessionCount sesiones'}', ShellyColors.success),
+      Connected() => (detail, ShellyColors.success),
       Reconnecting(:final attempt) => ('Reconectando ($attempt)…', ShellyColors.accent),
       Connecting() || ConnectionCancelled() => ('Conectando…', ShellyColors.accent),
       Disconnected() => ('Desconectado', ShellyColors.inkMuted),
     };
     return Container(
-      height: 52,
+      height: 44,
       color: background,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.only(left: 14, right: 2),
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: color, blurRadius: 6)],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
+            ),
+          ),
+          ...actions,
+        ],
+      ),
+    );
+  }
+}
+
+/// Where the session is in the app: back to Sessions, which one is shown, another one, and the panel.
+class _SessionDock extends StatelessWidget {
+  const _SessionDock({
+    required this.title,
+    required this.sessionCount,
+    required this.panelOpen,
+    required this.onBack,
+    required this.onPick,
+    required this.onClose,
+    required this.onNew,
+    required this.onTogglePanel,
+  });
+
+  final String title;
+  final int sessionCount;
+  final bool panelOpen;
+  final VoidCallback onBack;
+  final VoidCallback onPick;
+  final VoidCallback onClose;
+  final VoidCallback onNew;
+  final VoidCallback onTogglePanel;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = title.isEmpty ? 'Conectando…' : title;
+    final initials = title.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: const BoxDecoration(
+        color: Color(0xFF1A1D23),
+        border: Border(top: BorderSide(color: ShellyColors.border)),
+      ),
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Volver',
+            tooltip: 'Sesiones',
             onPressed: onBack,
             icon: const Icon(Icons.chevron_left, size: 26, color: ShellyColors.inkSecondary),
           ),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 1),
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: color, blurRadius: 6)],
-                      ),
+            child: Semantics(
+              button: true,
+              label: 'Cambiar de sesión, $name',
+              child: Material(
+                color: ShellyColors.surfaceKey,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: onPick,
+                  child: SizedBox(
+                    height: 38,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 5),
+                        Container(
+                          width: 28,
+                          height: 28,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: ShellyColors.accentTint,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: ExcludeSemantics(
+                            child: Text(
+                              initials.length > 2 ? initials.substring(0, 2) : initials,
+                              style: ShellyText.caption.copyWith(
+                                color: ShellyColors.accent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ExcludeSemantics(
+                            child: Text(
+                              name,
+                              overflow: TextOverflow.ellipsis,
+                              style: ShellyText.bodySmall.copyWith(
+                                color: ShellyColors.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (sessionCount > 1)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: ShellyColors.accent,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: Text(
+                              '$sessionCount',
+                              semanticsLabel: '$sessionCount sesiones abiertas',
+                              style: ShellyText.caption.copyWith(
+                                color: ShellyColors.onAccent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        IconButton(
+                          tooltip: 'Cerrar sesión',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: onClose,
+                          icon: const Icon(Icons.close, size: 18, color: ShellyColors.inkMuted),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        overflow: TextOverflow.ellipsis,
-                        style: ShellyText.caption.copyWith(fontSize: 11, color: ShellyColors.inkMuted),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
-          ...actions,
+          IconButton(
+            tooltip: 'Nueva sesión',
+            onPressed: onNew,
+            icon: const Icon(Icons.add, color: ShellyColors.inkSecondary),
+          ),
+          IconButton(
+            tooltip: panelOpen ? 'Mostrar teclado' : 'Panel de la terminal',
+            onPressed: onTogglePanel,
+            icon: Icon(
+              panelOpen ? Icons.keyboard_outlined : Icons.grid_view,
+              color: panelOpen ? ShellyColors.accent : ShellyColors.inkSecondary,
+            ),
+          ),
         ],
       ),
     );

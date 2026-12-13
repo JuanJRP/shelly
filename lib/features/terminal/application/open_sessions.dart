@@ -10,7 +10,16 @@ final sessionKeeperProvider = Provider<SessionKeeper>(
   (_) => throw UnimplementedError('sessionKeeperProvider must be overridden'),
 );
 
-enum SessionStatus { connecting, connected, reconnecting, disconnected }
+enum SessionStatus {
+  connecting('conectando'),
+  connected('conectada'),
+  reconnecting('reconectando'),
+  disconnected('desconectada');
+
+  const SessionStatus(this.label);
+
+  final String label;
+}
 
 /// [command] is typed once the session connects; [background] sessions connect without being shown.
 typedef OpenSession = ({
@@ -53,6 +62,15 @@ class OpenSessions extends Notifier<List<OpenSession>> {
   OpenSession? byId(String id) => state.where((s) => s.id == id).firstOrNull;
 
   void rename(String id, String title) => _set([for (final s in state) s.id == id ? _with(s, title: title) : s]);
+
+  /// Points the session at another host, as when a quick connection is saved as a host.
+  void reassign(String id, String hostId) => _set([
+    for (final s in state)
+      if (s.id == id)
+        (id: s.id, hostId: hostId, title: s.title, command: s.command, background: s.background, status: s.status)
+      else
+        s,
+  ]);
 
   void setStatus(String id, SessionStatus status) {
     if (byId(id)?.status case final current? when current != status) {

@@ -14,6 +14,8 @@ import '../../../connection/application/use_cases/port_forwards.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
+import '../../../hosts/domain/value_objects/hostname.dart';
+import '../../../hosts/domain/value_objects/port.dart';
 import '../../../snippets/application/snippets_providers.dart';
 import '../../../snippets/domain/snippet_template.dart';
 import '../../application/open_sessions.dart';
@@ -23,6 +25,7 @@ import '../../domain/command_history.dart';
 import '../../domain/local_shell.dart';
 import '../../domain/serial.dart';
 import '../../domain/modifiers.dart';
+import '../../domain/quick_connect.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
 import '../../domain/terminal_settings.dart';
@@ -58,6 +61,9 @@ final class ConnectionCancelled extends TerminalStatus {
 /// [theme] and [font] are the host's own, when it sets them.
 typedef TerminalState = ({
   String title,
+
+  /// How and where it connects, like `SSH · juan@nas.lan`.
+  String detail,
   TerminalStatus status,
   bool ctrl,
   bool alt,
@@ -68,6 +74,7 @@ typedef TerminalState = ({
 extension on TerminalState {
   TerminalState copyWith({
     String? title,
+    String? detail,
     TerminalStatus? status,
     bool? ctrl,
     bool? alt,
@@ -75,6 +82,7 @@ extension on TerminalState {
     TerminalFont? font,
   }) => (
     title: title ?? this.title,
+    detail: detail ?? this.detail,
     status: status ?? this.status,
     ctrl: ctrl ?? this.ctrl,
     alt: alt ?? this.alt,
@@ -131,6 +139,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
   final suggestions = ValueNotifier<List<String>>(const []);
   int _reconnectAttempt = 0;
   Timer? _reconnect;
+  bool _disposed = false;
 
   /// The screen showing this session, while there is one; prompts with no screen are answered "no".
   ConnectionPrompts prompts = const NoPrompts();
@@ -153,10 +162,13 @@ class TerminalViewModel extends Notifier<TerminalState> {
       _reconnect?.cancel();
       _closeSession();
       unawaited(_log?.then((log) => log?.close()));
+      // Closing the session while its screen is up rebuilds this same notifier, so this runs twice.
+      if (_disposed) return;
+      _disposed = true;
       suggestions.dispose();
       controller.dispose();
     });
-    return (title: '', status: const Connecting(), ctrl: false, alt: false, theme: null, font: null);
+    return (title: '', detail: '', status: const Connecting(), ctrl: false, alt: false, theme: null, font: null);
   }
 
   /// Connects the first time the session is shown; later visits find it already running.
@@ -181,14 +193,26 @@ class TerminalViewModel extends Notifier<TerminalState> {
       return _startLocal('Serial · $baud', () => ref.read(serialPortsProvider).open(deviceId, baud));
     }
 
-    final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
-      Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
-        host,
-        groups.where((g) => g.id == host.groupId).firstOrNull,
-      ),
-      Ok() => null,
-      Err() => null,
-    };
+    final quick = parseQuickHostId(hostId ?? '');
+    final host = quick != null
+        ? switch ((Hostname.create(quick.address), Port.create(quick.port))) {
+            (Ok(value: final address), Ok(value: final port)) => Host(
+              id: hostId!,
+              alias: quickLabel(quick),
+              address: address,
+              port: port,
+              username: quick.username,
+            ),
+            _ => null,
+          }
+        : switch (await ref.read(loadHostFormProvider)(hostId)) {
+            Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
+              host,
+              groups.where((g) => g.id == host.groupId).firstOrNull,
+            ),
+            Ok() => null,
+            Err() => null,
+          };
     if (!ref.mounted) return;
     if (hostId == null || host == null) {
       state = state.copyWith(status: const Disconnected('El host ya no existe'));
@@ -197,9 +221,10 @@ class TerminalViewModel extends Notifier<TerminalState> {
     _latin1 = host.encoding == 'latin1';
     state = state.copyWith(
       title: host.alias,
+      detail: '${hostSummary(host)} · ${hostTarget(host)}',
       status: const Connecting(),
-      theme: TerminalThemeId.values.asNameMap()[host.terminalTheme],
-      font: TerminalFont.values.asNameMap()[host.terminalFont],
+      theme: _sessionAppearance ? null : TerminalThemeId.values.asNameMap()[host.terminalTheme],
+      font: _sessionAppearance ? null : TerminalFont.values.asNameMap()[host.terminalFont],
     );
     ref.read(openSessionsProvider.notifier).rename(sessionId, host.alias);
 
@@ -256,7 +281,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
   /// Sessions on this device itself, with no host to log in to: the local shell and serial lines.
   Future<void> _startLocal(String title, Future<Result<ShellSession>> Function() open) async {
     _latin1 = false;
-    state = state.copyWith(title: title, status: const Connecting());
+    state = state.copyWith(title: title, detail: 'Local', status: const Connecting());
     ref.read(openSessionsProvider.notifier).rename(sessionId, title);
     final result = await open();
     if (!ref.mounted) {
@@ -350,6 +375,34 @@ class TerminalViewModel extends Notifier<TerminalState> {
   void complete(String command) {
     final typed = _commandLine.text;
     if (typed != null && command.startsWith(typed)) terminal.textInput(command.substring(typed.length));
+  }
+
+  /// Commands this host has seen, newest first.
+  List<String> get history => _history;
+
+  bool _sessionAppearance = false;
+
+  /// Changes the look of this session only; reconnecting keeps it.
+  void setAppearance({TerminalThemeId? theme, TerminalFont? font}) {
+    _sessionAppearance = true;
+    state = state.copyWith(theme: theme, font: font);
+  }
+
+  /// Saves this session's look as the host's own, so every session to it opens that way.
+  Future<Result<void>> saveAppearanceForHost() async {
+    final hostId = this.hostId;
+    final List<Host> hosts;
+    switch (await ref.read(hostRepositoryProvider).getAll()) {
+      case Ok(:final value):
+        hosts = value;
+      case Err(:final failure):
+        return Err(failure);
+    }
+    final host = hosts.where((h) => h.id == hostId).firstOrNull;
+    if (host == null) return const Err(ValidationFailure('Este destino no es un host guardado'));
+    return ref
+        .read(hostRepositoryProvider)
+        .save(host.copyWith(terminalTheme: state.theme?.name, terminalFont: state.font?.name));
   }
 
   void toggleCtrl() => state = state.copyWith(ctrl: !state.ctrl);

@@ -32,10 +32,12 @@ void main() {
     );
   });
 
-  testWidgets('creates a snippet from the Snippets tab', (tester) async {
+  testWidgets('creates a snippet from Ajustes', (tester) async {
     await tester.pumpWidget(ProviderScope(overrides: testDependencies(), child: const ShellyApp()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Snippets').last);
+    await tester.tap(find.text('Ajustes').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snippets'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Nuevo snippet'));
