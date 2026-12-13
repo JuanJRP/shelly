@@ -7,6 +7,9 @@ import '../../../../core/result.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
+import '../../../../shared/presentation/widgets/fields_dialog.dart';
+import '../../../../shared/presentation/widgets/segmented_tabs.dart';
+import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../terminal/domain/terminal_settings.dart';
@@ -34,7 +37,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   final _port = TextEditingController(text: '22');
   final _username = TextEditingController();
   final _startupCommand = TextEditingController();
-  final _tags = TextEditingController();
+  final _tags = <String>[];
   final _proxy = TextEditingController();
   final _environment = TextEditingController();
   String? _terminalTheme;
@@ -54,7 +57,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
 
   @override
   void dispose() {
-    for (final c in [_alias, _address, _port, _username, _startupCommand, _tags, _proxy, _environment]) {
+    for (final c in [_alias, _address, _port, _username, _startupCommand, _proxy, _environment]) {
       c.dispose();
     }
     super.dispose();
@@ -69,7 +72,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       _port.text = '${host.port.value}';
       _username.text = host.username ?? '';
       _startupCommand.text = host.startupCommand ?? '';
-      _tags.text = host.tags.join(', ');
+      _tags.addAll(host.tags);
       _proxy.text = host.proxy ?? '';
       _jumpHostId = host.jumpHostId;
       _agentForwarding = host.agentForwarding;
@@ -94,7 +97,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       groupId: _groupId,
       identityId: _identityId,
       startupCommand: _startupCommand.text,
-      tags: _tags.text,
+      tags: _tags.join(', '),
       jumpHostId: _jumpHostId,
       proxy: _proxy.text,
       agentForwarding: _agentForwarding,
@@ -115,6 +118,29 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       case Err(:final failure):
         _snack('No se pudo guardar: ${failure.message}');
     }
+  }
+
+  String get _protocolHint => _telnet
+      ? 'Sin cifrar: solo para equipos antiguos o de red que no tienen SSH'
+      : _mosh
+      ? 'Aguanta cambios de red y suspensiones; necesita mosh-server en el servidor'
+      : 'Conexión cifrada estándar';
+
+  void _setProtocol(Protocol protocol) => setState(() {
+    final wasTelnet = _telnet;
+    _telnet = protocol == Protocol.telnet;
+    _mosh = protocol == Protocol.mosh;
+    // Follow the protocol's usual port while the user has not chosen another.
+    final port = _port.text.trim();
+    if (_telnet && !wasTelnet && (port.isEmpty || port == '22')) _port.text = '23';
+    if (!_telnet && wasTelnet && port == '23') _port.text = '22';
+  });
+
+  Future<void> _addTag() async {
+    final values = await showFieldsDialog(context, title: 'Nueva etiqueta', fields: ['Etiqueta'], confirm: 'Añadir');
+    final tag = values?['Etiqueta']?.trim() ?? '';
+    if (!mounted || tag.isEmpty || _tags.contains(tag)) return;
+    setState(() => _tags.add(tag));
   }
 
   void _snack(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -158,25 +184,31 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
             padding: const EdgeInsets.all(20),
             children: [
               LabeledField(label: 'Alias', controller: _alias, hint: 'Opcional, por defecto la dirección'),
-              LabeledField(
-                label: 'Dirección',
-                controller: _address,
-                hint: '192.168.1.20 o servidor.ejemplo.com',
-                mono: true,
-                keyboardType: TextInputType.url,
-                error: _errorFor('address'),
-              ),
-              LabeledField(
-                label: 'Puerto',
-                controller: _port,
-                mono: true,
-                keyboardType: TextInputType.number,
-                error: _errorFor('port'),
-              ),
-              PickerField(
-                label: 'Identidad',
-                value: identity == null ? 'Ninguna' : '${identity.name} (${identity.username})',
-                onTap: () => _pickIdentity(form),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: LabeledField(
+                      label: 'Dirección',
+                      controller: _address,
+                      hint: '192.168.1.20',
+                      mono: true,
+                      keyboardType: TextInputType.url,
+                      error: _errorFor('address'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 88,
+                    child: LabeledField(
+                      label: 'Puerto',
+                      controller: _port,
+                      mono: true,
+                      keyboardType: TextInputType.number,
+                      error: _errorFor('port'),
+                    ),
+                  ),
+                ],
               ),
               LabeledField(
                 label: 'Usuario',
@@ -185,18 +217,81 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 mono: true,
                 helper: identity == null ? null : 'Vacío para usar el de la identidad',
               ),
-              PickerField(
-                label: 'Grupo',
-                value: form.groups.where((g) => g.id == _groupId).firstOrNull?.name ?? 'Sin grupo',
-                onTap: () => _pickGroup(form),
+              Text('Protocolo', style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
+              const SizedBox(height: 6),
+              SegmentedTabs<Protocol>(
+                segments: const [(Protocol.ssh, 'SSH'), (Protocol.mosh, 'Mosh'), (Protocol.telnet, 'Telnet')],
+                selected: _telnet ? Protocol.telnet : (_mosh ? Protocol.mosh : Protocol.ssh),
+                onChanged: _setProtocol,
               ),
-              PickerField(
-                label: 'Saltar por',
-                value: form.jumpHosts.where((h) => h.id == _jumpHostId).firstOrNull?.alias ?? 'Conexión directa',
-                onTap: () => _pickJumpHost(form),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text(
+                  _errorFor('mosh') ?? _errorFor('telnet') ?? _protocolHint,
+                  style: ShellyText.caption.copyWith(
+                    color: (_errorFor('mosh') ?? _errorFor('telnet')) == null
+                        ? ShellyColors.inkMuted
+                        : ShellyColors.danger,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ShellyCard(
+                children: [
+                  _CardRow(
+                    label: 'Identidad',
+                    value: identity == null ? 'Ninguna' : identity.name,
+                    onTap: () => _pickIdentity(form),
+                  ),
+                  _CardRow(label: 'Grupo', value: group?.name ?? 'Sin grupo', onTap: () => _pickGroup(form)),
+                  _CardRow(
+                    label: 'Jump host',
+                    value: form.jumpHosts.where((h) => h.id == _jumpHostId).firstOrNull?.alias ?? 'Directo',
+                    onTap: () => _pickJumpHost(form),
+                  ),
+                ],
               ),
               if (_errorFor('jump') case final error?)
-                Text(error, style: ShellyText.caption.copyWith(color: ShellyColors.danger)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                  child: Text(error, style: ShellyText.caption.copyWith(color: ShellyColors.danger)),
+                ),
+              const SizedBox(height: 16),
+              Text('Etiquetas', style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final tag in _tags)
+                    InputChip(
+                      label: Text(tag),
+                      onDeleted: () => setState(() => _tags.remove(tag)),
+                      deleteIcon: const Icon(Icons.close, size: 14),
+                      backgroundColor: ShellyColors.surfaceKey,
+                      side: BorderSide.none,
+                      shape: const StadiumBorder(),
+                      labelStyle: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.ink),
+                    ),
+                  ActionChip(
+                    label: const Text('+ Añadir'),
+                    onPressed: _addTag,
+                    backgroundColor: Colors.transparent,
+                    side: const BorderSide(color: Color(0xFF3A404A)),
+                    shape: const StadiumBorder(),
+                    labelStyle: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.inkMuted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              const SectionHeader('Avanzado'),
+              LabeledField(
+                label: 'Comando inicial',
+                controller: _startupCommand,
+                hint: group?.startupCommand ?? 'tmux new -A -s main',
+                mono: true,
+                helper: 'Se escribe al conectar',
+              ),
               LabeledField(
                 label: 'Proxy',
                 controller: _proxy,
@@ -205,48 +300,6 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 keyboardType: TextInputType.url,
                 helper: 'Opcional; SOCKS5 o HTTP',
                 error: _errorFor('proxy'),
-              ),
-              LabeledField(
-                label: 'Etiquetas',
-                controller: _tags,
-                hint: 'casa, raspberry',
-                helper: 'Separadas por comas; sirven para filtrar la lista',
-              ),
-              LabeledField(
-                label: 'Comando inicial',
-                controller: _startupCommand,
-                hint: group?.startupCommand ?? 'tmux new -A -s main',
-                mono: true,
-                helper: 'Se escribe al conectar',
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _mosh,
-                onChanged: (on) => setState(() => _mosh = on),
-                title: Text('Mosh', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
-                subtitle: Text(
-                  _errorFor('mosh') ?? 'Aguanta cambios de red y suspensiones; necesita mosh-server en el servidor',
-                  style: ShellyText.caption.copyWith(
-                    color: _errorFor('mosh') == null ? ShellyColors.inkMuted : ShellyColors.danger,
-                  ),
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _telnet,
-                onChanged: (on) => setState(() {
-                  _telnet = on;
-                  // Follow the protocol's usual port while the user has not chosen another.
-                  if (on && (_port.text.trim().isEmpty || _port.text.trim() == '22')) _port.text = '23';
-                  if (!on && _port.text.trim() == '23') _port.text = '22';
-                }),
-                title: Text('Telnet', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
-                subtitle: Text(
-                  _errorFor('telnet') ?? 'Sin cifrar: solo para equipos antiguos o de red que no tienen SSH',
-                  style: ShellyText.caption.copyWith(
-                    color: _errorFor('telnet') == null ? ShellyColors.inkMuted : ShellyColors.danger,
-                  ),
-                ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -376,6 +429,43 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       case Err(:final failure):
         _snack(failure.message);
     }
+  }
+}
+
+class _CardRow extends StatelessWidget {
+  const _CardRow({required this.label, required this.value, required this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label, style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink)),
+              ),
+              Flexible(
+                child: Text(
+                  value,
+                  overflow: TextOverflow.ellipsis,
+                  style: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.inkMuted),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Icon(Icons.chevron_right, size: 16, color: Color(0xFF6B727D)),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
