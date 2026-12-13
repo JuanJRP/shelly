@@ -13,6 +13,8 @@ GEMINI.md
 .aider*
 .continue/
 .codeium/
+/.superpowers/
+/docs/superpowers/
 
 # OS
 .DS_Store
