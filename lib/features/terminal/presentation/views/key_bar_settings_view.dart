@@ -6,6 +6,7 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../application/terminal_settings_providers.dart';
 import '../../domain/terminal_settings.dart';
+import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
 
 /// Visible keys first, in bar order and draggable; hidden ones below.
 class KeyBarSettingsView extends ConsumerWidget {
@@ -39,42 +40,44 @@ class KeyBarSettingsView extends ConsumerWidget {
     );
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            FormHeader(
-              title: 'Barra de teclas',
-              actionLabel: 'Restablecer',
-              onAction: () => settings.change(keys: defaultKeyBar),
-            ),
-            Expanded(
-              child: CustomScrollView(
-                slivers: [
-                  SliverReorderableList(
-                    itemCount: visible.length,
-                    onReorderItem: (from, to) {
-                      final keys = [...visible];
-                      keys.insert(to, keys.removeAt(from));
-                      settings.change(keys: keys);
-                    },
-                    itemBuilder: (_, index) => Material(
-                      key: ValueKey(visible[index]),
-                      color: Colors.transparent,
-                      child: tile(visible[index], shown: true, index: index),
-                    ),
-                  ),
-                  if (hidden.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                        child: Text('OCULTAS', style: ShellyText.overline.copyWith(color: ShellyColors.inkMuted)),
+      body: ShellyBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              FormHeader(
+                title: 'Barra de teclas',
+                actionLabel: 'Restablecer',
+                onAction: () => settings.change(keys: defaultKeyBar),
+              ),
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverReorderableList(
+                      itemCount: visible.length,
+                      onReorderItem: (from, to) {
+                        final keys = [...visible];
+                        keys.insert(to, keys.removeAt(from));
+                        settings.change(keys: keys);
+                      },
+                      itemBuilder: (_, index) => Material(
+                        key: ValueKey(visible[index]),
+                        color: Colors.transparent,
+                        child: tile(visible[index], shown: true, index: index),
                       ),
                     ),
-                  SliverList.list(children: [for (final key in hidden) tile(key, shown: false)]),
-                ],
+                    if (hidden.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                          child: Text('OCULTAS', style: ShellyText.overline.copyWith(color: ShellyColors.inkMuted)),
+                        ),
+                      ),
+                    SliverList.list(children: [for (final key in hidden) tile(key, shown: false)]),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
