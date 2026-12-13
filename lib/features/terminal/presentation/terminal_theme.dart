@@ -111,11 +111,67 @@ const _paper = TerminalTheme(
   searchHitForeground: Color(0xFFF6F3EC),
 );
 
+// Ethan Schoonover's Solarized, dark variant.
+const _solarized = TerminalTheme(
+  cursor: Color(0xFF93A1A1),
+  selection: Color(0x5593A1A1),
+  foreground: Color(0xFF839496),
+  background: Color(0xFF002B36),
+  black: Color(0xFF073642),
+  red: Color(0xFFDC322F),
+  green: Color(0xFF859900),
+  yellow: Color(0xFFB58900),
+  blue: Color(0xFF268BD2),
+  magenta: Color(0xFFD33682),
+  cyan: Color(0xFF2AA198),
+  white: Color(0xFFEEE8D5),
+  brightBlack: Color(0xFF586E75),
+  brightRed: Color(0xFFCB4B16),
+  brightGreen: Color(0xFF93A1A1),
+  brightYellow: Color(0xFF657B83),
+  brightBlue: Color(0xFF839496),
+  brightMagenta: Color(0xFF6C71C4),
+  brightCyan: Color(0xFF93A1A1),
+  brightWhite: Color(0xFFFDF6E3),
+  searchHitBackground: Color(0x55B58900),
+  searchHitBackgroundCurrent: Color(0xFFB58900),
+  searchHitForeground: Color(0xFF002B36),
+);
+
+// An amber monochrome monitor: every color is a shade of amber, so programs stay readable without their hues.
+const _amber = TerminalTheme(
+  cursor: Color(0xFFFFB000),
+  selection: Color(0x55FFB000),
+  foreground: Color(0xFFFFB000),
+  background: Color(0xFF140C00),
+  black: Color(0xFF3D2A00),
+  red: Color(0xFFFF8C00),
+  green: Color(0xFFFFC340),
+  yellow: Color(0xFFFFD27A),
+  blue: Color(0xFFCC8A00),
+  magenta: Color(0xFFE09A1A),
+  cyan: Color(0xFFFFCB5C),
+  white: Color(0xFFFFB000),
+  brightBlack: Color(0xFF8A6000),
+  brightRed: Color(0xFFFFA733),
+  brightGreen: Color(0xFFFFD580),
+  brightYellow: Color(0xFFFFE2A8),
+  brightBlue: Color(0xFFE6A600),
+  brightMagenta: Color(0xFFF2B33D),
+  brightCyan: Color(0xFFFFDC94),
+  brightWhite: Color(0xFFFFE9C2),
+  searchHitBackground: Color(0x66FFB000),
+  searchHitBackgroundCurrent: Color(0xFFFFB000),
+  searchHitForeground: Color(0xFF140C00),
+);
+
 TerminalTheme terminalThemeFor(TerminalThemeId id) => switch (id) {
   TerminalThemeId.graphite => shellyTerminalTheme,
   TerminalThemeId.midnight => _midnight,
   TerminalThemeId.phosphor => _phosphor,
   TerminalThemeId.paper => _paper,
+  TerminalThemeId.solarized => _solarized,
+  TerminalThemeId.amber => _amber,
 };
 
 TerminalStyle terminalStyleFor(TerminalSettings settings) => TerminalStyle(
