@@ -22,6 +22,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == FolderChannel.PICK_REQUEST) folders.onPicked(resultCode, data)
         if (requestCode == FolderChannel.OPEN_TEXT_REQUEST) folders.onTextOpened(resultCode, data)
+        if (requestCode == FolderChannel.PICK_FILES_REQUEST) folders.onFilesPicked(resultCode, data)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

@@ -19,6 +19,14 @@ class DirectoryLocalFiles extends SafLocalFiles {
   }
 
   @override
+  Future<List<PickedFile>> pickFiles() async => [
+    for (final file in await openFiles()) (id: file.path, name: file.name, size: await file.length()),
+  ];
+
+  @override
+  Future<Result<void>> copyPicked(String id, String path) => _guard(() => File(id).copy(path));
+
+  @override
   Future<Result<List<LocalEntry>>> list(LocalFolder folder, String? directoryId) => _guard(() async {
     final entries = <LocalEntry>[];
     await for (final entity in Directory(directoryId ?? folder.uri).list(followLinks: false)) {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
@@ -9,7 +11,11 @@ import '../../../../shared/presentation/widgets/segmented_tabs.dart';
 import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../../shared/presentation/widgets/connection_dialogs.dart';
+import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
+import '../../../hosts/application/hosts_providers.dart';
+import '../../../hosts/domain/entities/host.dart';
+import '../../domain/file_listing.dart';
 import '../../domain/local_files.dart';
 import '../view_models/file_browser_view_model.dart';
 import 'text_editor_screen.dart';
@@ -26,6 +32,7 @@ class FileBrowserScreen extends ConsumerStatefulWidget {
 
 class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
   var _showPhone = false;
+  var _searching = false;
 
   FileBrowserViewModel get _viewModel => ref.read(fileBrowserViewModelProvider(widget.hostId).notifier);
 
@@ -62,26 +69,23 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: Text(state.title, style: ShellyText.title),
+          title: Text('Archivos', style: ShellyText.title),
           actions: [
-            if (!_showPhone && state.remotePath != null) ...[
-              IconButton(
-                tooltip: 'Nueva carpeta',
-                icon: const Icon(Icons.create_new_folder_outlined),
-                onPressed: _newFolder,
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: ActionChip(
+                tooltip: 'Cambiar de host',
+                avatar: const Icon(Icons.dns_outlined, size: 16),
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(state.title.isEmpty ? '…' : state.title),
+                    const Icon(Icons.arrow_drop_down, size: 18),
+                  ],
+                ),
+                onPressed: _switchHost,
               ),
-              IconButton(
-                tooltip: 'Actualizar',
-                icon: const Icon(Icons.refresh),
-                onPressed: () => _run(_viewModel.refreshRemote()),
-              ),
-            ],
-            if (_showPhone && state.folder != null)
-              IconButton(
-                tooltip: 'Cambiar carpeta',
-                icon: const Icon(Icons.folder_open_outlined),
-                onPressed: _viewModel.pickFolder,
-              ),
+            ),
           ],
         ),
         body: Column(
@@ -94,6 +98,29 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
                 onChanged: (value) => setState(() => _showPhone = value),
               ),
             ),
+            _toolbar(state),
+            if (_searching)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TextField(
+                  autofocus: true,
+                  onChanged: _viewModel.search,
+                  style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Buscar en esta carpeta',
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    suffixIcon: IconButton(
+                      tooltip: 'Cerrar búsqueda',
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () {
+                        _viewModel.search('');
+                        setState(() => _searching = false);
+                      },
+                    ),
+                  ),
+                ),
+              ),
             Expanded(child: _showPhone ? _phone(state) : _server(state)),
             if (state.transfer case final transfer?)
               SafeArea(
@@ -149,31 +176,33 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
         ),
       );
     }
-    final path = state.remotePath ?? '/';
-    return Column(
+    final now = DateTime.now();
+    final entries = _viewModel.shownRemote;
+    if (entries.isEmpty) return _emptyFolder(state);
+    return _EntryList(
       children: [
-        _PathBar(path: path, onUp: path == '/' ? null : () => _run(_viewModel.remoteUp())),
-        Expanded(
-          child: _EntryList(
-            children: [
-              for (final entry in state.remoteEntries)
-                _EntryTile(
-                  name: entry.name,
-                  isDirectory: entry.isDirectory,
-                  detail: entry.isDirectory
-                      ? permissionString(entry.permissions)
-                      : '${formatSize(entry.size)} · ${permissionString(entry.permissions)}',
-                  onTap: entry.isDirectory
-                      ? () => _run(_viewModel.openRemote(_viewModel.remoteChild(entry.name)))
-                      : () => _remoteActions(entry),
-                  onLongPress: () => _remoteActions(entry),
-                ),
-            ],
+        for (final entry in entries)
+          _EntryTile(
+            name: entry.name,
+            isDirectory: entry.isDirectory,
+            detail: permissionString(entry.permissions),
+            size: entry.isDirectory ? null : formatSize(entry.size),
+            modified: entry.modified == null ? null : formatModified(entry.modified!, now),
+            onTap: entry.isDirectory
+                ? () => _run(_viewModel.openRemote(_viewModel.remoteChild(entry.name)))
+                : () => _remoteActions(entry),
+            onLongPress: () => _remoteActions(entry),
           ),
-        ),
       ],
     );
   }
+
+  Widget _emptyFolder(FileBrowserState state) => Center(
+    child: Text(
+      state.query.isEmpty ? 'Carpeta vacía' : 'Nada coincide con "${state.query}"',
+      style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
+    ),
+  );
 
   Widget _phone(FileBrowserState state) {
     final folder = state.folder;
@@ -196,28 +225,148 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
         ),
       );
     }
-    return Column(
+    final now = DateTime.now();
+    final entries = _viewModel.shownLocal;
+    if (entries.isEmpty) return _emptyFolder(state);
+    return _EntryList(
       children: [
-        _PathBar(
-          path: state.localPath.map((d) => d.name).join('/'),
-          onUp: state.localPath.length > 1 ? () => _run(_viewModel.localUp()) : null,
-        ),
-        Expanded(
-          child: _EntryList(
-            children: [
-              for (final entry in state.localEntries)
-                _EntryTile(
-                  name: entry.name,
-                  isDirectory: entry.isDirectory,
-                  detail: entry.isDirectory ? null : formatSize(entry.size),
-                  onTap: entry.isDirectory ? () => _run(_viewModel.openLocal(entry)) : () => _localActions(entry),
-                  onLongPress: entry.isDirectory ? null : () => _localActions(entry),
-                ),
-            ],
+        for (final entry in entries)
+          _EntryTile(
+            name: entry.name,
+            isDirectory: entry.isDirectory,
+            detail: null,
+            size: entry.isDirectory ? null : formatSize(entry.size),
+            modified: entry.modified == null ? null : formatModified(entry.modified!, now),
+            onTap: entry.isDirectory ? () => _run(_viewModel.openLocal(entry)) : () => _localActions(entry),
+            onLongPress: () => _localActions(entry),
           ),
-        ),
       ],
     );
+  }
+
+  Widget _toolbar(FileBrowserState state) {
+    final remote = !_showPhone;
+    if (remote && state.remotePath == null) return const SizedBox.shrink();
+    if (!remote && state.folder == null) return const SizedBox.shrink();
+    final List<({String name, VoidCallback? onTap})> crumbs = remote
+        ? [
+            for (final crumb in breadcrumbs(state.remotePath!))
+              (
+                name: crumb.name,
+                onTap: crumb.path == state.remotePath ? null : () => _run(_viewModel.openRemote(crumb.path)),
+              ),
+          ]
+        : [
+            for (final (i, dir) in state.localPath.indexed)
+              (name: dir.name, onTap: i == state.localPath.length - 1 ? null : () => _run(_viewModel.localTo(i))),
+          ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 4, 6),
+      child: Row(
+        children: [
+          Expanded(child: _Breadcrumbs(crumbs: crumbs)),
+          if (remote)
+            PopupMenuButton<_Upload>(
+              tooltip: 'Subir',
+              onSelected: (choice) => _run(switch (choice) {
+                _Upload.files => _viewModel.uploadPicked(),
+                _Upload.folder => _viewModel.uploadFolder(),
+              }),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: _Upload.files, child: Text('Archivos')),
+                PopupMenuItem(value: _Upload.folder, child: Text('Carpeta entera')),
+              ],
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: ShellyColors.accent, borderRadius: BorderRadius.circular(10)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.upload, size: 18, color: ShellyColors.onAccent),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Subir',
+                      style: ShellyText.bodySmall.copyWith(color: ShellyColors.onAccent, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          IconButton(
+            tooltip: 'Buscar en la carpeta',
+            onPressed: () => setState(() => _searching = true),
+            icon: const Icon(Icons.search, color: ShellyColors.inkSecondary),
+          ),
+          PopupMenuButton<Object>(
+            tooltip: 'Más opciones',
+            icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
+            onSelected: (action) =>
+                action is FileSort ? _viewModel.setSort(action) : _folderAction(action as _FolderAction, state),
+            itemBuilder: (_) => [
+              if (remote) const PopupMenuItem(value: _FolderAction.newFolder, child: Text('Nueva carpeta')),
+              const PopupMenuItem(enabled: false, height: 32, child: Text('Ordenar por')),
+              for (final sort in FileSort.values)
+                CheckedPopupMenuItem(value: sort, checked: state.sort == sort, child: Text(sort.label)),
+              const PopupMenuDivider(),
+              CheckedPopupMenuItem(
+                value: _FolderAction.hidden,
+                checked: state.showHidden,
+                child: const Text('Mostrar ocultos'),
+              ),
+              if (remote) ...[
+                const PopupMenuItem(value: _FolderAction.copyPath, child: Text('Copiar ruta')),
+                const PopupMenuItem(value: _FolderAction.goTo, child: Text('Ir a una ruta')),
+              ] else
+                const PopupMenuItem(value: _FolderAction.changeFolder, child: Text('Cambiar carpeta')),
+              const PopupMenuItem(value: _FolderAction.refresh, child: Text('Actualizar')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _folderAction(_FolderAction action, FileBrowserState state) async {
+    switch (action) {
+      case _FolderAction.newFolder:
+        await _newFolder();
+      case _FolderAction.hidden:
+        _viewModel.toggleHidden();
+      case _FolderAction.copyPath:
+        await Clipboard.setData(ClipboardData(text: state.remotePath ?? '/'));
+        if (mounted) _snack('Ruta copiada');
+      case _FolderAction.goTo:
+        final path = await showTextPrompt(
+          context,
+          title: 'Ir a una ruta',
+          subtitle: 'Absoluta o desde ~',
+          hint: state.remotePath ?? '/',
+        );
+        if (path != null && path.trim().isNotEmpty) await _run(_viewModel.goTo(path));
+      case _FolderAction.changeFolder:
+        await _viewModel.pickFolder();
+      case _FolderAction.refresh:
+        await _run(_showPhone ? _viewModel.refreshLocal() : _viewModel.refreshRemote());
+    }
+  }
+
+  Future<void> _switchHost() async {
+    final hosts = switch (await ref.read(hostRepositoryProvider).getAll()) {
+      Ok(:final value) => value..sort((a, b) => a.alias.toLowerCase().compareTo(b.alias.toLowerCase())),
+      Err() => const <Host>[],
+    };
+    if (!mounted || hosts.length < 2) return;
+    final picked = await showChoiceSheet<String>(
+      context,
+      title: 'Archivos de',
+      choices: [
+        for (final host in hosts)
+          (value: host.id, label: host.alias, detail: hostTarget(host), selected: host.id == widget.hostId),
+      ],
+    );
+    if (picked == null || picked.value == widget.hostId || !mounted) return;
+    context.pushReplacement('/files/${picked.value}');
   }
 
   Future<void> _remoteActions(RemoteEntry entry) async {
@@ -247,13 +396,16 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
 
   Future<void> _localActions(LocalEntry entry) async {
     final action = await _actionSheet(entry.name, [
-      ('upload', Icons.upload_outlined, 'Subir al servidor'),
-      ('delete', Icons.delete_outline, 'Borrar del móvil'),
+      ('upload', Icons.upload_outlined, entry.isDirectory ? 'Subir la carpeta al servidor' : 'Subir al servidor'),
+      if (!entry.isDirectory) ('delete', Icons.delete_outline, 'Borrar del móvil'),
     ]);
     if (!mounted) return;
     switch (action) {
       case 'upload':
-        await _run(_viewModel.upload(entry), done: '${entry.name} está en el servidor');
+        await _run(
+          entry.isDirectory ? _viewModel.uploadLocalDirectory(entry) : _viewModel.upload(entry),
+          done: '${entry.name} está en el servidor',
+        );
       case 'delete':
         if (await _confirm('¿Borrar ${entry.name} del móvil?')) await _run(_viewModel.deleteLocal(entry));
     }
@@ -341,25 +493,38 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
   );
 }
 
-class _PathBar extends StatelessWidget {
-  const _PathBar({required this.path, required this.onUp});
+enum _Upload { files, folder }
 
-  final String path;
-  final VoidCallback? onUp;
+enum _FolderAction { newFolder, hidden, copyPath, goTo, changeFolder, refresh }
+
+class _Breadcrumbs extends StatelessWidget {
+  const _Breadcrumbs({required this.crumbs});
+
+  final List<({String name, VoidCallback? onTap})> crumbs;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    reverse: true,
     child: Row(
       children: [
-        IconButton(tooltip: 'Subir un nivel', icon: const Icon(Icons.arrow_upward), onPressed: onUp),
-        Expanded(
-          child: Text(
-            path,
-            style: ShellyText.data.copyWith(fontSize: 13, color: ShellyColors.inkMuted),
-            overflow: TextOverflow.ellipsis,
+        for (final (i, crumb) in crumbs.indexed) ...[
+          if (i > 0) const Icon(Icons.chevron_right, size: 16, color: ShellyColors.inkMuted),
+          InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: crumb.onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Text(
+                crumb.name,
+                style: ShellyText.data.copyWith(
+                  fontSize: 13,
+                  color: crumb.onTap == null ? ShellyColors.ink : ShellyColors.inkMuted,
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ],
     ),
   );
@@ -382,13 +547,19 @@ class _EntryTile extends StatelessWidget {
     required this.name,
     required this.isDirectory,
     required this.detail,
+    required this.size,
+    required this.modified,
     required this.onTap,
     required this.onLongPress,
   });
 
   final String name;
   final bool isDirectory;
+
+  /// Permissions, under the name.
   final String? detail;
+  final String? size;
+  final String? modified;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -397,9 +568,9 @@ class _EntryTile extends StatelessWidget {
     onTap: onTap,
     onLongPress: onLongPress,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
+      constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Row(
           children: [
             Icon(
@@ -409,15 +580,30 @@ class _EntryTile extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                name,
-                style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (detail case final detail?)
+                    Text(detail, style: ShellyText.data.copyWith(fontSize: 11, color: ShellyColors.inkMuted)),
+                ],
               ),
             ),
-            if (detail case final detail?) ...[
+            if (size != null || modified != null) ...[
               const SizedBox(width: 8),
-              Text(detail, style: ShellyText.data.copyWith(fontSize: 11, color: ShellyColors.inkMuted)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (size case final size?)
+                    Text(size, style: ShellyText.data.copyWith(fontSize: 11, color: ShellyColors.inkSecondary)),
+                  if (modified case final modified?)
+                    Text(modified, style: ShellyText.caption.copyWith(fontSize: 11, color: ShellyColors.inkMuted)),
+                ],
+              ),
             ],
           ],
         ),
