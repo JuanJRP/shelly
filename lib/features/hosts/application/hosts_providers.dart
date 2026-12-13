@@ -28,7 +28,7 @@ final textFilePickerProvider = Provider<TextFilePicker>(
   (_) => throw UnimplementedError('textFilePickerProvider must be overridden'),
 );
 final saveGroupProvider = Provider((ref) => SaveGroup(ref.watch(groupRepositoryProvider)));
-final importSshConfigProvider = Provider((ref) => ImportSshConfig(ref.watch(hostRepositoryProvider)));
+final importHostsProvider = Provider((ref) => ImportHosts(ref.watch(hostRepositoryProvider)));
 final createGroupProvider = Provider((ref) => CreateGroup(ref.watch(groupRepositoryProvider)));
 final loadHostFormProvider = Provider(
   (ref) => LoadHostForm(

@@ -5,7 +5,7 @@ import '../../domain/entities/group.dart';
 import '../../domain/entities/host.dart';
 import '../../domain/repositories/group_repository.dart';
 import '../../domain/repositories/host_repository.dart';
-import '../../domain/ssh_config.dart';
+import '../../domain/host_imports.dart';
 import '../../domain/value_objects/hostname.dart';
 import '../../domain/value_objects/port.dart';
 
@@ -36,12 +36,13 @@ class SaveGroup {
 typedef ImportSummary = ({int added, int skipped});
 
 /// Adds the config's hosts; aliases that already exist are left alone so importing twice changes nothing.
-class ImportSshConfig {
-  const ImportSshConfig(this._hosts);
+/// Adds the hosts found in [text]; aliases that already exist are left alone.
+class ImportHosts {
+  const ImportHosts(this._hosts);
 
   final HostRepository _hosts;
 
-  Future<Result<ImportSummary>> call(String config) async {
+  Future<Result<ImportSummary>> call(HostImportFormat format, String text) async {
     final Set<String> existing;
     switch (await _hosts.getAll()) {
       case Ok(:final value):
@@ -51,7 +52,7 @@ class ImportSshConfig {
     }
     var added = 0;
     var skipped = 0;
-    for (final entry in parseSshConfig(config)) {
+    for (final entry in format.parse(text)) {
       final address = Hostname.create(entry.address);
       final port = Port.create(entry.port);
       if (existing.contains(entry.alias.toLowerCase()) || address is! Ok<Hostname> || port is! Ok<Port>) {
