@@ -39,6 +39,7 @@ class FakeConnector implements SshConnector {
   String fingerprint = 'SHA256:first';
   List<SshHop> route = [];
   ProxyEndpoint? proxy;
+  List<String> forwardedAgentKeys = [];
   List<String?> passwords = [];
 
   String get username => route.last.username;
@@ -48,10 +49,12 @@ class FakeConnector implements SshConnector {
   Future<Result<ShellSession>> connect({
     required List<SshHop> route,
     ProxyEndpoint? proxy,
+    List<String> forwardedAgentKeys = const [],
     required int columns,
     required int rows,
   }) async {
     this.route = route;
+    this.forwardedAgentKeys = forwardedAgentKeys;
     this.proxy = proxy;
     for (final hop in route) {
       if (!await hop.verifyHostKey((keyType: 'ssh-ed25519', fingerprint: fingerprint))) {
@@ -159,6 +162,44 @@ void main() {
     expect(connector.privateKeys, ['PEM']);
     expect(connector.passwords, ['saved', 'typed']);
     expect(targets, ['deploy@nas.lan']);
+  });
+
+  test('offers the agent keys after the identity key and forwards them only when asked', () async {
+    SshKey key(String id, {bool inAgent = false}) => SshKey(
+      id: id,
+      name: id,
+      type: KeyType.ed25519,
+      publicKey: 'ssh-ed25519 $id',
+      privateKey: 'PEM-$id',
+      fingerprint: 'SHA256:$id',
+      inAgent: inAgent,
+    );
+    final keys = VaultSshKeyRepository(store);
+    await keys.save(key('own', inAgent: true));
+    await keys.save(key('github', inAgent: true));
+    await keys.save(key('unused'));
+    await VaultIdentityRepository(store).save(const Identity(id: 'i', name: 'i', username: 'u', keyId: 'own'));
+
+    await connect(
+      host.copyWith(identityId: 'i'),
+      columns: 80,
+      rows: 24,
+      askUsername: (_) async => null,
+      confirmHostKey: (_, _) async => true,
+      askPassword: (_) async => null,
+    );
+    expect(connector.privateKeys, ['PEM-own', 'PEM-github']);
+    expect(connector.forwardedAgentKeys, isEmpty);
+
+    await connect(
+      host.copyWith(identityId: 'i', agentForwarding: true),
+      columns: 80,
+      rows: 24,
+      askUsername: (_) async => null,
+      confirmHostKey: (_, _) async => true,
+      askPassword: (_) async => null,
+    );
+    expect(connector.forwardedAgentKeys, unorderedEquals(['PEM-own', 'PEM-github']));
   });
 
   test('goes through the jump hosts in order, with the proxy of the first', () async {

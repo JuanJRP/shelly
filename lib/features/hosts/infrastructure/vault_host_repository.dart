@@ -49,6 +49,7 @@ VaultData hostToData(Host host) => {
   'groupId': host.groupId,
   'jumpHostId': host.jumpHostId,
   'proxy': host.proxy,
+  'agentForwarding': host.agentForwarding,
   'startupCommand': host.startupCommand,
   'tags': host.tags,
 };
@@ -75,6 +76,7 @@ Result<Host> hostFromData(String id, VaultData data) {
       groupId: data['groupId'] as String?,
       jumpHostId: data['jumpHostId'] as String?,
       proxy: data['proxy'] as String?,
+      agentForwarding: data['agentForwarding'] as bool? ?? false,
       startupCommand: data['startupCommand'] as String?,
       tags: (data['tags']! as List<Object?>).cast<String>(),
     ),

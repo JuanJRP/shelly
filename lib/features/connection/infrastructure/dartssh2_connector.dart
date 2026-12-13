@@ -21,6 +21,7 @@ class DartSsh2Connector implements SshConnector {
   Future<Result<ShellSession>> connect({
     required List<SshHop> route,
     ProxyEndpoint? proxy,
+    List<String> forwardedAgentKeys = const [],
     required int columns,
     required int rows,
   }) async {
@@ -45,6 +46,9 @@ class DartSsh2Connector implements SshConnector {
           socket,
           username: hop.username,
           identities: [for (final pem in hop.privateKeys) ...SSHKeyPair.fromPem(pem)],
+          agentHandler: index == route.length - 1 && forwardedAgentKeys.isNotEmpty
+              ? SSHKeyPairAgent([for (final pem in forwardedAgentKeys) ...SSHKeyPair.fromPem(pem)])
+              : null,
           onVerifyHostKeyBlob: (_, fingerprint, hostKey) async {
             final accepted = await hop.verifyHostKey((
               keyType: SSHHostKey.getType(hostKey),
