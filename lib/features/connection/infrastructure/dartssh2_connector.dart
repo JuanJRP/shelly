@@ -31,13 +31,10 @@ class DartSsh2Connector implements SshConnector {
     required int rows,
     Future<void> Function(String output)? onSystemInfo,
   }) => _open(route, proxy, forwardedAgentKeys, (clients) async {
-    final systemInfo = onSystemInfo == null ? null : _readSystemInfo(clients.last, onSystemInfo);
+    // Read after the session is up: some devices allow a single channel and it has to be the session's.
     if (mosh) {
-      // Mosh closes the SSH login right away, so the system has to be read before.
-      final (moshSession, _) = await (
-        _startMosh(clients.last, route.last.address, environment, columns, rows),
-        systemInfo ?? Future.value(),
-      ).wait;
+      final moshSession = await _startMosh(clients.last, route.last.address, environment, columns, rows);
+      if (onSystemInfo != null) await _readSystemInfo(clients.last, onSystemInfo);
       for (final client in clients.reversed) {
         unawaited(client.close());
       }
@@ -47,6 +44,7 @@ class DartSsh2Connector implements SshConnector {
       pty: SSHPtyConfig(type: 'xterm-256color', width: columns, height: rows),
       environment: environment,
     );
+    if (onSystemInfo != null) unawaited(_readSystemInfo(clients.last, onSystemInfo));
     return _DartSsh2Shell(clients, session);
   });
 
