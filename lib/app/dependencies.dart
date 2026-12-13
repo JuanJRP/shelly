@@ -8,6 +8,7 @@ import '../features/files/application/files_providers.dart';
 import '../features/files/domain/local_files.dart';
 import '../features/files/infrastructure/saf_local_files.dart';
 import '../features/hosts/application/hosts_providers.dart';
+import '../features/hosts/infrastructure/http_cloud_inventory.dart';
 import '../features/hosts/infrastructure/vault_group_repository.dart';
 import '../features/hosts/infrastructure/vault_host_repository.dart';
 import '../features/hosts/infrastructure/document_text_file_picker.dart';
@@ -51,6 +52,7 @@ List<Override> dependencies(
   CommandHistoryStore? commandHistory,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
+  cloudInventoryProvider.overrideWithValue(const HttpCloudInventory()),
   hostRepositoryProvider.overrideWith((ref) => VaultHostRepository(ref.watch(vaultStoreProvider))),
   groupRepositoryProvider.overrideWith((ref) => VaultGroupRepository(ref.watch(vaultStoreProvider))),
   knownHostRepositoryProvider.overrideWith((ref) => VaultKnownHostRepository(ref.watch(vaultStoreProvider))),

@@ -6,6 +6,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../security/application/security_providers.dart';
 import '../../application/hosts_providers.dart';
+import '../../domain/cloud_inventory.dart';
 import '../../domain/host_imports.dart';
 import '../view_models/hosts_view_model.dart';
 
@@ -21,13 +22,19 @@ class _ImportDialog extends ConsumerStatefulWidget {
 
 class _ImportDialogState extends ConsumerState<_ImportDialog> {
   final _config = TextEditingController();
-  var _format = HostImportFormat.sshConfig;
+
+  /// A [HostImportFormat] or a [CloudProvider].
+  Object _source = HostImportFormat.sshConfig;
+  final _credentials = <String, TextEditingController>{};
   String? _message;
   bool _busy = false;
 
   @override
   void dispose() {
     _config.dispose();
+    for (final controller in _credentials.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -39,7 +46,12 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
 
   Future<void> _import() async {
     setState(() => _busy = true);
-    final result = await ref.read(importHostsProvider)(_format, _config.text);
+    final result = await switch (_source) {
+      final CloudProvider provider => ref.read(importFromCloudProvider)(provider, {
+        for (final field in provider.fields) field.key: _credentials[field.key]?.text ?? '',
+      }),
+      final format => ref.read(importHostsProvider)(format as HostImportFormat, _config.text),
+    };
     if (!mounted) return;
     switch (result) {
       case Ok(value: (:final added, :final skipped)):
@@ -59,6 +71,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final source = _source;
     return AlertDialog(
       title: const Text('Importar hosts'),
       content: SingleChildScrollView(
@@ -66,8 +79,8 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DropdownButton<HostImportFormat>(
-              value: _format,
+            DropdownButton<Object>(
+              value: source,
               isExpanded: true,
               items: [
                 for (final format in HostImportFormat.values)
@@ -75,29 +88,53 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                     value: format,
                     child: Text(format.label, style: ShellyText.body),
                   ),
+                for (final provider in CloudProvider.values)
+                  DropdownMenuItem(
+                    value: provider,
+                    child: Text(provider.label, style: ShellyText.body),
+                  ),
               ],
-              onChanged: (format) => setState(() => _format = format ?? _format),
+              onChanged: (picked) => setState(() {
+                _source = picked ?? _source;
+                _message = null;
+              }),
             ),
             const SizedBox(height: 8),
-            Text(
-              'Pega el archivo o ábrelo. Se importan nombre, dirección, puerto y usuario; las claves se importan '
-              'aparte.',
-              style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _config,
-              minLines: 6,
-              maxLines: 12,
-              autocorrect: false,
-              style: ShellyText.terminal.copyWith(color: ShellyColors.ink, fontSize: 12),
-              decoration: InputDecoration(hintText: _format.hint),
-            ),
-            TextButton.icon(
-              onPressed: _busy ? null : _openFile,
-              icon: const Icon(Icons.folder_open_outlined, size: 18),
-              label: const Text('Abrir archivo'),
-            ),
+            if (source is CloudProvider) ...[
+              Text(
+                'Se importan las máquinas con su nombre y dirección (la pública si la tienen). Las credenciales solo '
+                'se usan para esta consulta y no se guardan.',
+                style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
+              ),
+              for (final field in source.fields)
+                TextField(
+                  controller: _credentials.putIfAbsent(field.key, TextEditingController.new),
+                  obscureText: field.secret,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(labelText: field.label),
+                ),
+            ] else if (source is HostImportFormat) ...[
+              Text(
+                'Pega el archivo o ábrelo. Se importan nombre, dirección, puerto y usuario; las claves se importan '
+                'aparte.',
+                style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _config,
+                minLines: 6,
+                maxLines: 12,
+                autocorrect: false,
+                style: ShellyText.terminal.copyWith(color: ShellyColors.ink, fontSize: 12),
+                decoration: InputDecoration(hintText: source.hint),
+              ),
+              TextButton.icon(
+                onPressed: _busy ? null : _openFile,
+                icon: const Icon(Icons.folder_open_outlined, size: 18),
+                label: const Text('Abrir archivo'),
+              ),
+            ],
             if (_message != null) Text(_message!, style: ShellyText.caption.copyWith(color: ShellyColors.danger)),
           ],
         ),

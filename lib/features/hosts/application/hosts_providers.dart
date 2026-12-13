@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../keys/application/keys_providers.dart';
+import '../domain/cloud_inventory.dart';
 import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/host_repository.dart';
 import '../domain/services/text_file_picker.dart';
@@ -29,6 +30,12 @@ final textFilePickerProvider = Provider<TextFilePicker>(
 );
 final saveGroupProvider = Provider((ref) => SaveGroup(ref.watch(groupRepositoryProvider)));
 final importHostsProvider = Provider((ref) => ImportHosts(ref.watch(hostRepositoryProvider)));
+final cloudInventoryProvider = Provider<CloudInventory>(
+  (_) => throw UnimplementedError('cloudInventoryProvider must be overridden'),
+);
+final importFromCloudProvider = Provider(
+  (ref) => ImportFromCloud(ref.watch(cloudInventoryProvider), ref.watch(importHostsProvider)),
+);
 final createGroupProvider = Provider((ref) => CreateGroup(ref.watch(groupRepositoryProvider)));
 final loadHostFormProvider = Provider(
   (ref) => LoadHostForm(

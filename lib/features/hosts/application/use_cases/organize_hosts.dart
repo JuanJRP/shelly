@@ -1,6 +1,7 @@
 import '../../../../core/failure.dart';
 import '../../../../core/id.dart';
 import '../../../../core/result.dart';
+import '../../domain/cloud_inventory.dart';
 import '../../domain/entities/group.dart';
 import '../../domain/entities/host.dart';
 import '../../domain/repositories/group_repository.dart';
@@ -35,14 +36,15 @@ class SaveGroup {
 
 typedef ImportSummary = ({int added, int skipped});
 
-/// Adds the config's hosts; aliases that already exist are left alone so importing twice changes nothing.
-/// Adds the hosts found in [text]; aliases that already exist are left alone.
+/// Adds the hosts found in [text]; aliases that already exist are left alone so importing twice changes nothing.
 class ImportHosts {
   const ImportHosts(this._hosts);
 
   final HostRepository _hosts;
 
-  Future<Result<ImportSummary>> call(HostImportFormat format, String text) async {
+  Future<Result<ImportSummary>> call(HostImportFormat format, String text) => add(format.parse(text));
+
+  Future<Result<ImportSummary>> add(List<ImportedHost> entries) async {
     final Set<String> existing;
     switch (await _hosts.getAll()) {
       case Ok(:final value):
@@ -52,7 +54,7 @@ class ImportHosts {
     }
     var added = 0;
     var skipped = 0;
-    for (final entry in format.parse(text)) {
+    for (final entry in entries) {
       final address = Hostname.create(entry.address);
       final port = Port.create(entry.port);
       if (existing.contains(entry.alias.toLowerCase()) || address is! Ok<Hostname> || port is! Ok<Port>) {
@@ -71,5 +73,25 @@ class ImportHosts {
       added++;
     }
     return Ok((added: added, skipped: skipped));
+  }
+}
+
+/// Lists a cloud account's machines and adds them like any other import.
+class ImportFromCloud {
+  const ImportFromCloud(this._inventory, this._import);
+
+  final CloudInventory _inventory;
+  final ImportHosts _import;
+
+  Future<Result<ImportSummary>> call(CloudProvider provider, Map<String, String> credentials) async {
+    for (final field in provider.fields) {
+      if (!field.optional && (credentials[field.key]?.trim().isEmpty ?? true)) {
+        return Err(ValidationFailure('Falta ${field.label}', field: field.key));
+      }
+    }
+    return switch (await _inventory.list(provider, credentials)) {
+      Ok(:final value) => _import.add(value),
+      Err(:final failure) => Err(failure),
+    };
   }
 }

@@ -51,7 +51,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Importar ~/.ssh/config',
+            tooltip: 'Importar hosts',
             icon: const Icon(Icons.file_download_outlined, color: ShellyColors.inkSecondary),
             onPressed: () => showImportHosts(context),
           ),
