@@ -9,6 +9,7 @@ import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
 import '../../../connection/application/connection_providers.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
+import '../../../connection/application/use_cases/port_forwards.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
@@ -155,6 +156,13 @@ class TerminalViewModel extends Notifier<TerminalState> {
         _attach(session);
         _reconnectAttempt = 0;
         state = state.copyWith(title: host.alias, status: const Connected());
+        for (final (rule, started) in await ref.read(startPortForwardsProvider)(hostId, session)) {
+          if (!ref.mounted || !identical(_session, session)) return;
+          terminal.write(switch (started) {
+            Ok() => '\x1b[2m[port forwarding] ${describeForward(rule)}\x1b[0m\r\n',
+            Err(:final failure) => '\x1b[33m[port forwarding] ${describeForward(rule)}: ${failure.message}\x1b[0m\r\n',
+          });
+        }
         final commands = [
           ...await ref.read(loadOnConnectCommandsProvider)(startupCommand: host.startupCommand),
           ?ref.read(openSessionsProvider.notifier).takeCommand(sessionId),
