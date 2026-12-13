@@ -15,9 +15,11 @@ import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../../snippets/application/snippets_providers.dart';
+import '../../../snippets/domain/snippet_template.dart';
 import '../../application/open_sessions.dart';
 import '../../application/terminal_settings_providers.dart';
 import '../../domain/alerts.dart';
+import '../../domain/command_history.dart';
 import '../../domain/modifiers.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
@@ -119,6 +121,12 @@ class TerminalViewModel extends Notifier<TerminalState> {
   bool _started = false;
   bool _latin1 = false;
   Future<SessionLogWriter?>? _log;
+  final _commandLine = CommandLine();
+  List<String> _history = const [];
+  List<String> _snippetCommands = const [];
+
+  /// Commands that complete what is being typed, shown above the key bar.
+  final suggestions = ValueNotifier<List<String>>(const []);
   int _reconnectAttempt = 0;
   Timer? _reconnect;
 
@@ -137,6 +145,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
       _reconnect?.cancel();
       _closeSession();
       unawaited(_log?.then((log) => log?.close()));
+      suggestions.dispose();
       controller.dispose();
     });
     return (title: '', status: const Connecting(), ctrl: false, alt: false, theme: null, font: null);
@@ -199,6 +208,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
               .then<SessionLogWriter?>((log) => log, onError: (_) => null);
         }
         _attach(session);
+        unawaited(_loadSuggestionSources(hostId));
         _reconnectAttempt = 0;
         state = state.copyWith(title: host.alias, status: const Connected());
         for (final (rule, started) in await ref.read(startPortForwardsProvider)(hostId, session)) {
@@ -258,6 +268,43 @@ class TerminalViewModel extends Notifier<TerminalState> {
     if (_lastAlert != null && now.difference(_lastAlert!) < _alertGap) return;
     _lastAlert = now;
     unawaited(ref.read(sessionKeeperProvider).alert(title == null ? state.title : '${state.title}: $title', body));
+  }
+
+  Future<void> _loadSuggestionSources(String hostId) async {
+    final history = await ref.read(commandHistoryStoreProvider).load(hostId);
+    final snippets = switch (await ref.read(snippetRepositoryProvider).getAll()) {
+      Ok(:final value) => [
+        for (final snippet in value)
+          if (snippetVariables(snippet.command).isEmpty) snippet.command,
+      ],
+      Err() => const <String>[],
+    };
+    if (!ref.mounted) return;
+    _history = history;
+    _snippetCommands = snippets;
+  }
+
+  /// Remembers finished commands that were echoed back, so passwords typed at a prompt never are.
+  void _track(String typed) {
+    final currentLine = terminal.buffer.currentLine.getText();
+    final finished = _commandLine.input(typed);
+    final hostId = this.hostId;
+    if (finished != null && finished.trim().isNotEmpty && hostId != null) {
+      final tail = finished.length > 20 ? finished.substring(finished.length - 20) : finished;
+      if (currentLine.contains(tail)) {
+        _history = remember(_history, finished);
+        unawaited(ref.read(commandHistoryStoreProvider).save(hostId, _history));
+      }
+    }
+    suggestions.value = ref.read(terminalSettingsProvider).suggestCommands
+        ? suggestCommands(_commandLine.text ?? '', _history, _snippetCommands)
+        : const [];
+  }
+
+  /// Types the rest of [command] after what is already on the line.
+  void complete(String command) {
+    final typed = _commandLine.text;
+    if (typed != null && command.startsWith(typed)) terminal.textInput(command.substring(typed.length));
   }
 
   void toggleCtrl() => state = state.copyWith(ctrl: !state.ctrl);
@@ -331,7 +378,9 @@ class TerminalViewModel extends Notifier<TerminalState> {
     _output = output.transform(decoder).listen(terminal.write);
     terminal.onOutput = (data) {
       final current = state;
-      session.write(_encode(applyModifiers(data, ctrl: current.ctrl, alt: current.alt)));
+      final typed = applyModifiers(data, ctrl: current.ctrl, alt: current.alt);
+      session.write(_encode(typed));
+      _track(typed);
       if (current.ctrl || current.alt) state = current.copyWith(ctrl: false, alt: false);
     };
     terminal.onResize = (columns, rows, _, _) => session.resize(columns, rows);

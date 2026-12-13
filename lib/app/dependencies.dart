@@ -27,7 +27,9 @@ import '../features/sync/infrastructure/sync_infrastructure.dart';
 import '../features/terminal/application/open_sessions.dart';
 import '../features/terminal/application/terminal_settings_providers.dart';
 import '../features/terminal/domain/terminal_settings.dart';
+import '../features/terminal/domain/command_history.dart';
 import '../features/terminal/infrastructure/encrypted_session_logs.dart';
+import '../features/terminal/infrastructure/secure_storage_command_history.dart';
 import '../features/terminal/infrastructure/secure_storage_terminal_settings.dart';
 import '../features/terminal/domain/session_keeper.dart';
 import '../features/terminal/infrastructure/foreground_session_keeper.dart';
@@ -46,6 +48,7 @@ List<Override> dependencies(
   SessionKeeper? sessionKeeper,
   TerminalSettingsStore? terminalSettings,
   LocalFiles? localFiles,
+  CommandHistoryStore? commandHistory,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   hostRepositoryProvider.overrideWith((ref) => VaultHostRepository(ref.watch(vaultStoreProvider))),
@@ -65,6 +68,7 @@ List<Override> dependencies(
   textFilePickerProvider.overrideWithValue(const DocumentTextFilePicker()),
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   terminalSettingsStoreProvider.overrideWithValue(terminalSettings ?? const SecureStorageTerminalSettings()),
+  commandHistoryStoreProvider.overrideWithValue(commandHistory ?? const SecureStorageCommandHistory()),
   sessionLogStoreProvider.overrideWithValue(EncryptedSessionLogs()),
   sessionKeeperProvider.overrideWithValue(sessionKeeper ?? const ForegroundSessionKeeper()),
   localFilesProvider.overrideWithValue(localFiles ?? const SafLocalFiles()),

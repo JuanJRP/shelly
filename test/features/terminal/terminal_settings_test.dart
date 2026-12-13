@@ -15,6 +15,7 @@ void main() {
         keys: const ['esc', 'ctrl'],
         haptics: false,
         logSessions: true,
+        suggestCommands: false,
       );
     final container = ProviderContainer(overrides: [terminalSettingsStoreProvider.overrideWithValue(store)]);
     addTearDown(container.dispose);
