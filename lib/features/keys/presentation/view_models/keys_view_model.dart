@@ -40,7 +40,8 @@ class KeysViewModel extends AsyncNotifier<KeysOverview> {
 
   Future<Result<T>> _refreshAfter<T>(Future<Result<T>> action) async {
     final result = await action;
-    if (result is Ok) ref.invalidateSelf();
+    // Other screens show keys and identities too, like the username on each host row.
+    if (result is Ok) ref.read(vaultRevisionProvider.notifier).bump();
     return result;
   }
 }
