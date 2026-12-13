@@ -59,6 +59,7 @@ void main() {
         (await TelnetSession.connect('127.0.0.1', server.port, columns: 80, rows: 24) as Ok<ShellSession>).value;
     session.output.listen((_) {});
     await session.done.timeout(const Duration(seconds: 2));
+    expect(session.exitCode, 0);
     await server.close();
   });
 }

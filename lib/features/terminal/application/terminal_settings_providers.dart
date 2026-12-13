@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/command_history.dart';
+import '../domain/local_shell.dart';
 import '../domain/session_log.dart';
 import '../domain/terminal_settings.dart';
 
@@ -64,4 +65,9 @@ final sessionLogStoreProvider = Provider<SessionLogStore>(
 // Bound in app/dependencies.dart.
 final commandHistoryStoreProvider = Provider<CommandHistoryStore>(
   (_) => throw UnimplementedError('commandHistoryStoreProvider must be overridden'),
+);
+
+// Bound in app/dependencies.dart.
+final localShellProvider = Provider<LocalShell>(
+  (_) => throw UnimplementedError('localShellProvider must be overridden'),
 );

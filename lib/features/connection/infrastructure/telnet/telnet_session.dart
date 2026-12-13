@@ -20,7 +20,11 @@ class TelnetSession implements ShellSession {
         if (text.isNotEmpty) _output.add(text);
       },
       onError: (_) => _finish(),
-      onDone: _finish,
+      // Telnet has no exit status: the server closing the connection is how a logout looks.
+      onDone: () {
+        _exitCode = 0;
+        _finish();
+      },
       cancelOnError: true,
     );
   }
@@ -60,7 +64,8 @@ class TelnetSession implements ShellSession {
   Future<void> get done => _done.future;
 
   @override
-  int? get exitCode => null;
+  int? get exitCode => _exitCode;
+  int? _exitCode;
 
   @override
   void write(List<int> data) {
