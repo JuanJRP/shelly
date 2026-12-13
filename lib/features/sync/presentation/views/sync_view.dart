@@ -125,171 +125,180 @@ class SyncView extends ConsumerWidget {
       _ => ShellyColors.success,
     };
 
-    return ScreenPage(
-      title: 'Sincronización',
-      back: 'Ajustes',
-      child: status == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              children: [
-                ShellyCard(
+    // Opens above the home shell, so it brings its own Scaffold for Material text styles and the bottom inset.
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        top: false,
+        child: ScreenPage(
+          title: 'Sincronización',
+          back: 'Ajustes',
+          child: status == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
+                    ShellyCard(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: dot,
-                                  boxShadow: [BoxShadow(color: dot, blurRadius: 10)],
-                                ),
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: dot,
+                                      boxShadow: [BoxShadow(color: dot, blurRadius: 10)],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          switch ((settings, error, syncing)) {
+                                            (null, _, _) => 'Sin activar',
+                                            (_, _, true) => 'Sincronizando',
+                                            (_, _?, _) => 'Error al sincronizar',
+                                            _ => 'Al día',
+                                          },
+                                          style: ShellyText.body.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: error != null && settings != null
+                                                ? ShellyColors.danger
+                                                : ShellyColors.ink,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          error?.message ?? describeLastSync(settings, ref.read(clockProvider)()),
+                                          style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 10),
+                              if (settings != null) ...[
+                                const SizedBox(height: 14),
+                                if (error is PasswordChangedFailure)
+                                  FilledButton(
+                                    onPressed: () => showPasswordDialog(
+                                      context,
+                                      title: 'Contraseña maestra',
+                                      message: 'Se cambió en otro dispositivo. Escribe la nueva.',
+                                      confirm: false,
+                                      submit: (password, _) => controller.unlockWithNewPassword(password),
+                                    ),
+                                    child: const Text('Escribir contraseña'),
+                                  )
+                                else
+                                  OutlinedButton(
+                                    onPressed: syncing ? null : controller.sync,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: ShellyColors.ink,
+                                      side: const BorderSide(color: Color(0xFF3A404A)),
+                                      minimumSize: const Size(44, 44),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    child: const Text('Sincronizar ahora'),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const SectionHeader('Dónde se guarda'),
+                    ShellyCard(
+                      children: [
+                        const _Backend(name: 'Google Drive', detail: 'Próximamente', selected: false),
+                        _Backend(
+                          name: 'Carpeta local',
+                          detail: settings?.target is FolderTarget
+                              ? settings!.target.label
+                              : 'Para Syncthing u otra app',
+                          selected: settings?.target is FolderTarget,
+                          onTap: settings == null && !syncing ? () => _chooseFolder(context, ref) : null,
+                        ),
+                        _Backend(
+                          name: 'Repositorio Git',
+                          detail: settings?.target is GitTarget ? settings!.target.label : 'Privado, por SSH',
+                          selected: settings?.target is GitTarget,
+                          onTap: settings == null && !syncing ? () => _chooseGit(context, ref) : null,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    ShellyCard(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.lock_outline, size: 20, color: ShellyColors.accent),
+                              const SizedBox(width: 12),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      switch ((settings, error, syncing)) {
-                                        (null, _, _) => 'Sin activar',
-                                        (_, _, true) => 'Sincronizando',
-                                        (_, _?, _) => 'Error al sincronizar',
-                                        _ => 'Al día',
-                                      },
-                                      style: ShellyText.body.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: error != null && settings != null
-                                            ? ShellyColors.danger
-                                            : ShellyColors.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      error?.message ?? describeLastSync(settings, ref.read(clockProvider)()),
-                                      style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
-                                    ),
-                                  ],
+                                child: Text(
+                                  'Cifrado en el móvil con tu contraseña maestra. El almacenamiento solo ve un archivo ilegible.',
+                                  style: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.inkSecondary),
                                 ),
                               ),
                             ],
                           ),
-                          if (settings != null) ...[
-                            const SizedBox(height: 14),
-                            if (error is PasswordChangedFailure)
-                              FilledButton(
-                                onPressed: () => showPasswordDialog(
-                                  context,
-                                  title: 'Contraseña maestra',
-                                  message: 'Se cambió en otro dispositivo. Escribe la nueva.',
-                                  confirm: false,
-                                  submit: (password, _) => controller.unlockWithNewPassword(password),
-                                ),
-                                child: const Text('Escribir contraseña'),
-                              )
-                            else
-                              OutlinedButton(
-                                onPressed: syncing ? null : controller.sync,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: ShellyColors.ink,
-                                  side: const BorderSide(color: Color(0xFF3A404A)),
-                                  minimumSize: const Size(44, 44),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                ),
-                                child: const Text('Sincronizar ahora'),
-                              ),
-                          ],
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const SectionHeader('Dónde se guarda'),
-                ShellyCard(
-                  children: [
-                    const _Backend(name: 'Google Drive', detail: 'Próximamente', selected: false),
-                    _Backend(
-                      name: 'Carpeta local',
-                      detail: settings?.target is FolderTarget ? settings!.target.label : 'Para Syncthing u otra app',
-                      selected: settings?.target is FolderTarget,
-                      onTap: settings == null && !syncing ? () => _chooseFolder(context, ref) : null,
-                    ),
-                    _Backend(
-                      name: 'Repositorio Git',
-                      detail: settings?.target is GitTarget ? settings!.target.label : 'Privado, por SSH',
-                      selected: settings?.target is GitTarget,
-                      onTap: settings == null && !syncing ? () => _chooseGit(context, ref) : null,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                ShellyCard(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    if (settings?.target is GitTarget) ...[
+                      const SizedBox(height: 16),
+                      const SectionHeader('Historial'),
+                      _History(onRestore: (version) => _restore(context, ref, version)),
+                    ],
+                    if (settings != null) ...[
+                      const SizedBox(height: 16),
+                      const SectionHeader('Contraseña'),
+                      ShellyCard(
                         children: [
-                          const Icon(Icons.lock_outline, size: 20, color: ShellyColors.accent),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Cifrado en el móvil con tu contraseña maestra. El almacenamiento solo ve un archivo ilegible.',
-                              style: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.inkSecondary),
+                          ListTile(
+                            title: Text(
+                              'Cambiar contraseña maestra',
+                              style: ShellyText.body.copyWith(color: ShellyColors.ink),
                             ),
+                            trailing: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+                            onTap: () => showPasswordDialog(
+                              context,
+                              title: 'Nueva contraseña maestra',
+                              message: 'Los otros dispositivos te la pedirán en su próxima sincronización.',
+                              confirm: true,
+                              submit: controller.changePassword,
+                            ),
+                          ),
+                          ListTile(
+                            title: Text(
+                              'Desactivar en este móvil',
+                              style: ShellyText.body.copyWith(color: ShellyColors.danger),
+                            ),
+                            subtitle: Text(
+                              'Los datos se quedan aquí y en el almacenamiento',
+                              style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                            ),
+                            onTap: controller.disable,
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ],
                 ),
-                if (settings?.target is GitTarget) ...[
-                  const SizedBox(height: 16),
-                  const SectionHeader('Historial'),
-                  _History(onRestore: (version) => _restore(context, ref, version)),
-                ],
-                if (settings != null) ...[
-                  const SizedBox(height: 16),
-                  const SectionHeader('Contraseña'),
-                  ShellyCard(
-                    children: [
-                      ListTile(
-                        title: Text(
-                          'Cambiar contraseña maestra',
-                          style: ShellyText.body.copyWith(color: ShellyColors.ink),
-                        ),
-                        trailing: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
-                        onTap: () => showPasswordDialog(
-                          context,
-                          title: 'Nueva contraseña maestra',
-                          message: 'Los otros dispositivos te la pedirán en su próxima sincronización.',
-                          confirm: true,
-                          submit: controller.changePassword,
-                        ),
-                      ),
-                      ListTile(
-                        title: Text(
-                          'Desactivar en este móvil',
-                          style: ShellyText.body.copyWith(color: ShellyColors.danger),
-                        ),
-                        subtitle: Text(
-                          'Los datos se quedan aquí y en el almacenamiento',
-                          style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
-                        ),
-                        onTap: controller.disable,
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
+        ),
+      ),
     );
   }
 }
@@ -308,6 +317,9 @@ class _Backend extends StatelessWidget {
     return ListTile(
       enabled: enabled,
       onTap: onTap,
+      minTileHeight: 56,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+      horizontalTitleGap: 12,
       leading: Container(
         width: 18,
         height: 18,
