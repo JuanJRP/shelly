@@ -8,6 +8,12 @@ abstract interface class ReleaseSource {
   Future<AppRelease?> latest();
 }
 
+abstract interface class UpdateInstaller {
+  /// Downloads [release] and opens the system installer, reporting progress from 0 to 1. Returns false
+  /// when Android first needs permission to install apps from Shelly; its settings screen is then open.
+  Future<bool> install(AppRelease release, {required void Function(double progress) onProgress});
+}
+
 abstract interface class UpdateSettingsStore {
   Future<UpdateSettings> load();
 
