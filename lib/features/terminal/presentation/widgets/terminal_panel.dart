@@ -49,58 +49,59 @@ class _TerminalPanelState extends ConsumerState<TerminalPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: TerminalPanel.height,
-      decoration: const BoxDecoration(
-        color: Color(0xFF14171B),
-        border: Border(top: BorderSide(color: ShellyColors.border)),
-      ),
-      child: Column(
-        children: [
-          SizedBox(
-            height: 44,
-            child: Row(
-              children: [
-                for (final tab in PanelTab.values)
-                  Expanded(
-                    child: Semantics(
-                      selected: tab == _tab,
-                      button: true,
-                      child: InkWell(
-                        onTap: () => setState(() => _tab = tab),
-                        child: Container(
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                width: 2,
-                                color: tab == _tab ? ShellyColors.accent : Colors.transparent,
+    // A Material rather than a colored box, so the rows' ink shows on it.
+    return Material(
+      color: const Color(0xFF14171B),
+      shape: const Border(top: BorderSide(color: ShellyColors.border)),
+      child: SizedBox(
+        height: TerminalPanel.height,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 44,
+              child: Row(
+                children: [
+                  for (final tab in PanelTab.values)
+                    Expanded(
+                      child: Semantics(
+                        selected: tab == _tab,
+                        button: true,
+                        child: InkWell(
+                          onTap: () => setState(() => _tab = tab),
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  width: 2,
+                                  color: tab == _tab ? ShellyColors.accent : Colors.transparent,
+                                ),
                               ),
                             ),
-                          ),
-                          child: Text(
-                            tab.label,
-                            style: ShellyText.bodySmall.copyWith(
-                              color: tab == _tab ? ShellyColors.ink : ShellyColors.inkMuted,
-                              fontWeight: tab == _tab ? FontWeight.w600 : FontWeight.w400,
+                            child: Text(
+                              tab.label,
+                              style: ShellyText.bodySmall.copyWith(
+                                color: tab == _tab ? ShellyColors.ink : ShellyColors.inkMuted,
+                                fontWeight: tab == _tab ? FontWeight.w600 : FontWeight.w400,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: switch (_tab) {
-              PanelTab.keys => _KeysTab(viewModel: _viewModel, onPaste: widget.onPaste),
-              PanelTab.snippets => _SnippetsTab(viewModel: _viewModel),
-              PanelTab.history => _HistoryTab(viewModel: _viewModel),
-              PanelTab.appearance => _AppearanceTab(sessionId: widget.sessionId, savedHost: widget.savedHost),
-            },
-          ),
-        ],
+            Expanded(
+              child: switch (_tab) {
+                PanelTab.keys => _KeysTab(viewModel: _viewModel, onPaste: widget.onPaste),
+                PanelTab.snippets => _SnippetsTab(viewModel: _viewModel),
+                PanelTab.history => _HistoryTab(viewModel: _viewModel),
+                PanelTab.appearance => _AppearanceTab(sessionId: widget.sessionId, savedHost: widget.savedHost),
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -267,13 +268,34 @@ class _SnippetsTabState extends ConsumerState<_SnippetsTab> {
   }
 }
 
-class _HistoryTab extends StatelessWidget {
+class _HistoryTab extends ConsumerWidget {
   const _HistoryTab({required this.viewModel});
 
   final TerminalViewModel viewModel;
 
+  Future<void> _saveAsSnippet(BuildContext context, WidgetRef ref, String command) async {
+    final values = await showFieldsDialog(
+      context,
+      title: 'Guardar como snippet',
+      fields: ['Nombre'],
+      confirm: 'Guardar',
+    );
+    final name = values?['Nombre'];
+    if (name == null || !context.mounted) return;
+    final result = await ref.read(saveSnippetProvider)((name: name, command: command, runOnConnect: false));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(switch (result) {
+          Ok(value: final snippet) => '${snippet.name} guardado en Snippets',
+          Err(:final failure) => failure.message,
+        }),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final history = viewModel.history;
     if (history.isEmpty) {
       return const _Empty(text: 'Aquí salen los comandos que ejecutes en este host.');
@@ -282,19 +304,25 @@ class _HistoryTab extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       children: [
         for (final command in history)
-          _CommandRow(command: command, onPaste: () => viewModel.paste(command), onRun: () => viewModel.run(command)),
+          _CommandRow(
+            command: command,
+            onPaste: () => viewModel.paste(command),
+            onRun: () => viewModel.run(command),
+            onSave: () => _saveAsSnippet(context, ref, command),
+          ),
       ],
     );
   }
 }
 
 class _CommandRow extends StatelessWidget {
-  const _CommandRow({this.title, required this.command, required this.onPaste, required this.onRun});
+  const _CommandRow({this.title, required this.command, required this.onPaste, required this.onRun, this.onSave});
 
   final String? title;
   final String command;
   final VoidCallback onPaste;
   final VoidCallback onRun;
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +340,12 @@ class _CommandRow extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (onSave != null)
+            IconButton(
+              tooltip: 'Guardar $label como snippet',
+              onPressed: onSave,
+              icon: const Icon(Icons.bookmark_add_outlined, size: 20, color: ShellyColors.inkSecondary),
+            ),
           IconButton(
             tooltip: 'Pegar $label',
             onPressed: onPaste,

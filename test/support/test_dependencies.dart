@@ -164,6 +164,7 @@ List<Override> testDependencies({
   bool locked = false,
   LocalShell? localShell,
   SshConnector? sshConnector,
+  CommandHistoryStore? commandHistory,
 }) => [
   ...dependencies(
     vault ?? MemoryVaultStore(),
@@ -175,7 +176,7 @@ List<Override> testDependencies({
     syncState: MemorySyncState(),
     sessionKeeper: NoSessionKeeper(),
     terminalSettings: MemoryTerminalSettings(),
-    commandHistory: MemoryCommandHistory(),
+    commandHistory: commandHistory ?? MemoryCommandHistory(),
     releases: NoReleases(),
     updateSettings: MemoryUpdateSettings(),
     localShell: localShell,
