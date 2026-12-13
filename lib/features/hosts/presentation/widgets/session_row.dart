@@ -18,11 +18,11 @@ class SessionRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (status, dot) = switch (session.status) {
-      SessionStatus.connected => ('conectada', ShellyColors.success),
-      SessionStatus.connecting => ('conectando', ShellyColors.accent),
-      SessionStatus.reconnecting => ('reconectando', ShellyColors.accent),
-      SessionStatus.disconnected => ('desconectada', ShellyColors.danger),
+    final status = session.status.label;
+    final dot = switch (session.status) {
+      SessionStatus.connected => ShellyColors.success,
+      SessionStatus.connecting || SessionStatus.reconnecting => ShellyColors.accent,
+      SessionStatus.disconnected => ShellyColors.danger,
     };
     void open() => context.push('/terminal/${session.id}');
     return InkWell(

@@ -14,6 +14,7 @@ import '../features/sync/presentation/views/sync_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
 import '../features/terminal/presentation/views/key_bar_settings_view.dart';
 import '../features/terminal/presentation/views/session_logs_view.dart';
+import '../features/terminal/presentation/views/sessions_view.dart';
 import '../features/terminal/presentation/views/terminal_workspace.dart';
 import 'home_shell.dart';
 
@@ -48,6 +49,24 @@ GoRouter createRouter() {
             ],
           ),
           StatefulShellBranch(
+            routes: [GoRoute(path: '/sessions', builder: (_, _) => const SessionsView())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/files',
+                builder: (_, _) => const FilesView(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, state) => FileBrowserScreen(hostId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/keys',
@@ -69,30 +88,17 @@ GoRouter createRouter() {
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/snippets', builder: (_, _) => const SnippetsView())],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/files',
-                builder: (_, _) => const FilesView(),
-                routes: [
-                  GoRoute(
-                    path: ':id',
-                    parentNavigatorKey: rootKey,
-                    builder: (_, state) => FileBrowserScreen(hostId: state.pathParameters['id']!),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/settings',
                 builder: (_, _) => const SettingsView(),
                 routes: [
                   GoRoute(path: 'sync', parentNavigatorKey: rootKey, builder: (_, _) => const SyncView()),
+                  GoRoute(
+                    path: 'snippets',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, _) => const SnippetsView(back: 'Ajustes'),
+                  ),
                   GoRoute(path: 'keys', parentNavigatorKey: rootKey, builder: (_, _) => const KeyBarSettingsView()),
                   GoRoute(path: 'logs', parentNavigatorKey: rootKey, builder: (_, _) => const SessionLogsView()),
                   GoRoute(

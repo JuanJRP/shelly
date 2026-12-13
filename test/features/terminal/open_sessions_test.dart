@@ -64,4 +64,16 @@ void main() {
     expect(container.read(openSessionsProvider), isEmpty);
     expect(keeper.updates.last, isEmpty);
   });
+
+  test('a session can move to another host', () {
+    final container = ProviderContainer(overrides: [sessionKeeperProvider.overrideWithValue(RecordingKeeper())]);
+    addTearDown(container.dispose);
+    final sessions = container.read(openSessionsProvider.notifier);
+    final id = sessions.open('quick:juan\nnas.lan\n22');
+
+    sessions.reassign(id, 'saved');
+
+    expect(sessions.latestFor('saved'), id);
+    expect(sessions.latestFor('quick:juan\nnas.lan\n22'), isNull);
+  });
 }

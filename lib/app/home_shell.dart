@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../features/terminal/application/open_sessions.dart';
 
 import '../shared/presentation/theme/shelly_colors.dart';
 import '../shared/presentation/widgets/shelly_backdrop.dart';
 
-class HomeShell extends StatelessWidget {
+class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessions = ref.watch(openSessionsProvider).length;
     return Scaffold(
       body: ShellyBackdrop(child: shell),
       bottomNavigationBar: SafeArea(
@@ -30,12 +34,19 @@ class HomeShell extends StatelessWidget {
                 labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
-                destinations: const [
-                  NavigationDestination(icon: Icon(Icons.dns_outlined), label: 'Hosts'),
-                  NavigationDestination(icon: Icon(Icons.key_outlined), label: 'Claves'),
-                  NavigationDestination(icon: Icon(Icons.code), label: 'Snippets'),
-                  NavigationDestination(icon: Icon(Icons.folder_outlined), label: 'Archivos'),
-                  NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Ajustes'),
+                destinations: [
+                  const NavigationDestination(icon: Icon(Icons.dns_outlined), label: 'Hosts'),
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: sessions > 0,
+                      label: Text('$sessions'),
+                      child: const Icon(Icons.terminal),
+                    ),
+                    label: 'Sesiones',
+                  ),
+                  const NavigationDestination(icon: Icon(Icons.folder_outlined), label: 'Archivos'),
+                  const NavigationDestination(icon: Icon(Icons.key_outlined), label: 'Claves'),
+                  const NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Ajustes'),
                 ],
               ),
             ),
