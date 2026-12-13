@@ -219,7 +219,7 @@ class _QuickConnect extends StatelessWidget {
   }
 }
 
-enum _CardAction { saveHost, close }
+enum _CardAction { reconnect, duplicate, saveHost, close }
 
 class _SessionCard extends ConsumerStatefulWidget {
   const _SessionCard({super.key, required this.session});
@@ -264,6 +264,12 @@ class _SessionCardState extends ConsumerState<_SessionCard> {
       text.add(line);
     }
     return text.reversed.join('\n');
+  }
+
+  /// Shows the session while it reconnects, so it can ask for a password or a new host key.
+  Future<void> _reconnect() async {
+    unawaited(context.push('/terminal/${widget.session.id}'));
+    await ref.read(terminalViewModelProvider(widget.session.id).notifier).connect();
   }
 
   Future<void> _saveAsHost(QuickTarget target) async {
@@ -378,25 +384,32 @@ class _SessionCardState extends ConsumerState<_SessionCard> {
                         ],
                       ),
                     ),
-                    if (quick != null)
-                      PopupMenuButton<_CardAction>(
-                        tooltip: 'Opciones de $title',
-                        icon: const Icon(Icons.more_vert, color: ShellyColors.inkMuted),
-                        onSelected: (action) => switch (action) {
-                          _CardAction.saveHost => _saveAsHost(quick),
-                          _CardAction.close => close(),
-                        },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: _CardAction.saveHost, child: Text('Guardar como host')),
-                          PopupMenuItem(value: _CardAction.close, child: Text('Cerrar')),
-                        ],
-                      )
-                    else
+                    if (session.status == SessionStatus.disconnected)
                       IconButton(
-                        tooltip: 'Cerrar $title',
-                        onPressed: close,
-                        icon: const Icon(Icons.close, color: ShellyColors.inkMuted),
+                        tooltip: 'Reconectar $title',
+                        onPressed: _reconnect,
+                        icon: const Icon(Icons.refresh, color: ShellyColors.accent),
                       ),
+                    PopupMenuButton<_CardAction>(
+                      tooltip: 'Opciones de $title',
+                      icon: const Icon(Icons.more_vert, color: ShellyColors.inkMuted),
+                      onSelected: (action) => switch (action) {
+                        _CardAction.reconnect => _reconnect(),
+                        _CardAction.duplicate => context.push(
+                          '/terminal/${ref.read(openSessionsProvider.notifier).open(session.hostId)}',
+                        ),
+                        _CardAction.saveHost => _saveAsHost(quick!),
+                        _CardAction.close => close(),
+                      },
+                      itemBuilder: (_) => [
+                        if (session.status == SessionStatus.disconnected)
+                          const PopupMenuItem(value: _CardAction.reconnect, child: Text('Reconectar')),
+                        const PopupMenuItem(value: _CardAction.duplicate, child: Text('Otra sesión igual')),
+                        if (quick != null)
+                          const PopupMenuItem(value: _CardAction.saveHost, child: Text('Guardar como host')),
+                        const PopupMenuItem(value: _CardAction.close, child: Text('Cerrar')),
+                      ],
+                    ),
                   ],
                 ),
               ),
