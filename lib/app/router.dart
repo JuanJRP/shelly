@@ -14,7 +14,7 @@ import '../features/sync/presentation/views/sync_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
 import '../features/terminal/presentation/views/key_bar_settings_view.dart';
 import '../features/terminal/presentation/views/session_logs_view.dart';
-import '../features/terminal/presentation/views/terminal_screen.dart';
+import '../features/terminal/presentation/views/terminal_workspace.dart';
 import 'home_shell.dart';
 
 GoRouter createRouter() {
@@ -26,7 +26,7 @@ GoRouter createRouter() {
       GoRoute(
         path: '/terminal/:id',
         parentNavigatorKey: rootKey,
-        builder: (_, state) => TerminalScreen(sessionId: state.pathParameters['id']!),
+        builder: (_, state) => TerminalWorkspace(sessionId: state.pathParameters['id']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),

@@ -26,9 +26,22 @@ import '../widgets/key_bar.dart';
 import '../widgets/terminal_gestures.dart';
 
 class TerminalScreen extends ConsumerStatefulWidget {
-  const TerminalScreen({super.key, required this.sessionId});
+  const TerminalScreen({
+    super.key,
+    required this.sessionId,
+    required this.onSwitch,
+    required this.onClose,
+    this.split,
+    this.onToggleSplit,
+  });
 
   final String sessionId;
+  final ValueChanged<String> onSwitch;
+  final VoidCallback onClose;
+
+  /// Null where the screen is too narrow to split.
+  final bool? split;
+  final VoidCallback? onToggleSplit;
 
   @override
   ConsumerState<TerminalScreen> createState() => _TerminalScreenState();
@@ -94,7 +107,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
 
   void _close() {
     _viewModel.close();
-    Navigator.pop(context);
+    widget.onClose();
   }
 
   void _search(String query) {
@@ -160,12 +173,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   }
 
   Future<void> _openMenu() async {
-    final action = await showTerminalMenu(context, currentSessionId: widget.sessionId);
+    final action = await showTerminalMenu(context, currentSessionId: widget.sessionId, split: widget.split);
     if (action == null || !mounted) return;
     final sessions = ref.read(openSessionsProvider.notifier);
     switch (action) {
       case SwitchSession(:final id):
-        context.pushReplacement('/terminal/$id');
+        widget.onSwitch(id);
       case SearchOutput():
         setState(() => _searching = true);
       case RunSnippet():
@@ -174,7 +187,9 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
         context.go('/hosts');
       case DuplicateSession():
         final hostId = _viewModel.hostId;
-        if (hostId != null) context.pushReplacement('/terminal/${sessions.open(hostId)}');
+        if (hostId != null) widget.onSwitch(sessions.open(hostId));
+      case ToggleSplit():
+        widget.onToggleSplit?.call();
       case Disconnect():
         _close();
     }
