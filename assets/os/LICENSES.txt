@@ -1,0 +1,9 @@
+Logos from Simple Icons 16.41.0 (https://simpleicons.org), CC0 1.0 except:
+
+- debian.svg: CC BY-SA 3.0, Debian project
+- gentoo.svg: CC BY-SA 2.5, Gentoo Foundation
+- nixos.svg: CC BY 4.0, NixOS contributors
+- rockylinux.svg: CC BY-SA 4.0, Rocky Enterprise Software Foundation
+- fedora.svg: Fedora logo usage terms, https://docs.fedoraproject.org/en-US/project/brand/
+
+All logos are trademarks of their owners and are shown only to identify the system a host runs.
