@@ -24,4 +24,9 @@ class ForegroundSessionKeeper implements SessionKeeper {
       // Notifications denied or unavailable: the alert is simply not shown.
     }
   }
+
+  @override
+  void onDisconnectAll(void Function() handler) => _channel.setMethodCallHandler((call) async {
+    if (call.method == 'disconnectAll') handler();
+  });
 }

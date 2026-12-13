@@ -10,18 +10,33 @@ final sessionKeeperProvider = Provider<SessionKeeper>(
   (_) => throw UnimplementedError('sessionKeeperProvider must be overridden'),
 );
 
+enum SessionStatus { connecting, connected, reconnecting, disconnected }
+
 /// [command] is typed once the session connects; [background] sessions connect without being shown.
-typedef OpenSession = ({String id, String hostId, String title, String? command, bool background});
+typedef OpenSession = ({
+  String id,
+  String hostId,
+  String title,
+  String? command,
+  bool background,
+  SessionStatus status,
+});
 
 final openSessionsProvider = NotifierProvider<OpenSessions, List<OpenSession>>(OpenSessions.new);
 
 class OpenSessions extends Notifier<List<OpenSession>> {
   @override
-  List<OpenSession> build() => const [];
+  List<OpenSession> build() {
+    ref.read(sessionKeeperProvider).onDisconnectAll(closeAll);
+    return const [];
+  }
 
   String open(String hostId, {String? command, bool background = false}) {
     final id = newId();
-    _set([...state, (id: id, hostId: hostId, title: '', command: command, background: background)]);
+    _set([
+      ...state,
+      (id: id, hostId: hostId, title: '', command: command, background: background, status: SessionStatus.connecting),
+    ]);
     return id;
   }
 
@@ -39,13 +54,28 @@ class OpenSessions extends Notifier<List<OpenSession>> {
 
   void rename(String id, String title) => _set([for (final s in state) s.id == id ? _with(s, title: title) : s]);
 
-  OpenSession _with(OpenSession s, {String? title, String? command}) =>
-      (id: s.id, hostId: s.hostId, title: title ?? s.title, command: command, background: s.background);
+  void setStatus(String id, SessionStatus status) {
+    if (byId(id)?.status case final current? when current != status) {
+      state = [for (final s in state) s.id == id ? _with(s, command: s.command, status: status) : s];
+    }
+  }
 
+  OpenSession _with(OpenSession s, {String? title, String? command, SessionStatus? status}) => (
+    id: s.id,
+    hostId: s.hostId,
+    title: title ?? s.title,
+    command: command,
+    background: s.background,
+    status: status ?? s.status,
+  );
+
+  /// The session's terminal hangs up when its id leaves the list.
   void close(String id) => _set([
     for (final s in state)
       if (s.id != id) s,
   ]);
+
+  void closeAll() => _set(const []);
 
   void _set(List<OpenSession> sessions) {
     state = sessions;

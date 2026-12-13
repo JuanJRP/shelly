@@ -9,6 +9,7 @@ import 'package:shelly/features/security/domain/repositories/security_settings_r
 import 'package:shelly/features/security/domain/services/security_services.dart';
 import 'package:shelly/features/sync/domain/sync.dart';
 import 'package:shelly/features/terminal/domain/command_history.dart';
+import 'package:shelly/features/terminal/domain/local_shell.dart';
 import 'package:shelly/features/terminal/domain/session_keeper.dart';
 import 'package:shelly/features/terminal/domain/terminal_settings.dart';
 import 'package:shelly/features/vault/domain/vault_store.dart';
@@ -127,6 +128,9 @@ class NoSessionKeeper implements SessionKeeper {
 
   @override
   Future<void> alert(String title, String body) async {}
+
+  @override
+  void onDisconnectAll(void Function() handler) {}
 }
 
 class NoReleases implements ReleaseSource {
@@ -157,6 +161,7 @@ List<Override> testDependencies({
   BiometricAuth? biometrics,
   SecuritySettingsRepository? settings,
   bool locked = false,
+  LocalShell? localShell,
 }) => [
   ...dependencies(
     vault ?? MemoryVaultStore(),
@@ -171,6 +176,7 @@ List<Override> testDependencies({
     commandHistory: MemoryCommandHistory(),
     releases: NoReleases(),
     updateSettings: MemoryUpdateSettings(),
+    localShell: localShell,
   ),
   if (!locked) appLockProvider.overrideWith(_Unlocked.new),
 ];

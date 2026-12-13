@@ -54,6 +54,18 @@ String hostTarget(Host host) {
   return '$user${host.address.value}$port';
 }
 
+/// The line under the alias in the host list, like `SSH · juanjrp · Ubuntu`.
+String hostSummary(Host host, {String? username, String? systemName, String? via}) => [
+  switch (host.protocol) {
+    Protocol.telnet => 'Telnet',
+    _ when host.mosh => 'Mosh',
+    _ => 'SSH',
+  },
+  ?username,
+  ?systemName,
+  if (via != null) 'vía $via',
+].join(' · ');
+
 /// The host as it connects: what it leaves empty comes from its group.
 Host withGroupDefaults(Host host, Group? group) => group == null
     ? host

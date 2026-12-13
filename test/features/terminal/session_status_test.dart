@@ -1,0 +1,54 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shelly/core/result.dart';
+import 'package:shelly/features/connection/domain/entities/port_forward_rule.dart';
+import 'package:shelly/features/connection/domain/services/ssh_connector.dart';
+import 'package:shelly/features/terminal/application/open_sessions.dart';
+import 'package:shelly/features/terminal/domain/local_shell.dart';
+import 'package:shelly/features/terminal/presentation/view_models/terminal_view_model.dart';
+
+import '../../support/test_dependencies.dart';
+
+class RecordingShell implements ShellSession {
+  bool closed = false;
+
+  @override
+  Stream<List<int>> get output => const Stream.empty();
+  @override
+  Future<void> get done => Future<void>.delayed(const Duration(days: 1));
+  @override
+  int? get exitCode => null;
+  @override
+  void write(List<int> data) {}
+  @override
+  void resize(int columns, int rows) {}
+  @override
+  Future<Result<void>> startForward(PortForwardRule rule) async => const Ok(null);
+  @override
+  void close() => closed = true;
+}
+
+class FakeLocalShell implements LocalShell {
+  final shell = RecordingShell();
+
+  @override
+  Future<Result<ShellSession>> start({required int columns, required int rows}) async => Ok(shell);
+}
+
+void main() {
+  test('a session reports its status and hangs up when closed from the list', () async {
+    final local = FakeLocalShell();
+    final container = ProviderContainer(overrides: testDependencies(localShell: local));
+    addTearDown(container.dispose);
+    final sessions = container.read(openSessionsProvider.notifier);
+    final id = sessions.open(localShellHostId);
+
+    await container.read(terminalViewModelProvider(id).notifier).connect();
+    expect(sessions.byId(id)!.status, SessionStatus.connected);
+
+    sessions.close(id);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(local.shell.closed, isTrue);
+  });
+}
