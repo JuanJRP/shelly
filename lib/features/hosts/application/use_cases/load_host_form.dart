@@ -7,7 +7,8 @@ import '../../domain/repositories/host_repository.dart';
 import '../../../keys/domain/entities/identity.dart';
 import '../../../keys/domain/repositories/identity_repository.dart';
 
-typedef HostForm = ({Host? host, List<Group> groups, List<Identity> identities});
+/// [jumpHosts] are every other host, the ones this one can connect through.
+typedef HostForm = ({Host? host, List<Group> groups, List<Identity> identities, List<Host> jumpHosts});
 
 class LoadHostForm {
   const LoadHostForm(this._hosts, this._groups, this._identities);
@@ -28,6 +29,10 @@ class LoadHostForm {
           host: host,
           groups: [...groups]..sort((a, b) => byName(a.name, b.name)),
           identities: [...identities]..sort((a, b) => byName(a.name, b.name)),
+          jumpHosts: [
+            for (final other in hosts)
+              if (other.id != hostId) other,
+          ]..sort((a, b) => byName(a.alias, b.alias)),
         ));
       case (Err(:final failure), _, _) || (_, Err(:final failure), _) || (_, _, Err(:final failure)):
         return Err(failure);

@@ -7,7 +7,9 @@ import 'package:dartssh2/dartssh2.dart';
 
 import '../../../core/failure.dart';
 import '../../../core/result.dart';
+import '../../hosts/domain/value_objects/proxy.dart';
 import '../domain/services/ssh_connector.dart';
+import 'proxy_socket.dart';
 
 class DartSsh2Connector implements SshConnector {
   const DartSsh2Connector();
@@ -16,76 +18,85 @@ class DartSsh2Connector implements SshConnector {
 
   @override
   Future<Result<ShellSession>> connect({
-    required String address,
-    required int port,
-    required String username,
-    required List<String> privateKeys,
+    required List<SshHop> route,
+    ProxyEndpoint? proxy,
     required int columns,
     required int rows,
-    required Future<bool> Function(PresentedHostKey key) verifyHostKey,
-    required Future<String?> Function() askPassword,
   }) async {
-    final List<SSHKeyPair> identities;
-    try {
-      identities = [for (final pem in privateKeys) ...SSHKeyPair.fromPem(pem)];
-    } on SSHKeyDecodeError {
-      return const Err(ConnectionFailure('La clave guardada no se pudo leer'));
-    }
-
-    final SSHSocket socket;
-    try {
-      socket = await SSHSocket.connect(address, port, timeout: _connectTimeout);
-    } on SocketException catch (e) {
-      return Err(ConnectionFailure('No se pudo conectar a $address:$port (${e.osError?.message ?? e.message})'));
-    } on TimeoutException {
-      return Err(ConnectionFailure('$address:$port no respondió'));
+    final clients = <SSHClient>[];
+    void closeAll() {
+      for (final client in clients.reversed) {
+        client.close();
+      }
     }
 
     var userCancelled = false;
-    final client = SSHClient(
-      socket,
-      username: username,
-      identities: identities,
-      onVerifyHostKeyBlob: (_, fingerprint, hostKey) async {
-        final accepted = await verifyHostKey((
-          keyType: SSHHostKey.getType(hostKey),
-          fingerprint: utf8.decode(fingerprint),
-        ));
-        userCancelled = !accepted;
-        return accepted;
-      },
-      onPasswordRequest: () async {
-        final password = await askPassword();
-        if (password == null) userCancelled = true;
-        return password;
-      },
-    );
-
+    var current = route.first;
     try {
-      await client.authenticated;
-      final session = await client.shell(
+      SSHSocket socket = proxy == null
+          ? await SSHSocket.connect(current.address, current.port, timeout: _connectTimeout)
+          : await ProxySocket.connect(proxy, current.address, current.port, timeout: _connectTimeout);
+
+      for (final (index, hop) in route.indexed) {
+        current = hop;
+        if (index > 0) socket = await clients.last.forwardLocal(hop.address, hop.port);
+        final client = SSHClient(
+          socket,
+          username: hop.username,
+          identities: [for (final pem in hop.privateKeys) ...SSHKeyPair.fromPem(pem)],
+          onVerifyHostKeyBlob: (_, fingerprint, hostKey) async {
+            final accepted = await hop.verifyHostKey((
+              keyType: SSHHostKey.getType(hostKey),
+              fingerprint: utf8.decode(fingerprint),
+            ));
+            userCancelled = !accepted;
+            return accepted;
+          },
+          onPasswordRequest: () async {
+            final password = await hop.askPassword();
+            if (password == null) userCancelled = true;
+            return password;
+          },
+        );
+        clients.add(client);
+        await client.authenticated;
+      }
+
+      final session = await clients.last.shell(
         pty: SSHPtyConfig(type: 'xterm-256color', width: columns, height: rows),
       );
-      return Ok(_DartSsh2Shell(client, session));
+      return Ok(_DartSsh2Shell(clients, session));
+    } on SSHKeyDecodeError {
+      closeAll();
+      return const Err(ConnectionFailure('La clave guardada no se pudo leer'));
     } on SSHError catch (e) {
-      unawaited(client.close());
+      closeAll();
       if (userCancelled) return const Err(CancelledFailure());
+      final where = route.length > 1 ? ' (${current.address})' : '';
       return Err(
         ConnectionFailure(switch (e) {
-          SSHAuthFailError() => 'El servidor rechazó la clave y la contraseña',
-          SSHHostkeyError() => 'La clave del servidor no es válida',
+          SSHAuthFailError() => 'El servidor rechazó la clave y la contraseña$where',
+          SSHHostkeyError() => 'La clave del servidor no es válida$where',
+          SSHChannelOpenError() => 'El salto no pudo abrir la conexión a ${current.address}:${current.port}',
           _ => '$e',
         }),
       );
+    } on ProxyException catch (e) {
+      closeAll();
+      return Err(ConnectionFailure('Proxy: ${e.message}'));
     } on SocketException catch (e) {
-      unawaited(client.close());
-      return Err(ConnectionFailure('Se perdió la conexión (${e.message})'));
+      closeAll();
+      final target = proxy == null ? '${current.address}:${current.port}' : 'el proxy ${proxy.host}:${proxy.port}';
+      return Err(ConnectionFailure('No se pudo conectar a $target (${e.osError?.message ?? e.message})'));
+    } on TimeoutException {
+      closeAll();
+      return Err(ConnectionFailure('${current.address}:${current.port} no respondió'));
     }
   }
 }
 
 class _DartSsh2Shell implements ShellSession {
-  _DartSsh2Shell(this._client, this._session) {
+  _DartSsh2Shell(this._clients, this._session) {
     var open = 2;
     void finish() {
       if (--open == 0) _output.close();
@@ -95,7 +106,7 @@ class _DartSsh2Shell implements ShellSession {
     _session.stderr.listen(_output.add, onDone: finish, onError: _output.addError);
   }
 
-  final SSHClient _client;
+  final List<SSHClient> _clients;
   final SSHSession _session;
   final _output = StreamController<List<int>>();
 
@@ -117,6 +128,8 @@ class _DartSsh2Shell implements ShellSession {
   @override
   void close() {
     _session.close();
-    _client.close();
+    for (final client in _clients.reversed) {
+      client.close();
+    }
   }
 }

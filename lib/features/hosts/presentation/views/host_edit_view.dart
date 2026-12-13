@@ -8,6 +8,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
+import '../../domain/entities/host.dart';
 import '../../application/use_cases/load_host_form.dart';
 import '../view_models/host_edit_view_model.dart';
 
@@ -29,6 +30,8 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   final _username = TextEditingController();
   final _startupCommand = TextEditingController();
   final _tags = TextEditingController();
+  final _proxy = TextEditingController();
+  String? _jumpHostId;
   String? _groupId;
   String? _identityId;
   ValidationFailure? _error;
@@ -39,7 +42,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
 
   @override
   void dispose() {
-    for (final c in [_alias, _address, _port, _username, _startupCommand, _tags]) {
+    for (final c in [_alias, _address, _port, _username, _startupCommand, _tags, _proxy]) {
       c.dispose();
     }
     super.dispose();
@@ -55,6 +58,8 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       _username.text = host.username ?? '';
       _startupCommand.text = host.startupCommand ?? '';
       _tags.text = host.tags.join(', ');
+      _proxy.text = host.proxy ?? '';
+      _jumpHostId = host.jumpHostId;
       _groupId = host.groupId;
       _identityId = host.identityId;
     }
@@ -71,6 +76,8 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       identityId: _identityId,
       startupCommand: _startupCommand.text,
       tags: _tags.text,
+      jumpHostId: _jumpHostId,
+      proxy: _proxy.text,
     ));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -155,6 +162,22 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 value: form.groups.where((g) => g.id == _groupId).firstOrNull?.name ?? 'Sin grupo',
                 onTap: () => _pickGroup(form),
               ),
+              PickerField(
+                label: 'Saltar por',
+                value: form.jumpHosts.where((h) => h.id == _jumpHostId).firstOrNull?.alias ?? 'Conexión directa',
+                onTap: () => _pickJumpHost(form),
+              ),
+              if (_errorFor('jump') case final error?)
+                Text(error, style: ShellyText.caption.copyWith(color: ShellyColors.danger)),
+              LabeledField(
+                label: 'Proxy',
+                controller: _proxy,
+                hint: 'socks5://127.0.0.1:1080',
+                mono: true,
+                keyboardType: TextInputType.url,
+                helper: 'Opcional; SOCKS5 o HTTP',
+                error: _errorFor('proxy'),
+              ),
               LabeledField(
                 label: 'Etiquetas',
                 controller: _tags,
@@ -191,6 +214,19 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
     if (picked.value != _newEntry) return setState(() => _identityId = picked.value);
     await context.push('/keys/identities/new');
     ref.invalidate(hostEditViewModelProvider(widget.hostId));
+  }
+
+  Future<void> _pickJumpHost(HostForm form) async {
+    final picked = await showChoiceSheet<String?>(
+      context,
+      title: 'Saltar por',
+      choices: [
+        (value: null, label: 'Conexión directa', detail: null, selected: _jumpHostId == null),
+        for (final host in form.jumpHosts)
+          (value: host.id, label: host.alias, detail: hostTarget(host), selected: host.id == _jumpHostId),
+      ],
+    );
+    if (mounted && picked != null) setState(() => _jumpHostId = picked.value);
   }
 
   Future<void> _pickGroup(HostForm form) async {

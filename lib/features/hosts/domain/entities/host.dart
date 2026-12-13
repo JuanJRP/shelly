@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../value_objects/hostname.dart';
+import '../value_objects/proxy.dart';
 import 'group.dart';
 import '../value_objects/port.dart';
 
@@ -20,6 +21,9 @@ abstract class Host with _$Host {
     String? identityId,
     String? groupId,
     String? jumpHostId,
+
+    /// `socks5://` or `http://` URL the first connection goes through; see [parseProxy].
+    String? proxy,
     String? startupCommand,
     @Default(<String>[]) List<String> tags,
   }) = _Host;
