@@ -1,5 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/misc.dart';
 
+import '../features/files/infrastructure/directory_local_files.dart';
+import '../features/hosts/infrastructure/file_selector_text_file_picker.dart';
+import '../features/security/infrastructure/desktop_security.dart';
+import '../features/sync/infrastructure/directory_folder_access.dart';
+import '../features/terminal/infrastructure/desktop_session_keeper.dart';
 import '../features/connection/application/connection_providers.dart';
 import '../features/connection/infrastructure/dartssh2_connector.dart';
 import '../features/connection/infrastructure/vault_known_host_repository.dart';
@@ -39,6 +46,10 @@ import '../features/terminal/infrastructure/foreground_session_keeper.dart';
 import '../features/vault/application/vault_providers.dart';
 import '../features/vault/domain/vault_store.dart';
 
+/// Android services go through the app's own platform channels; desktop builds use plain folders and file
+/// dialogs instead.
+final _desktop = Platform.isLinux || Platform.isMacOS || Platform.isWindows;
+
 /// Platform services can be swapped because tests have no keystore, biometrics, window or document picker.
 List<Override> dependencies(
   VaultStore vaultStore, {
@@ -66,18 +77,26 @@ List<Override> dependencies(
   sshKeyToolProvider.overrideWithValue(const DartSsh2KeyTool()),
   pinStoreProvider.overrideWithValue(pins ?? SecureStoragePinStore()),
   securitySettingsRepositoryProvider.overrideWithValue(securitySettings ?? const SecureStorageSettingsRepository()),
-  biometricAuthProvider.overrideWithValue(biometrics ?? LocalAuthBiometrics()),
-  windowPrivacyProvider.overrideWithValue(windowPrivacy ?? const MethodChannelWindowPrivacy()),
-  syncFolderAccessProvider.overrideWithValue(folders ?? const SafFolderAccess()),
+  biometricAuthProvider.overrideWithValue(biometrics ?? (_desktop ? const DesktopBiometrics() : LocalAuthBiometrics())),
+  windowPrivacyProvider.overrideWithValue(
+    windowPrivacy ?? (_desktop ? const DesktopWindowPrivacy() : const MethodChannelWindowPrivacy()),
+  ),
+  syncFolderAccessProvider.overrideWithValue(
+    folders ?? (_desktop ? const DirectoryFolderAccess() : const SafFolderAccess()),
+  ),
   snippetRepositoryProvider.overrideWithValue(VaultSnippetRepository(vaultStore)),
-  textFilePickerProvider.overrideWithValue(const DocumentTextFilePicker()),
+  textFilePickerProvider.overrideWithValue(
+    _desktop ? const FileSelectorTextFilePicker() : const DocumentTextFilePicker(),
+  ),
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   terminalSettingsStoreProvider.overrideWithValue(terminalSettings ?? const SecureStorageTerminalSettings()),
   localShellProvider.overrideWithValue(const PtyLocalShell()),
   commandHistoryStoreProvider.overrideWithValue(commandHistory ?? const SecureStorageCommandHistory()),
   sessionLogStoreProvider.overrideWithValue(EncryptedSessionLogs()),
-  sessionKeeperProvider.overrideWithValue(sessionKeeper ?? const ForegroundSessionKeeper()),
-  localFilesProvider.overrideWithValue(localFiles ?? const SafLocalFiles()),
+  sessionKeeperProvider.overrideWithValue(
+    sessionKeeper ?? (_desktop ? const DesktopSessionKeeper() : const ForegroundSessionKeeper()),
+  ),
+  localFilesProvider.overrideWithValue(localFiles ?? (_desktop ? const DirectoryLocalFiles() : const SafLocalFiles())),
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
   syncStateStoreProvider.overrideWithValue(syncState ?? const SecureStorageSyncState()),
 ];
