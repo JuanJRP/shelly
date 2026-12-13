@@ -173,7 +173,7 @@ class ConnectToHost {
       address: address,
       port: port,
       username: username,
-      privateKeys: [for (final key in keys) key.privateKey],
+      keys: [for (final key in keys) (privateKey: key.privateKey, certificate: key.certificate)],
       askPassword: () async {
         if (unusedPassword case final saved?) {
           unusedPassword = null;

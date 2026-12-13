@@ -14,6 +14,8 @@ import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../../terminal/application/open_sessions.dart';
 import '../../application/use_cases/key_use_cases.dart';
+import '../../../security/application/security_providers.dart';
+import '../../domain/certificate.dart';
 import '../../domain/entities/ssh_key.dart';
 import '../../domain/services/authorized_keys.dart';
 import '../view_models/keys_view_model.dart';
@@ -144,6 +146,58 @@ class _KeysViewState extends ConsumerState<KeysView> {
     );
   }
 
+  Future<void> _editCertificate(SshKey key) async {
+    final controller = TextEditingController(text: key.certificate ?? '');
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Certificado de ${key.name}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pega el contenido del archivo *-cert.pub o ábrelo. Se ofrece antes que la clave sola al conectar.',
+                style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
+              ),
+              TextField(
+                controller: controller,
+                minLines: 3,
+                maxLines: 6,
+                autocorrect: false,
+                style: ShellyText.terminal.copyWith(color: ShellyColors.ink, fontSize: 12),
+                decoration: const InputDecoration(hintText: 'ssh-ed25519-cert-v01@openssh.com AAAA...'),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  ref.read(appLockProvider.notifier).allowNextExit();
+                  if (await ref.read(textFilePickerProvider).pickText() case final picked?) controller.text = picked;
+                },
+                icon: const Icon(Icons.folder_open_outlined, size: 18),
+                label: const Text('Abrir archivo'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          if (key.certificate != null)
+            TextButton(onPressed: () => Navigator.pop(context, ''), child: const Text('Quitar')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Guardar')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || !mounted) return;
+    switch (await ref.read(keysViewModelProvider.notifier).setCertificate(key, text)) {
+      case Ok():
+        _snack(text.trim().isEmpty ? 'Certificado quitado' : 'Certificado guardado');
+      case Err(:final failure):
+        _snack(failure.message);
+    }
+  }
+
   /// Opens a session on the chosen host and types the install command; the user logs in as usual there.
   Future<void> _install(SshKey key) async {
     final hosts = switch (await ref.read(loadHostListProvider)()) {
@@ -206,6 +260,18 @@ class _KeysViewState extends ConsumerState<KeysView> {
               onTap: () => Navigator.pop(context, 'agent'),
             ),
             ListTile(
+              leading: const Icon(Icons.verified_outlined, color: ShellyColors.ink),
+              title: Text(
+                key.certificate == null ? 'Añadir certificado' : 'Cambiar o quitar certificado',
+                style: ShellyText.body.copyWith(color: ShellyColors.ink),
+              ),
+              subtitle: Text(
+                'Certificado de usuario firmado por una CA (ssh-keygen -s)',
+                style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+              ),
+              onTap: () => Navigator.pop(context, 'certificate'),
+            ),
+            ListTile(
               leading: const Icon(Icons.delete_outline, color: ShellyColors.danger),
               title: Text('Eliminar', style: ShellyText.body.copyWith(color: ShellyColors.danger)),
               onTap: () => Navigator.pop(context, 'delete'),
@@ -222,6 +288,8 @@ class _KeysViewState extends ConsumerState<KeysView> {
         if (mounted) _snack('Clave pública copiada');
       case 'install':
         await _install(key);
+      case 'certificate':
+        await _editCertificate(key);
       case 'agent':
         await ref.read(keysViewModelProvider.notifier).setInAgent(key, !key.inAgent);
       case 'delete':
@@ -291,7 +359,11 @@ class _KeyTile extends StatelessWidget {
             Text(sshKey.fingerprint, style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
             const SizedBox(height: 4),
             Text(
-              [_count(identities, 'identidad', 'identidades'), if (sshKey.inAgent) 'en el agente SSH'].join(' · '),
+              [
+                _count(identities, 'identidad', 'identidades'),
+                if (sshKey.inAgent) 'en el agente SSH',
+                if (sshKey.certificate case final certificate?) certificateSummary(sshKey.publicKey, certificate),
+              ].join(' · '),
               style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
             ),
           ],

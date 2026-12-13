@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 mixin _$SshKey {
 
  String get id; String get name; KeyType get type; String get publicKey; String get privateKey; String get fingerprint;/// Offered on every connection and to servers with agent forwarding, like a key added with `ssh-add`.
- bool get inAgent;
+ bool get inAgent;/// An OpenSSH user certificate for this key, the text of the `*-cert.pub` that `ssh-keygen -s` writes.
+ String? get certificate;
 /// Create a copy of SshKey
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +27,16 @@ $SshKeyCopyWith<SshKey> get copyWith => _$SshKeyCopyWithImpl<SshKey>(this as Ssh
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SshKey&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.publicKey, publicKey) || other.publicKey == publicKey)&&(identical(other.privateKey, privateKey) || other.privateKey == privateKey)&&(identical(other.fingerprint, fingerprint) || other.fingerprint == fingerprint)&&(identical(other.inAgent, inAgent) || other.inAgent == inAgent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SshKey&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.publicKey, publicKey) || other.publicKey == publicKey)&&(identical(other.privateKey, privateKey) || other.privateKey == privateKey)&&(identical(other.fingerprint, fingerprint) || other.fingerprint == fingerprint)&&(identical(other.inAgent, inAgent) || other.inAgent == inAgent)&&(identical(other.certificate, certificate) || other.certificate == certificate));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,type,publicKey,privateKey,fingerprint,inAgent);
+int get hashCode => Object.hash(runtimeType,id,name,type,publicKey,privateKey,fingerprint,inAgent,certificate);
 
 @override
 String toString() {
-  return 'SshKey(id: $id, name: $name, type: $type, publicKey: $publicKey, privateKey: $privateKey, fingerprint: $fingerprint, inAgent: $inAgent)';
+  return 'SshKey(id: $id, name: $name, type: $type, publicKey: $publicKey, privateKey: $privateKey, fingerprint: $fingerprint, inAgent: $inAgent, certificate: $certificate)';
 }
 
 
@@ -46,7 +47,7 @@ abstract mixin class $SshKeyCopyWith<$Res>  {
   factory $SshKeyCopyWith(SshKey value, $Res Function(SshKey) _then) = _$SshKeyCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, KeyType type, String publicKey, String privateKey, String fingerprint, bool inAgent
+ String id, String name, KeyType type, String publicKey, String privateKey, String fingerprint, bool inAgent, String? certificate
 });
 
 
@@ -63,7 +64,7 @@ class _$SshKeyCopyWithImpl<$Res>
 
 /// Create a copy of SshKey
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? publicKey = null,Object? privateKey = null,Object? fingerprint = null,Object? inAgent = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? publicKey = null,Object? privateKey = null,Object? fingerprint = null,Object? inAgent = null,Object? certificate = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -72,7 +73,8 @@ as KeyType,publicKey: null == publicKey ? _self.publicKey : publicKey // ignore:
 as String,privateKey: null == privateKey ? _self.privateKey : privateKey // ignore: cast_nullable_to_non_nullable
 as String,fingerprint: null == fingerprint ? _self.fingerprint : fingerprint // ignore: cast_nullable_to_non_nullable
 as String,inAgent: null == inAgent ? _self.inAgent : inAgent // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,certificate: freezed == certificate ? _self.certificate : certificate // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -157,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  KeyType type,  String publicKey,  String privateKey,  String fingerprint,  bool inAgent)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  KeyType type,  String publicKey,  String privateKey,  String fingerprint,  bool inAgent,  String? certificate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SshKey() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,_that.fingerprint,_that.inAgent);case _:
+return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,_that.fingerprint,_that.inAgent,_that.certificate);case _:
   return orElse();
 
 }
@@ -178,10 +180,10 @@ return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  KeyType type,  String publicKey,  String privateKey,  String fingerprint,  bool inAgent)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  KeyType type,  String publicKey,  String privateKey,  String fingerprint,  bool inAgent,  String? certificate)  $default,) {final _that = this;
 switch (_that) {
 case _SshKey():
-return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,_that.fingerprint,_that.inAgent);case _:
+return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,_that.fingerprint,_that.inAgent,_that.certificate);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +200,10 @@ return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  KeyType type,  String publicKey,  String privateKey,  String fingerprint,  bool inAgent)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  KeyType type,  String publicKey,  String privateKey,  String fingerprint,  bool inAgent,  String? certificate)?  $default,) {final _that = this;
 switch (_that) {
 case _SshKey() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,_that.fingerprint,_that.inAgent);case _:
+return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,_that.fingerprint,_that.inAgent,_that.certificate);case _:
   return null;
 
 }
@@ -213,7 +215,7 @@ return $default(_that.id,_that.name,_that.type,_that.publicKey,_that.privateKey,
 
 
 class _SshKey implements SshKey {
-  const _SshKey({required this.id, required this.name, required this.type, required this.publicKey, required this.privateKey, required this.fingerprint, this.inAgent = false});
+  const _SshKey({required this.id, required this.name, required this.type, required this.publicKey, required this.privateKey, required this.fingerprint, this.inAgent = false, this.certificate});
   
 
 @override final  String id;
@@ -224,6 +226,8 @@ class _SshKey implements SshKey {
 @override final  String fingerprint;
 /// Offered on every connection and to servers with agent forwarding, like a key added with `ssh-add`.
 @override@JsonKey() final  bool inAgent;
+/// An OpenSSH user certificate for this key, the text of the `*-cert.pub` that `ssh-keygen -s` writes.
+@override final  String? certificate;
 
 /// Create a copy of SshKey
 /// with the given fields replaced by the non-null parameter values.
@@ -235,16 +239,16 @@ _$SshKeyCopyWith<_SshKey> get copyWith => __$SshKeyCopyWithImpl<_SshKey>(this, _
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SshKey&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.publicKey, publicKey) || other.publicKey == publicKey)&&(identical(other.privateKey, privateKey) || other.privateKey == privateKey)&&(identical(other.fingerprint, fingerprint) || other.fingerprint == fingerprint)&&(identical(other.inAgent, inAgent) || other.inAgent == inAgent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SshKey&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.publicKey, publicKey) || other.publicKey == publicKey)&&(identical(other.privateKey, privateKey) || other.privateKey == privateKey)&&(identical(other.fingerprint, fingerprint) || other.fingerprint == fingerprint)&&(identical(other.inAgent, inAgent) || other.inAgent == inAgent)&&(identical(other.certificate, certificate) || other.certificate == certificate));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,type,publicKey,privateKey,fingerprint,inAgent);
+int get hashCode => Object.hash(runtimeType,id,name,type,publicKey,privateKey,fingerprint,inAgent,certificate);
 
 @override
 String toString() {
-  return 'SshKey(id: $id, name: $name, type: $type, publicKey: $publicKey, privateKey: $privateKey, fingerprint: $fingerprint, inAgent: $inAgent)';
+  return 'SshKey(id: $id, name: $name, type: $type, publicKey: $publicKey, privateKey: $privateKey, fingerprint: $fingerprint, inAgent: $inAgent, certificate: $certificate)';
 }
 
 
@@ -255,7 +259,7 @@ abstract mixin class _$SshKeyCopyWith<$Res> implements $SshKeyCopyWith<$Res> {
   factory _$SshKeyCopyWith(_SshKey value, $Res Function(_SshKey) _then) = __$SshKeyCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, KeyType type, String publicKey, String privateKey, String fingerprint, bool inAgent
+ String id, String name, KeyType type, String publicKey, String privateKey, String fingerprint, bool inAgent, String? certificate
 });
 
 
@@ -272,7 +276,7 @@ class __$SshKeyCopyWithImpl<$Res>
 
 /// Create a copy of SshKey
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? publicKey = null,Object? privateKey = null,Object? fingerprint = null,Object? inAgent = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? publicKey = null,Object? privateKey = null,Object? fingerprint = null,Object? inAgent = null,Object? certificate = freezed,}) {
   return _then(_SshKey(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -281,7 +285,8 @@ as KeyType,publicKey: null == publicKey ? _self.publicKey : publicKey // ignore:
 as String,privateKey: null == privateKey ? _self.privateKey : privateKey // ignore: cast_nullable_to_non_nullable
 as String,fingerprint: null == fingerprint ? _self.fingerprint : fingerprint // ignore: cast_nullable_to_non_nullable
 as String,inAgent: null == inAgent ? _self.inAgent : inAgent // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,certificate: freezed == certificate ? _self.certificate : certificate // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

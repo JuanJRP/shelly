@@ -74,7 +74,7 @@ class DartSsh2Connector implements SshConnector {
         final client = SSHClient(
           socket,
           username: hop.username,
-          identities: [for (final pem in hop.privateKeys) ...SSHKeyPair.fromPem(pem)],
+          identities: [for (final key in hop.keys) ..._identities(key)],
           agentHandler: index == route.length - 1 && forwardedAgentKeys.isNotEmpty
               ? SSHKeyPairAgent([for (final pem in forwardedAgentKeys) ...SSHKeyPair.fromPem(pem)])
               : null,
@@ -263,5 +263,24 @@ class _DartSsh2Shell implements ShellSession {
     for (final client in _clients.reversed) {
       client.close();
     }
+  }
+}
+
+/// The certificate first, as OpenSSH does, then the bare key for servers that do not trust the signer. A
+/// certificate that does not match its key is left out rather than failing the connection.
+List<SSHIdentity> _identities(HopKey key) {
+  final pairs = SSHKeyPair.fromPem(key.privateKey);
+  final certificate = key.certificate;
+  if (certificate == null) return pairs;
+  return [
+    for (final pair in pairs) ...[?_certified(pair, certificate), pair],
+  ];
+}
+
+SSHIdentity? _certified(SSHKeyPair pair, String certificate) {
+  try {
+    return SSHCertificateIdentity.fromText(pair, certificate);
+  } on SSHKeyDecodeError {
+    return null;
   }
 }

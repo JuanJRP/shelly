@@ -43,7 +43,7 @@ class FakeConnector implements SshConnector {
   List<String?> passwords = [];
 
   String get username => route.last.username;
-  List<String> get privateKeys => route.last.privateKeys;
+  List<String> get privateKeys => [for (final key in route.last.keys) key.privateKey];
 
   @override
   Future<Result<RemoteFiles>> openFiles({required List<SshHop> route, ProxyEndpoint? proxy}) async =>
