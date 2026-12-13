@@ -5,7 +5,11 @@ void main() {
   test('reads what people type to connect', () {
     expect(parseQuickConnect('juan@192.168.1.20'), (username: 'juan', address: '192.168.1.20', port: 22));
     expect(parseQuickConnect('ssh juan@nas.lan -p 2222'), (username: 'juan', address: 'nas.lan', port: 2222));
-    expect(parseQuickConnect('  pi@raspberrypi.local:2200 '), (username: 'pi', address: 'raspberrypi.local', port: 2200));
+    expect(parseQuickConnect('  pi@raspberrypi.local:2200 '), (
+      username: 'pi',
+      address: 'raspberrypi.local',
+      port: 2200,
+    ));
     expect(parseQuickConnect('-p 23 router.lan -l admin'), (username: 'admin', address: 'router.lan', port: 23));
     expect(parseQuickConnect('server.example.com'), (username: null, address: 'server.example.com', port: 22));
     expect(parseQuickConnect('root@[fe80::1]:2022'), (username: 'root', address: 'fe80::1', port: 2022));
