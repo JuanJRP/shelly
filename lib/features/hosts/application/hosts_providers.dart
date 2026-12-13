@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../keys/application/keys_providers.dart';
 import '../domain/cloud_inventory.dart';
+import '../domain/lan_discovery.dart';
 import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/host_repository.dart';
 import '../domain/services/text_file_picker.dart';
@@ -32,6 +33,12 @@ final saveGroupProvider = Provider((ref) => SaveGroup(ref.watch(groupRepositoryP
 final importHostsProvider = Provider((ref) => ImportHosts(ref.watch(hostRepositoryProvider)));
 final cloudInventoryProvider = Provider<CloudInventory>(
   (_) => throw UnimplementedError('cloudInventoryProvider must be overridden'),
+);
+final lanScannerProvider = Provider<LanScanner>(
+  (_) => throw UnimplementedError('lanScannerProvider must be overridden'),
+);
+final importFromLanProvider = Provider(
+  (ref) => ImportFromLan(ref.watch(lanScannerProvider), ref.watch(importHostsProvider)),
 );
 final importFromCloudProvider = Provider(
   (ref) => ImportFromCloud(ref.watch(cloudInventoryProvider), ref.watch(importHostsProvider)),
