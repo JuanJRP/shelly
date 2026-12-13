@@ -29,7 +29,7 @@
 </p>
 
 ## Por qué
-Termius cobra por sincronizar entre dispositivos. Shelly hace lo mismo gratis: tus hosts, claves y snippets viajan cifrados por una carpeta local (Syncthing u otra app) o un repositorio Git privado que ya controlas.
+Sincronizar hosts y claves entre dispositivos no debería costar. En Shelly es gratis: tus hosts, claves y snippets viajan cifrados por una carpeta local (Syncthing u otra app) o un repositorio Git privado que ya controlas.
 
 ## Funcionalidades
 
