@@ -10,6 +10,7 @@ import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../application/use_cases/key_use_cases.dart';
 import '../../domain/entities/identity.dart';
 import '../view_models/keys_view_model.dart';
+import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
 
 class IdentityEditView extends ConsumerStatefulWidget {
   const IdentityEditView({super.key, this.identityId});
@@ -101,60 +102,62 @@ class _IdentityEditViewState extends ConsumerState<IdentityEditView> {
     final overview = ref.watch(keysViewModelProvider);
     if (overview case AsyncData(:final value)) _fill(value);
     return Scaffold(
-      body: SafeArea(
-        child: switch (overview) {
-          AsyncData(:final value) => Column(
-            children: [
-              FormHeader(
-                title: _existing == null ? 'Nueva identidad' : 'Editar identidad',
-                actionLabel: 'Guardar',
-                onAction: _save,
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    LabeledField(label: 'Nombre', controller: _name, hint: 'Opcional, por defecto el usuario'),
-                    LabeledField(
-                      label: 'Usuario',
-                      controller: _username,
-                      hint: 'deploy',
-                      mono: true,
-                      error: _error?.field == 'username' ? _error!.message : null,
-                    ),
-                    PickerField(
-                      label: 'Clave',
-                      value: value.keys.where((k) => k.id == _keyId).firstOrNull?.name ?? 'Sin clave',
-                      onTap: () => _pickKey(value),
-                    ),
-                    LabeledField(
-                      label: 'Contraseña',
-                      controller: _password,
-                      obscure: true,
-                      hint: 'Opcional',
-                      helper: 'Si la dejas vacía, se pide al conectar. Si la guardas, va en el vault cifrado.',
-                    ),
-                    if (_existing != null) ...[
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: _delete,
-                        style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-                        child: const Text('Eliminar identidad'),
-                      ),
-                    ],
-                  ],
+      body: ShellyBackdrop(
+        child: SafeArea(
+          child: switch (overview) {
+            AsyncData(:final value) => Column(
+              children: [
+                FormHeader(
+                  title: _existing == null ? 'Nueva identidad' : 'Editar identidad',
+                  actionLabel: 'Guardar',
+                  onAction: _save,
                 ),
-              ),
-            ],
-          ),
-          AsyncError(:final error) => Center(
-            child: Text(
-              error is Failure ? error.message : 'No se pudo abrir la identidad',
-              style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      LabeledField(label: 'Nombre', controller: _name, hint: 'Opcional, por defecto el usuario'),
+                      LabeledField(
+                        label: 'Usuario',
+                        controller: _username,
+                        hint: 'deploy',
+                        mono: true,
+                        error: _error?.field == 'username' ? _error!.message : null,
+                      ),
+                      PickerField(
+                        label: 'Clave',
+                        value: value.keys.where((k) => k.id == _keyId).firstOrNull?.name ?? 'Sin clave',
+                        onTap: () => _pickKey(value),
+                      ),
+                      LabeledField(
+                        label: 'Contraseña',
+                        controller: _password,
+                        obscure: true,
+                        hint: 'Opcional',
+                        helper: 'Si la dejas vacía, se pide al conectar. Si la guardas, va en el vault cifrado.',
+                      ),
+                      if (_existing != null) ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _delete,
+                          style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
+                          child: const Text('Eliminar identidad'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          _ => const Center(child: CircularProgressIndicator()),
-        },
+            AsyncError(:final error) => Center(
+              child: Text(
+                error is Failure ? error.message : 'No se pudo abrir la identidad',
+                style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
+              ),
+            ),
+            _ => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../../../../core/result.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../view_models/keys_view_model.dart';
+import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
 
 class ImportKeyView extends ConsumerStatefulWidget {
   const ImportKeyView({super.key});
@@ -55,45 +56,47 @@ class _ImportKeyViewState extends ConsumerState<ImportKeyView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            FormHeader(title: 'Importar clave', actionLabel: 'Importar', onAction: _working ? null : _import),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  LabeledField(label: 'Nombre', controller: _name, hint: 'personal', error: _errorFor('name')),
-                  LabeledField(
-                    label: 'Clave privada',
-                    controller: _pem,
-                    hint: '-----BEGIN OPENSSH PRIVATE KEY-----',
-                    mono: true,
-                    maxLines: 8,
-                    error: _errorFor('key'),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _paste,
-                      icon: const Icon(Icons.content_paste, size: 18),
-                      label: const Text('Pegar del portapapeles'),
+      body: ShellyBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              FormHeader(title: 'Importar clave', actionLabel: 'Importar', onAction: _working ? null : _import),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    LabeledField(label: 'Nombre', controller: _name, hint: 'personal', error: _errorFor('name')),
+                    LabeledField(
+                      label: 'Clave privada',
+                      controller: _pem,
+                      hint: '-----BEGIN OPENSSH PRIVATE KEY-----',
+                      mono: true,
+                      maxLines: 8,
+                      error: _errorFor('key'),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  LabeledField(
-                    label: 'Passphrase',
-                    controller: _passphrase,
-                    obscure: true,
-                    hint: 'Solo si la clave tiene',
-                    error: _errorFor('passphrase'),
-                    helper: 'Se usa una vez para leer la clave. Shelly la guarda en su vault cifrado sin passphrase.',
-                  ),
-                  if (_working) const LinearProgressIndicator(color: ShellyColors.accent),
-                ],
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _paste,
+                        icon: const Icon(Icons.content_paste, size: 18),
+                        label: const Text('Pegar del portapapeles'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    LabeledField(
+                      label: 'Passphrase',
+                      controller: _passphrase,
+                      obscure: true,
+                      hint: 'Solo si la clave tiene',
+                      error: _errorFor('passphrase'),
+                      helper: 'Se usa una vez para leer la clave. Shelly la guarda en su vault cifrado sin passphrase.',
+                    ),
+                    if (_working) const LinearProgressIndicator(color: ShellyColors.accent),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../application/use_cases/pin_use_cases.dart';
+import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
 
 class PinPad extends StatefulWidget {
   const PinPad({super.key, required this.onComplete, this.onBiometric, this.enabled = true});
@@ -135,31 +136,33 @@ class LockLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: ShellyColors.bg,
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Image.asset('assets/branding/logo.png', width: 72, height: 72),
-                const SizedBox(height: 20),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: ShellyText.title.copyWith(color: ShellyColors.ink),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  error ?? message,
-                  textAlign: TextAlign.center,
-                  style: ShellyText.bodySmall.copyWith(
-                    color: error == null ? ShellyColors.inkMuted : ShellyColors.danger,
+      type: MaterialType.transparency,
+      child: ShellyBackdrop(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  Image.asset('assets/branding/logo.png', width: 72, height: 72),
+                  const SizedBox(height: 20),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: ShellyText.title.copyWith(color: ShellyColors.ink),
                   ),
-                ),
-                const SizedBox(height: 32),
-                pad,
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    error ?? message,
+                    textAlign: TextAlign.center,
+                    style: ShellyText.bodySmall.copyWith(
+                      color: error == null ? ShellyColors.inkMuted : ShellyColors.danger,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  pad,
+                ],
+              ),
             ),
           ),
         ),

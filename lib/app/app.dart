@@ -10,6 +10,7 @@ import '../features/updates/application/updates_providers.dart';
 import '../shared/presentation/widgets/update_snack_bar.dart';
 import 'router.dart';
 import 'theme.dart';
+import '../shared/presentation/widgets/shelly_backdrop.dart';
 
 class ShellyApp extends ConsumerStatefulWidget {
   const ShellyApp({super.key});
@@ -60,7 +61,7 @@ class _ShellyAppState extends ConsumerState<ShellyApp> {
       routerConfig: _router,
       scaffoldMessengerKey: _messenger,
       debugShowCheckedModeBanner: false,
-      builder: (_, child) => AppLockGate(child: child!),
+      builder: (_, child) => ShellyBackdrop(child: AppLockGate(child: child!)),
     );
   }
 }
