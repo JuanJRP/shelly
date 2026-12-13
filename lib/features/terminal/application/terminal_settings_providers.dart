@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/command_history.dart';
 import '../domain/local_shell.dart';
+import '../domain/serial.dart';
 import '../domain/session_log.dart';
 import '../domain/terminal_settings.dart';
 
@@ -70,4 +71,7 @@ final commandHistoryStoreProvider = Provider<CommandHistoryStore>(
 // Bound in app/dependencies.dart.
 final localShellProvider = Provider<LocalShell>(
   (_) => throw UnimplementedError('localShellProvider must be overridden'),
+);
+final serialPortsProvider = Provider<SerialPorts>(
+  (_) => throw UnimplementedError('serialPortsProvider must be overridden'),
 );
