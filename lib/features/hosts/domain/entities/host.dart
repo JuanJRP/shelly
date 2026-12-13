@@ -25,6 +25,9 @@ abstract class Host with _$Host {
     /// `socks5://` or `http://` URL the first connection goes through; see [parseProxy].
     String? proxy,
     @Default(false) bool agentForwarding,
+
+    /// The SSH login only starts `mosh-server`; the session then runs over Mosh's UDP protocol.
+    @Default(false) bool mosh,
     String? startupCommand,
     @Default(<String>[]) List<String> tags,
   }) = _Host;

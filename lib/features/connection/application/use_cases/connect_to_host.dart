@@ -98,6 +98,7 @@ class ConnectToHost {
       route: route,
       proxy: proxy,
       forwardedAgentKeys: [for (final key in forwardedAgent) key.privateKey],
+      mosh: host.mosh,
       columns: columns,
       rows: rows,
     );

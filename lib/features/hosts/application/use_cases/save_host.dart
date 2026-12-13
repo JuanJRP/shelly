@@ -19,6 +19,7 @@ typedef HostDraft = ({
   String? jumpHostId,
   String proxy,
   bool agentForwarding,
+  bool mosh,
 });
 
 class SaveHost {
@@ -44,6 +45,9 @@ class SaveHost {
     if (proxy != null && parseProxy(proxy) == null) {
       return const Err(ValidationFailure('Usa socks5://host:puerto o http://host:puerto', field: 'proxy'));
     }
+    if (draft.mosh && (draft.jumpHostId != null || proxy != null)) {
+      return const Err(ValidationFailure('Mosh va directo por UDP: sin salto ni proxy', field: 'mosh'));
+    }
     if (existing != null && draft.jumpHostId == existing.id) {
       return const Err(ValidationFailure('Un host no puede saltar por sí mismo', field: 'jump'));
     }
@@ -62,6 +66,7 @@ class SaveHost {
       jumpHostId: draft.jumpHostId,
       proxy: proxy,
       agentForwarding: draft.agentForwarding,
+      mosh: draft.mosh,
     );
 
     return switch (await _hosts.save(host)) {

@@ -22,6 +22,7 @@ HostDraft draft({String alias = '', String address = 'nas.lan', String port = '2
   jumpHostId: null,
   proxy: '',
   agentForwarding: false,
+  mosh: false,
 );
 
 void main() {
@@ -69,6 +70,7 @@ void main() {
           jumpHostId: 'bastion',
           proxy: ' socks5://10.0.0.1:1080 ',
           agentForwarding: true,
+          mosh: false,
         ), existing: created),
       );
 
@@ -94,8 +96,28 @@ void main() {
         jumpHostId: null,
         proxy: 'ftp://proxy',
         agentForwarding: false,
+        mosh: false,
       ));
       expect(((result as Err).failure as ValidationFailure).field, 'proxy');
+    });
+
+    test('rejects Mosh together with a jump host', () async {
+      final d = draft();
+      final result = await SaveHost(hosts)((
+        alias: d.alias,
+        address: d.address,
+        port: d.port,
+        username: d.username,
+        groupId: d.groupId,
+        identityId: d.identityId,
+        startupCommand: d.startupCommand,
+        tags: d.tags,
+        jumpHostId: 'bastion',
+        proxy: '',
+        agentForwarding: false,
+        mosh: true,
+      ));
+      expect(((result as Err).failure as ValidationFailure).field, 'mosh');
     });
   });
 
