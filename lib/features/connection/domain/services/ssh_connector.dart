@@ -70,6 +70,14 @@ abstract interface class RemoteFiles {
 abstract interface class SshConnector {
   Future<Result<RemoteFiles>> openFiles({required List<SshHop> route, ProxyEndpoint? proxy});
 
+  /// A plain Telnet session; nothing is encrypted and the server asks for the login itself.
+  Future<Result<ShellSession>> telnet({
+    required String address,
+    required int port,
+    required int columns,
+    required int rows,
+  });
+
   Future<Result<ShellSession>> connect({
     required List<SshHop> route,
     ProxyEndpoint? proxy,

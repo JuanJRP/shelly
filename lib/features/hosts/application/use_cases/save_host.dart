@@ -20,6 +20,7 @@ typedef HostDraft = ({
   String proxy,
   bool agentForwarding,
   bool mosh,
+  bool telnet,
   String? terminalTheme,
   String? terminalFont,
   String? encoding,
@@ -72,6 +73,9 @@ class SaveHost {
     if (draft.mosh && (draft.jumpHostId != null || proxy != null)) {
       return const Err(ValidationFailure('Mosh va directo por UDP: sin salto ni proxy', field: 'mosh'));
     }
+    if (draft.telnet && (draft.mosh || draft.jumpHostId != null || proxy != null)) {
+      return const Err(ValidationFailure('Telnet va directo: sin Mosh, salto ni proxy', field: 'telnet'));
+    }
     if (existing != null && draft.jumpHostId == existing.id) {
       return const Err(ValidationFailure('Un host no puede saltar por sí mismo', field: 'jump'));
     }
@@ -91,6 +95,7 @@ class SaveHost {
       proxy: proxy,
       agentForwarding: draft.agentForwarding,
       mosh: draft.mosh,
+      protocol: draft.telnet ? Protocol.telnet : Protocol.ssh,
       terminalTheme: draft.terminalTheme,
       terminalFont: draft.terminalFont,
       encoding: draft.encoding,

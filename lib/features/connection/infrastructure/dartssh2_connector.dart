@@ -13,6 +13,7 @@ import '../domain/services/ssh_connector.dart';
 import 'mosh/mosh_session.dart';
 import 'proxy_socket.dart';
 import 'sftp_files.dart';
+import 'telnet/telnet_session.dart';
 
 class DartSsh2Connector implements SshConnector {
   const DartSsh2Connector();
@@ -46,6 +47,14 @@ class DartSsh2Connector implements SshConnector {
   @override
   Future<Result<RemoteFiles>> openFiles({required List<SshHop> route, ProxyEndpoint? proxy}) =>
       _open(route, proxy, const [], (clients) async => SftpFiles(clients, await clients.last.sftp()));
+
+  @override
+  Future<Result<ShellSession>> telnet({
+    required String address,
+    required int port,
+    required int columns,
+    required int rows,
+  }) => TelnetSession.connect(address, port, columns: columns, rows: rows);
 
   /// Logs in to every server of [route] in turn, then hands the clients to [use].
   Future<Result<T>> _open<T>(
