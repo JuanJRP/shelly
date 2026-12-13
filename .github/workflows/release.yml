@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches pubspec version
+        run: |
+          version=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          test "$GITHUB_REF_NAME" = "v$version"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - name: Build signed APK
+        env:
+          SHELLY_KEYSTORE_BASE64: ${{ secrets.SHELLY_KEYSTORE_BASE64 }}
+          SHELLY_KEYSTORE_PASSWORD: ${{ secrets.SHELLY_KEYSTORE_PASSWORD }}
+          SHELLY_KEY_ALIAS: ${{ secrets.SHELLY_KEY_ALIAS }}
+          SHELLY_KEY_PASSWORD: ${{ secrets.SHELLY_KEY_PASSWORD }}
+        run: |
+          export SHELLY_KEYSTORE_PATH="$RUNNER_TEMP/shelly-release.jks"
+          echo "$SHELLY_KEYSTORE_BASE64" | base64 -d > "$SHELLY_KEYSTORE_PATH"
+          flutter build apk --release
+          rm "$SHELLY_KEYSTORE_PATH"
+      - name: Build Linux bundle
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
+          flutter build linux --release
+          tar -czf "shelly-$GITHUB_REF_NAME-linux-x64.tar.gz" -C build/linux/x64/release bundle
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "shelly-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "shelly-$GITHUB_REF_NAME.apk" "shelly-$GITHUB_REF_NAME-linux-x64.tar.gz" --generate-notes

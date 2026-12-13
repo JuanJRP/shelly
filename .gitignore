@@ -23,13 +23,19 @@ Thumbs.db
 .vscode/
 *.iml
 *.swp
+/.obsidian/
 
 # Env
 .env
 .env.*
 
 # Docs
-vault/
+/vault/
 
 # Design
-design/
+/design/
+
+# Flutter
+.dart_tool/
+build/
+.flutter-plugins-dependencies

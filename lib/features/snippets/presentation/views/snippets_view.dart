@@ -1,0 +1,244 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/failure.dart';
+import '../../../../core/result.dart';
+import '../../../../shared/presentation/theme/shelly_colors.dart';
+import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/screen_page.dart';
+import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../hosts/application/hosts_providers.dart';
+import '../../../hosts/domain/entities/host.dart';
+import '../../../terminal/application/open_sessions.dart';
+import '../../domain/entities/snippet.dart';
+import '../snippets_view_model.dart';
+import '../widgets/snippet_sheets.dart';
+
+class SnippetsView extends ConsumerWidget {
+  const SnippetsView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final snippets = ref.watch(snippetsViewModelProvider);
+    final viewModel = ref.read(snippetsViewModelProvider.notifier);
+    return ScreenPage(
+      title: 'Snippets',
+      action: IconButton(
+        tooltip: 'Nuevo snippet',
+        icon: const Icon(Icons.add, color: ShellyColors.accent),
+        onPressed: () => showSnippetEditor(context, save: viewModel.save),
+      ),
+      child: switch (snippets) {
+        AsyncData(value: final snippets) when snippets.isEmpty => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              'Guarda comandos que repites. Con {{variable}} te pide el valor al ejecutarlo.',
+              textAlign: TextAlign.center,
+              style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
+            ),
+          ),
+        ),
+        AsyncData(value: final snippets) => ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            ShellyCard(
+              children: [
+                for (final snippet in snippets)
+                  _SnippetTile(
+                    snippet: snippet,
+                    onTap: () => _run(context, ref, snippet),
+                    onLongPress: () => _actions(context, ref, snippet),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        AsyncError(:final error) => Center(
+          child: Text(
+            error is Failure ? error.message : 'No se pudieron leer los snippets',
+            style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
+          ),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+
+  Future<void> _run(BuildContext context, WidgetRef ref, Snippet snippet) async {
+    final hosts = switch (await ref.read(loadHostListProvider)()) {
+      Ok(:final value) => [for (final section in value) ...section.hosts],
+      Err() => const <Host>[],
+    };
+    if (!context.mounted) return;
+    if (hosts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Primero añade un host')));
+      return;
+    }
+    final command = await fillSnippetVariables(context, snippet);
+    if (command == null || !context.mounted) return;
+    final chosen = await showModalBottomSheet<List<Host>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _RunOnSheet(hosts: hosts),
+    );
+    if (chosen == null || chosen.isEmpty || !context.mounted) return;
+
+    final sessions = ref.read(openSessionsProvider.notifier);
+    final shown = sessions.open(chosen.first.id, command: command);
+    for (final host in chosen.skip(1)) {
+      sessions.open(host.id, command: command, background: true);
+    }
+    await context.push('/terminal/$shown');
+  }
+
+  Future<void> _actions(BuildContext context, WidgetRef ref, Snippet snippet) async {
+    final viewModel = ref.read(snippetsViewModelProvider.notifier);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: ShellyColors.inkSecondary),
+              title: const Text('Editar'),
+              onTap: () => Navigator.pop(context, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: ShellyColors.danger),
+              title: Text('Eliminar', style: ShellyText.body.copyWith(color: ShellyColors.danger)),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    switch (action) {
+      case 'edit':
+        await showSnippetEditor(
+          context,
+          snippet: snippet,
+          save: (draft) => viewModel.save(draft, existing: snippet),
+        );
+      case 'delete':
+        await viewModel.delete(snippet.id);
+    }
+  }
+}
+
+class _SnippetTile extends StatelessWidget {
+  const _SnippetTile({required this.snippet, required this.onTap, required this.onLongPress});
+
+  final Snippet snippet;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(snippet.name, style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                ),
+                if (snippet.runOnConnect)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: const Color(0xFF2E2414), borderRadius: BorderRadius.circular(6)),
+                    child: Text(
+                      'al conectar',
+                      style: ShellyText.caption.copyWith(color: ShellyColors.accent, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              snippet.command,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RunOnSheet extends StatefulWidget {
+  const _RunOnSheet({required this.hosts});
+
+  final List<Host> hosts;
+
+  @override
+  State<_RunOnSheet> createState() => _RunOnSheetState();
+}
+
+class _RunOnSheetState extends State<_RunOnSheet> {
+  final _selected = <Host>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final count = _selected.length;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('Ejecutar en', style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(
+                      () =>
+                          _selected.length == widget.hosts.length ? _selected.clear() : _selected.addAll(widget.hosts),
+                    ),
+                    child: Text(_selected.length == widget.hosts.length ? 'Ninguno' : 'Seleccionar todos'),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final host in widget.hosts)
+                    CheckboxListTile(
+                      value: _selected.contains(host),
+                      onChanged: (on) => setState(() => on == true ? _selected.add(host) : _selected.remove(host)),
+                      title: Text(host.alias, style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                      subtitle: Text(hostTarget(host), style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: FilledButton(
+                onPressed: count == 0 ? null : () => Navigator.pop(context, _selected.toList()),
+                child: Text(count <= 1 ? 'Ejecutar' : 'Ejecutar en $count hosts'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,414 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/failure.dart';
+import '../../../../core/result.dart';
+import '../../../../shared/presentation/theme/shelly_colors.dart';
+import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/choice_sheet.dart';
+import '../../../../shared/presentation/widgets/labeled_field.dart';
+import '../../../../shared/presentation/widgets/section_header.dart';
+import '../../../terminal/domain/terminal_settings.dart';
+import '../../application/use_cases/save_host.dart';
+import '../../domain/entities/host.dart';
+import '../../application/use_cases/load_host_form.dart';
+import '../view_models/host_edit_view_model.dart';
+import '../widgets/port_forward_section.dart';
+
+const _newEntry = '\u0000new';
+
+class HostEditView extends ConsumerStatefulWidget {
+  const HostEditView({super.key, this.hostId});
+
+  final String? hostId;
+
+  @override
+  ConsumerState<HostEditView> createState() => _HostEditViewState();
+}
+
+class _HostEditViewState extends ConsumerState<HostEditView> {
+  final _alias = TextEditingController();
+  final _address = TextEditingController();
+  final _port = TextEditingController(text: '22');
+  final _username = TextEditingController();
+  final _startupCommand = TextEditingController();
+  final _tags = TextEditingController();
+  final _proxy = TextEditingController();
+  final _environment = TextEditingController();
+  String? _terminalTheme;
+  String? _terminalFont;
+  String? _encoding;
+  String? _jumpHostId;
+  bool _agentForwarding = false;
+  bool _mosh = false;
+  bool _telnet = false;
+  String? _groupId;
+  String? _identityId;
+  ValidationFailure? _error;
+  bool _filled = false;
+  bool _saving = false;
+
+  HostEditViewModel get _viewModel => ref.read(hostEditViewModelProvider(widget.hostId).notifier);
+
+  @override
+  void dispose() {
+    for (final c in [_alias, _address, _port, _username, _startupCommand, _tags, _proxy, _environment]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _fill(HostForm form) {
+    if (_filled) return;
+    _filled = true;
+    if (form.host case final host?) {
+      _alias.text = host.alias;
+      _address.text = host.address.value;
+      _port.text = '${host.port.value}';
+      _username.text = host.username ?? '';
+      _startupCommand.text = host.startupCommand ?? '';
+      _tags.text = host.tags.join(', ');
+      _proxy.text = host.proxy ?? '';
+      _jumpHostId = host.jumpHostId;
+      _agentForwarding = host.agentForwarding;
+      _mosh = host.mosh;
+      _telnet = host.protocol == Protocol.telnet;
+      _terminalTheme = host.terminalTheme;
+      _terminalFont = host.terminalFont;
+      _encoding = host.encoding;
+      _environment.text = formatEnvironment(host.environment);
+      _groupId = host.groupId;
+      _identityId = host.identityId;
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final result = await _viewModel.save((
+      alias: _alias.text,
+      address: _address.text,
+      port: _port.text,
+      username: _username.text,
+      groupId: _groupId,
+      identityId: _identityId,
+      startupCommand: _startupCommand.text,
+      tags: _tags.text,
+      jumpHostId: _jumpHostId,
+      proxy: _proxy.text,
+      agentForwarding: _agentForwarding,
+      mosh: _mosh,
+      telnet: _telnet,
+      terminalTheme: _terminalTheme,
+      terminalFont: _terminalFont,
+      encoding: _encoding,
+      environment: _environment.text,
+    ));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    switch (result) {
+      case Ok():
+        Navigator.pop(context);
+      case Err(failure: final ValidationFailure failure):
+        setState(() => _error = failure);
+      case Err(:final failure):
+        _snack('No se pudo guardar: ${failure.message}');
+    }
+  }
+
+  void _snack(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+  String? _errorFor(String field) => _error?.field == field ? _error!.message : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final form = ref.watch(hostEditViewModelProvider(widget.hostId));
+    if (form case AsyncData(:final value)) _fill(value);
+    return Scaffold(
+      body: SafeArea(
+        child: switch (form) {
+          AsyncData(:final value) => _buildForm(value),
+          AsyncError(:final error) => Center(
+            child: Text(
+              error is Failure ? error.message : 'No se pudo abrir el host',
+              style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
+            ),
+          ),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
+    );
+  }
+
+  Widget _buildForm(HostForm form) {
+    final identity = form.identities.where((i) => i.id == _identityId).firstOrNull;
+    final group = form.groups.where((g) => g.id == _groupId).firstOrNull;
+    return Column(
+      children: [
+        FormHeader(
+          title: form.host == null ? 'Nuevo host' : 'Editar host',
+          actionLabel: 'Guardar',
+          onAction: _saving ? null : _save,
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              LabeledField(label: 'Alias', controller: _alias, hint: 'Opcional, por defecto la dirección'),
+              LabeledField(
+                label: 'Dirección',
+                controller: _address,
+                hint: '192.168.1.20 o servidor.ejemplo.com',
+                mono: true,
+                keyboardType: TextInputType.url,
+                error: _errorFor('address'),
+              ),
+              LabeledField(
+                label: 'Puerto',
+                controller: _port,
+                mono: true,
+                keyboardType: TextInputType.number,
+                error: _errorFor('port'),
+              ),
+              PickerField(
+                label: 'Identidad',
+                value: identity == null ? 'Ninguna' : '${identity.name} (${identity.username})',
+                onTap: () => _pickIdentity(form),
+              ),
+              LabeledField(
+                label: 'Usuario',
+                controller: _username,
+                hint: identity?.username ?? 'root',
+                mono: true,
+                helper: identity == null ? null : 'Vacío para usar el de la identidad',
+              ),
+              PickerField(
+                label: 'Grupo',
+                value: form.groups.where((g) => g.id == _groupId).firstOrNull?.name ?? 'Sin grupo',
+                onTap: () => _pickGroup(form),
+              ),
+              PickerField(
+                label: 'Saltar por',
+                value: form.jumpHosts.where((h) => h.id == _jumpHostId).firstOrNull?.alias ?? 'Conexión directa',
+                onTap: () => _pickJumpHost(form),
+              ),
+              if (_errorFor('jump') case final error?)
+                Text(error, style: ShellyText.caption.copyWith(color: ShellyColors.danger)),
+              LabeledField(
+                label: 'Proxy',
+                controller: _proxy,
+                hint: 'socks5://127.0.0.1:1080',
+                mono: true,
+                keyboardType: TextInputType.url,
+                helper: 'Opcional; SOCKS5 o HTTP',
+                error: _errorFor('proxy'),
+              ),
+              LabeledField(
+                label: 'Etiquetas',
+                controller: _tags,
+                hint: 'casa, raspberry',
+                helper: 'Separadas por comas; sirven para filtrar la lista',
+              ),
+              LabeledField(
+                label: 'Comando inicial',
+                controller: _startupCommand,
+                hint: group?.startupCommand ?? 'tmux new -A -s main',
+                mono: true,
+                helper: 'Se escribe al conectar',
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _mosh,
+                onChanged: (on) => setState(() => _mosh = on),
+                title: Text('Mosh', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                subtitle: Text(
+                  _errorFor('mosh') ?? 'Aguanta cambios de red y suspensiones; necesita mosh-server en el servidor',
+                  style: ShellyText.caption.copyWith(
+                    color: _errorFor('mosh') == null ? ShellyColors.inkMuted : ShellyColors.danger,
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _telnet,
+                onChanged: (on) => setState(() {
+                  _telnet = on;
+                  // Follow the protocol's usual port while the user has not chosen another.
+                  if (on && (_port.text.trim().isEmpty || _port.text.trim() == '22')) _port.text = '23';
+                  if (!on && _port.text.trim() == '23') _port.text = '22';
+                }),
+                title: Text('Telnet', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                subtitle: Text(
+                  _errorFor('telnet') ?? 'Sin cifrar: solo para equipos antiguos o de red que no tienen SSH',
+                  style: ShellyText.caption.copyWith(
+                    color: _errorFor('telnet') == null ? ShellyColors.inkMuted : ShellyColors.danger,
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _agentForwarding,
+                onChanged: (on) => setState(() => _agentForwarding = on),
+                title: Text('Agent forwarding', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                subtitle: Text(
+                  'El servidor puede usar las claves del agente SSH, como ssh -A',
+                  style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const SectionHeader('Terminal'),
+              PickerField(
+                label: 'Tema',
+                value: TerminalThemeId.values.asNameMap()[_terminalTheme]?.label ?? 'El de Ajustes',
+                onTap: () => _pickOption('Tema', _terminalTheme, {
+                  for (final theme in TerminalThemeId.values) theme.name: theme.label,
+                }, (value) => _terminalTheme = value),
+              ),
+              PickerField(
+                label: 'Fuente',
+                value: TerminalFont.values.asNameMap()[_terminalFont]?.label ?? 'La de Ajustes',
+                onTap: () => _pickOption(
+                  'Fuente',
+                  _terminalFont,
+                  {for (final font in TerminalFont.values) font.name: font.label},
+                  (value) => _terminalFont = value,
+                  defaultLabel: 'La de Ajustes',
+                ),
+              ),
+              PickerField(
+                label: 'Codificación',
+                value: _encoding == 'latin1' ? 'ISO-8859-1' : 'UTF-8',
+                onTap: () => _pickOption('Codificación', _encoding, {'latin1': 'ISO-8859-1'}, (value) {
+                  _encoding = value;
+                }, defaultLabel: 'UTF-8'),
+              ),
+              LabeledField(
+                label: 'Variables de entorno',
+                controller: _environment,
+                hint: 'LANG=es_ES.UTF-8',
+                mono: true,
+                maxLines: 3,
+                helper: 'Una por línea; el servidor solo acepta las de su AcceptEnv',
+                error: _errorFor('environment'),
+              ),
+              if (form.host case final host?) PortForwardSection(hostId: host.id),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickIdentity(HostForm form) async {
+    final picked = await showChoiceSheet<String?>(
+      context,
+      title: 'Identidad',
+      choices: [
+        (value: null, label: 'Ninguna', detail: 'Se usa la contraseña', selected: _identityId == null),
+        for (final identity in form.identities)
+          (value: identity.id, label: identity.name, detail: identity.username, selected: identity.id == _identityId),
+      ],
+      actionLabel: 'Nueva identidad',
+      actionValue: _newEntry,
+    );
+    if (!mounted || picked == null) return;
+    if (picked.value != _newEntry) return setState(() => _identityId = picked.value);
+    await context.push('/keys/identities/new');
+    ref.invalidate(hostEditViewModelProvider(widget.hostId));
+  }
+
+  Future<void> _pickJumpHost(HostForm form) async {
+    final picked = await showChoiceSheet<String?>(
+      context,
+      title: 'Saltar por',
+      choices: [
+        (value: null, label: 'Conexión directa', detail: null, selected: _jumpHostId == null),
+        for (final host in form.jumpHosts)
+          (value: host.id, label: host.alias, detail: hostTarget(host), selected: host.id == _jumpHostId),
+      ],
+    );
+    if (mounted && picked != null) setState(() => _jumpHostId = picked.value);
+  }
+
+  /// [options] maps stored values to labels; null keeps the default.
+  Future<void> _pickOption(
+    String title,
+    String? current,
+    Map<String, String> options,
+    void Function(String? value) apply, {
+    String defaultLabel = 'El de Ajustes',
+  }) async {
+    final picked = await showChoiceSheet<String?>(
+      context,
+      title: title,
+      choices: [
+        (value: null, label: defaultLabel, detail: null, selected: current == null),
+        for (final MapEntry(:key, :value) in options.entries)
+          (value: key, label: value, detail: null, selected: key == current),
+      ],
+    );
+    if (mounted && picked != null) setState(() => apply(picked.value));
+  }
+
+  Future<void> _pickGroup(HostForm form) async {
+    final picked = await showChoiceSheet<String?>(
+      context,
+      title: 'Grupo',
+      choices: [
+        (value: null, label: 'Sin grupo', detail: null, selected: _groupId == null),
+        for (final group in form.groups)
+          (value: group.id, label: group.name, detail: null, selected: group.id == _groupId),
+      ],
+      actionLabel: 'Nuevo grupo',
+      actionValue: _newEntry,
+    );
+    if (!mounted || picked == null) return;
+    if (picked.value != _newEntry) return setState(() => _groupId = picked.value);
+
+    final name = await showDialog<String>(context: context, builder: (_) => const _GroupNameDialog());
+    if (!mounted || name == null) return;
+    switch (await _viewModel.createGroup(name)) {
+      case Ok(value: final group):
+        setState(() => _groupId = group.id);
+      case Err(:final failure):
+        _snack(failure.message);
+    }
+  }
+}
+
+class _GroupNameDialog extends StatefulWidget {
+  const _GroupNameDialog();
+
+  @override
+  State<_GroupNameDialog> createState() => _GroupNameDialogState();
+}
+
+class _GroupNameDialogState extends State<_GroupNameDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Nuevo grupo'),
+      content: TextField(
+        controller: _name,
+        autofocus: true,
+        decoration: const InputDecoration(hintText: 'Trabajo'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('Crear')),
+      ],
+    );
+  }
+}
