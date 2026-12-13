@@ -42,16 +42,18 @@ Sincronizar hosts y claves entre dispositivos no debería costar. En Shelly es g
 
 **Terminal**
 - xterm-256color y truecolor, varias sesiones en segundo plano con reconexión automática
-- Pestaña Sesiones con conexión rápida (`usuario@host -p puerto`) y vista previa de cada sesión abierta
-- Panel en lugar del teclado con teclas, snippets, historial y apariencia
+- Pestaña Sesiones con conexión rápida (`usuario@host -p puerto`), destinos recientes y vista previa de cada sesión abierta; reconectar, duplicar o guardar como host desde su tarjeta
+- Barra de sesión para cambiar de sesión, abrir otra (mismo host, otro host, shell local o serial) y abrir sus archivos
+- Panel en lugar del teclado con teclas, snippets, historial y apariencia (por sesión o guardada en el host)
 - Barra de teclas configurable (esc, tab, ctrl, alt, F1-F12, flechas), gestos y teclado físico
-- Búsqueda en la salida, temas, fuentes y tamaño, también por host
+- Búsqueda en la salida; seis temas (entre ellos Solarizado y Ámbar), fuentes y tamaño
 - Snippets con variables, al conectar o en varios hosts a la vez
 - Sugerencias de comandos del historial del host, registro cifrado de sesiones y avisos de campana
 - Dos sesiones lado a lado en tablet
 
 **Hosts y claves**
 - Grupos con valores heredados, etiquetas y búsqueda
+- El sistema del servidor se detecta al conectar y se muestra con su logo
 - Generar claves Ed25519, ECDSA y RSA; importar con passphrase; identidades reutilizables
 - Instalar una clave pública en el servidor (`ssh-copy-id`)
 - Importar desde `~/.ssh/config`, CSV, PuTTY, SecureCRT, MobaXterm, AWS EC2, DigitalOcean y Azure
@@ -59,6 +61,9 @@ Sincronizar hosts y claves entre dispositivos no debería costar. En Shelly es g
 
 **Archivos**
 - Navegador SFTP de dos paneles (servidor y móvil): subir, bajar, renombrar, borrar y permisos
+- Subir archivos de cualquier sitio del móvil o carpetas enteras con sus subcarpetas
+- Migas de la ruta, ordenar por nombre, fecha, tamaño o tipo, archivos ocultos, buscar en la carpeta e ir a una ruta
+- Abrir una terminal en la carpeta mostrada
 - Editor de archivos de texto remotos
 
 **Sincronización**
@@ -139,7 +144,7 @@ lib/
 - `hotfix/<nombre>`: sale de `main` y vuelve a `main` y a `develop`.
 
 ## Créditos
-Creado por [JuanJRP](https://github.com/JuanJRP). Fuentes Inter y JetBrains Mono, bajo SIL Open Font License 1.1 (`assets/fonts/`).
+Creado por [JuanJRP](https://github.com/JuanJRP). Fuentes Inter y JetBrains Mono, bajo SIL Open Font License 1.1 (`assets/fonts/`). Logos de sistemas de [Simple Icons](https://simpleicons.org), CC0 1.0 salvo los indicados en `assets/os/LICENSES.txt`; las marcas son de sus dueños.
 
 ## Licencia
-[GPL-3.0](LICENSE). Las fuentes de `assets/fonts/` tienen su propia licencia (SIL Open Font License 1.1).
+[GPL-3.0](LICENSE). Las fuentes de `assets/fonts/` y los logos de `assets/os/` tienen su propia licencia.
