@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import '../domain/updates.dart';
 
 class GitHubReleaseSource implements ReleaseSource {
@@ -21,11 +23,12 @@ class GitHubReleaseSource implements ReleaseSource {
       if (response.statusCode == HttpStatus.notFound) return null;
       if (response.statusCode != HttpStatus.ok) throw HttpException('GitHub respondió ${response.statusCode}');
       final data = jsonDecode(body) as Map<String, Object?>;
-      final apk = (data['assets'] as List? ?? const [])
+      final apks = (data['assets'] as List? ?? const [])
           .cast<Map<String, Object?>>()
           .map((asset) => asset['browser_download_url'] as String)
           .where((url) => url.endsWith('.apk'))
-          .firstOrNull;
+          .toList();
+      final apk = Platform.isAndroid ? pickApk(apks, await _abis()) : null;
       return (
         version: data['tag_name'] as String,
         download: Uri.parse(Platform.isAndroid && apk != null ? apk : data['html_url'] as String),
@@ -34,4 +37,16 @@ class GitHubReleaseSource implements ReleaseSource {
       client.close();
     }
   }
+
+  static Future<List<String>> _abis() async =>
+      await const MethodChannel('shelly/update').invokeListMethod<String>('abis') ?? const [];
+}
+
+/// Releases ship one APK per ABI, named `shelly-vX.Y.Z-<abi>.apk`. [abis] is the device's list, best first.
+String? pickApk(List<String> apks, List<String> abis) {
+  for (final abi in abis) {
+    final match = apks.where((url) => url.endsWith('-$abi.apk')).firstOrNull;
+    if (match != null) return match;
+  }
+  return apks.firstOrNull;
 }

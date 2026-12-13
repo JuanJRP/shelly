@@ -67,10 +67,10 @@ Sincronizar hosts y claves entre dispositivos no debería costar. En Shelly es g
 ## Instalación
 Shelly no está en Google Play. Se instala desde GitHub:
 
-1. Descarga `shelly-vX.Y.Z.apk` del [último release](https://github.com/JuanJRP/shelly/releases/latest).
+1. Descarga `shelly-vX.Y.Z-arm64-v8a.apk` del [último release](https://github.com/JuanJRP/shelly/releases/latest). Es el de casi todos los móviles; `armeabi-v7a` es para móviles de 32 bits antiguos y `x86_64` para emuladores.
 2. Ábrelo y permite instalar apps de esa fuente cuando Android lo pida.
 
-La app busca versiones nuevas en los releases una vez al día y avisa con un botón para descargarla. También se puede seguir con [Obtainium](https://github.com/ImranR98/Obtainium) usando la URL del repo.
+La app busca versiones nuevas en los releases una vez al día; al aceptar, descarga el APK de su procesador y abre el instalador. También se puede seguir con [Obtainium](https://github.com/ImranR98/Obtainium) usando la URL del repo.
 
 Cada release trae además un `.tar.gz` con el build de Linux.
 
@@ -83,7 +83,7 @@ Todos los releases se firman con la misma clave. Un APK firmado con otra no se i
 | Certificado (SHA-256) | `CC:67:34:06:A4:43:A0:42:41:ED:93:C7:49:96:B9:4C:BD:71:67:2C:ED:9E:D2:9E:CA:DA:E8:C6:3B:30:C3:3D` |
 
 ```sh
-apksigner verify --print-certs shelly-vX.Y.Z.apk
+apksigner verify --print-certs shelly-vX.Y.Z-arm64-v8a.apk
 ```
 
 ## Privacidad y seguridad
