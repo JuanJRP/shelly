@@ -78,3 +78,6 @@ String? normalizeRemotePath(String typed, {required String home}) {
   final parts = path.split('/').where((p) => p.isNotEmpty);
   return '/${parts.join('/')}';
 }
+
+/// `cd` into [path] in a POSIX shell, single-quoted so spaces, `$` and quotes in the name stay literal.
+String changeDirectoryCommand(String path) => "cd -- '${path.replaceAll("'", r"'\''")}'";

@@ -54,4 +54,9 @@ void main() {
     expect(normalizeRemotePath('~', home: '/home/juan'), '/home/juan');
     expect(normalizeRemotePath('relative', home: '/home/juan'), isNull);
   });
+
+  test('the folder goes to the shell quoted, whatever its name', () {
+    expect(changeDirectoryCommand('/srv/app'), "cd -- '/srv/app'");
+    expect(changeDirectoryCommand("/home/juan/it's here"), "cd -- '/home/juan/it'\\''s here'");
+  });
 }
