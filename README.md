@@ -138,3 +138,6 @@ lib/
 
 ## Créditos
 Creado por [JuanJRP](https://github.com/JuanJRP). Fuentes Inter y JetBrains Mono, bajo SIL Open Font License 1.1 (`assets/fonts/`).
+
+## Licencia
+[GPL-3.0](LICENSE). Las fuentes de `assets/fonts/` tienen su propia licencia (SIL Open Font License 1.1).
