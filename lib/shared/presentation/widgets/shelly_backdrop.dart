@@ -8,8 +8,7 @@ class ShellyBackdrop extends StatelessWidget {
 
   final Widget child;
 
-  static const decoration = BoxDecoration(
-    color: ShellyColors.bg,
+  static const _glow = BoxDecoration(
     gradient: RadialGradient(
       center: Alignment(0.7, -1.1),
       radius: 1,
@@ -20,7 +19,10 @@ class ShellyBackdrop extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(decoration: decoration, child: child);
+  Widget build(BuildContext context) => ColoredBox(
+    color: ShellyColors.bg,
+    child: DecoratedBox(decoration: _glow, child: child),
+  );
 }
 
 /// Stretches the circle into the design's ellipse: 140% of the width across and 45% of the height down.
