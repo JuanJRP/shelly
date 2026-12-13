@@ -41,7 +41,42 @@ class ConnectToHost {
     required Future<String?> Function(String hostAlias) askUsername,
     required Future<bool> Function(String hostAlias, HostKeyPrompt prompt) confirmHostKey,
     required Future<String?> Function(String target) askPassword,
-  }) async {
+  }) => _connect(
+    host,
+    askUsername,
+    confirmHostKey,
+    askPassword,
+    (route, proxy, forwardedAgentKeys) => _connector.connect(
+      route: route,
+      proxy: proxy,
+      forwardedAgentKeys: forwardedAgentKeys,
+      mosh: host.mosh,
+      columns: columns,
+      rows: rows,
+    ),
+  );
+
+  /// An SFTP session to [host], logging in the same way as [call]; Mosh does not apply.
+  Future<Result<RemoteFiles>> files(
+    Host host, {
+    required Future<String?> Function(String hostAlias) askUsername,
+    required Future<bool> Function(String hostAlias, HostKeyPrompt prompt) confirmHostKey,
+    required Future<String?> Function(String target) askPassword,
+  }) => _connect(
+    host,
+    askUsername,
+    confirmHostKey,
+    askPassword,
+    (route, proxy, _) => _connector.openFiles(route: route, proxy: proxy),
+  );
+
+  Future<Result<T>> _connect<T>(
+    Host host,
+    Future<String?> Function(String hostAlias) askUsername,
+    Future<bool> Function(String hostAlias, HostKeyPrompt prompt) confirmHostKey,
+    Future<String?> Function(String target) askPassword,
+    Future<Result<T>> Function(List<SshHop> route, ProxyEndpoint? proxy, List<String> forwardedAgentKeys) open,
+  ) async {
     final List<Identity> identities;
     final List<SshKey> keys;
     switch ((await _identities.getAll(), await _keys.getAll())) {
@@ -94,14 +129,7 @@ class ConnectToHost {
     if (proxyUrl != null && proxy == null) {
       return Err(ValidationFailure('El proxy de ${chain.first.alias} no es válido'));
     }
-    return _connector.connect(
-      route: route,
-      proxy: proxy,
-      forwardedAgentKeys: [for (final key in forwardedAgent) key.privateKey],
-      mosh: host.mosh,
-      columns: columns,
-      rows: rows,
-    );
+    return open(route, proxy, [for (final key in forwardedAgent) key.privateKey]);
   }
 
   /// Jump hosts outermost first, ending with [host]; each with its group's defaults applied.

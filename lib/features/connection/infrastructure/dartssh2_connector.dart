@@ -12,6 +12,7 @@ import '../domain/entities/port_forward_rule.dart';
 import '../domain/services/ssh_connector.dart';
 import 'mosh/mosh_session.dart';
 import 'proxy_socket.dart';
+import 'sftp_files.dart';
 
 class DartSsh2Connector implements SshConnector {
   const DartSsh2Connector();
@@ -26,7 +27,31 @@ class DartSsh2Connector implements SshConnector {
     bool mosh = false,
     required int columns,
     required int rows,
-  }) async {
+  }) => _open(route, proxy, forwardedAgentKeys, (clients) async {
+    if (mosh) {
+      final moshSession = await _startMosh(clients.last, route.last.address, columns, rows);
+      for (final client in clients.reversed) {
+        unawaited(client.close());
+      }
+      return moshSession;
+    }
+    final session = await clients.last.shell(
+      pty: SSHPtyConfig(type: 'xterm-256color', width: columns, height: rows),
+    );
+    return _DartSsh2Shell(clients, session);
+  });
+
+  @override
+  Future<Result<RemoteFiles>> openFiles({required List<SshHop> route, ProxyEndpoint? proxy}) =>
+      _open(route, proxy, const [], (clients) async => SftpFiles(clients, await clients.last.sftp()));
+
+  /// Logs in to every server of [route] in turn, then hands the clients to [use].
+  Future<Result<T>> _open<T>(
+    List<SshHop> route,
+    ProxyEndpoint? proxy,
+    List<String> forwardedAgentKeys,
+    Future<T> Function(List<SSHClient> clients) use,
+  ) async {
     final clients = <SSHClient>[];
     void closeAll() {
       for (final client in clients.reversed) {
@@ -69,16 +94,7 @@ class DartSsh2Connector implements SshConnector {
         await client.authenticated;
       }
 
-      if (mosh) {
-        final moshSession = await _startMosh(clients.last, current.address, columns, rows);
-        closeAll();
-        return Ok(moshSession);
-      }
-
-      final session = await clients.last.shell(
-        pty: SSHPtyConfig(type: 'xterm-256color', width: columns, height: rows),
-      );
-      return Ok(_DartSsh2Shell(clients, session));
+      return Ok(await use(clients));
     } on SSHKeyDecodeError {
       closeAll();
       return const Err(ConnectionFailure('La clave guardada no se pudo leer'));
@@ -94,6 +110,9 @@ class DartSsh2Connector implements SshConnector {
           _ => '$e',
         }),
       );
+    } on SftpError catch (e) {
+      closeAll();
+      return Err(ConnectionFailure('SFTP: $e'));
     } on MoshException catch (e) {
       closeAll();
       return Err(ConnectionFailure(e.message));

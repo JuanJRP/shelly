@@ -46,6 +46,10 @@ class FakeConnector implements SshConnector {
   List<String> get privateKeys => route.last.privateKeys;
 
   @override
+  Future<Result<RemoteFiles>> openFiles({required List<SshHop> route, ProxyEndpoint? proxy}) async =>
+      const Err(ConnectionFailure('not used'));
+
+  @override
   Future<Result<ShellSession>> connect({
     required List<SshHop> route,
     ProxyEndpoint? proxy,
