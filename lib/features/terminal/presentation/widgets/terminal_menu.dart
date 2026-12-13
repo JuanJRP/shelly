@@ -32,21 +32,30 @@ final class DuplicateSession extends TerminalMenuAction {
   const DuplicateSession();
 }
 
+final class ToggleSplit extends TerminalMenuAction {
+  const ToggleSplit();
+}
+
 final class Disconnect extends TerminalMenuAction {
   const Disconnect();
 }
 
-Future<TerminalMenuAction?> showTerminalMenu(BuildContext context, {required String currentSessionId}) =>
-    showModalBottomSheet<TerminalMenuAction>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _TerminalMenu(currentSessionId: currentSessionId),
-    );
+/// [split] is null where the screen is too narrow for two sessions side by side.
+Future<TerminalMenuAction?> showTerminalMenu(
+  BuildContext context, {
+  required String currentSessionId,
+  required bool? split,
+}) => showModalBottomSheet<TerminalMenuAction>(
+  context: context,
+  isScrollControlled: true,
+  builder: (_) => _TerminalMenu(currentSessionId: currentSessionId, split: split),
+);
 
 class _TerminalMenu extends ConsumerWidget {
-  const _TerminalMenu({required this.currentSessionId});
+  const _TerminalMenu({required this.currentSessionId, required this.split});
 
   final String currentSessionId;
+  final bool? split;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,6 +104,12 @@ class _TerminalMenu extends ConsumerWidget {
             item(Icons.search, 'Buscar en la salida', const SearchOutput()),
             item(Icons.add, 'Nueva sesión', const NewSession()),
             item(Icons.copy_all_outlined, 'Duplicar sesión', const DuplicateSession()),
+            if (split case final split?)
+              item(
+                split ? Icons.crop_square : Icons.vertical_split_outlined,
+                split ? 'Quitar división' : 'Dividir pantalla',
+                const ToggleSplit(),
+              ),
             ListTile(
               leading: const Icon(Icons.format_size, color: ShellyColors.inkSecondary),
               title: Text('Tamaño de texto', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
