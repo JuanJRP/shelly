@@ -20,6 +20,7 @@ import '../../application/open_sessions.dart';
 import '../../application/terminal_settings_providers.dart';
 import '../../domain/alerts.dart';
 import '../../domain/command_history.dart';
+import '../../domain/local_shell.dart';
 import '../../domain/modifiers.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
@@ -163,6 +164,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
     _closeSession();
     state = state.copyWith(status: const Connecting());
     final hostId = this.hostId;
+    if (hostId == localShellHostId) return _startLocalShell();
 
     final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
       Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
@@ -233,6 +235,27 @@ class TerminalViewModel extends Notifier<TerminalState> {
         _scheduleReconnect(failure.message);
       case Err(:final failure):
         state = state.copyWith(title: host.alias, status: Disconnected(failure.message));
+    }
+  }
+
+  Future<void> _startLocalShell() async {
+    _latin1 = false;
+    state = state.copyWith(title: 'Este dispositivo', status: const Connecting());
+    ref.read(openSessionsProvider.notifier).rename(sessionId, 'Este dispositivo');
+    final result = await ref.read(localShellProvider).start(columns: terminal.viewWidth, rows: terminal.viewHeight);
+    if (!ref.mounted) {
+      if (result case Ok(value: final session)) session.close();
+      return;
+    }
+    switch (result) {
+      case Ok(value: final session):
+        _attach(session);
+        state = state.copyWith(status: const Connected());
+        if (ref.read(openSessionsProvider.notifier).takeCommand(sessionId) case final command?) {
+          session.write(_encode('$command\r'));
+        }
+      case Err(:final failure):
+        state = state.copyWith(status: Disconnected(failure.message));
     }
   }
 

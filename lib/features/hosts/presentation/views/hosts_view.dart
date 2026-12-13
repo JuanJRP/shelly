@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../terminal/application/open_sessions.dart';
+import '../../../terminal/domain/local_shell.dart';
 import '../../application/use_cases/load_host_list.dart';
 import '../../domain/entities/host.dart';
 import '../widgets/group_editor.dart';
@@ -50,6 +52,12 @@ class _HostsViewState extends ConsumerState<HostsView> {
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.windows)
+            IconButton(
+              tooltip: 'Shell local',
+              icon: const Icon(Icons.terminal, color: ShellyColors.inkSecondary),
+              onPressed: () => openTerminal(context, ref, localShellHostId),
+            ),
           IconButton(
             tooltip: 'Importar hosts',
             icon: const Icon(Icons.file_download_outlined, color: ShellyColors.inkSecondary),
