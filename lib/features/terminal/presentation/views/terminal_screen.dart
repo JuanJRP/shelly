@@ -181,8 +181,6 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
         widget.onSwitch(id);
       case SearchOutput():
         setState(() => _searching = true);
-      case RunSnippet():
-        await _runSnippet();
       case NewSession():
         context.go('/hosts');
       case DuplicateSession():
@@ -231,6 +229,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
               )
             else
               _TopBar(
+                background: theme.background,
                 title: state.title,
                 status: state.status,
                 sessionCount: sessionCount,
@@ -250,6 +249,11 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                     tooltip: 'Pegar',
                     onPressed: state.status is Connected ? _paste : null,
                     icon: const Icon(Icons.content_paste, color: ShellyColors.inkSecondary),
+                  ),
+                  IconButton(
+                    tooltip: 'Snippets',
+                    onPressed: state.status is Connected ? _runSnippet : null,
+                    icon: const Icon(Icons.code, color: ShellyColors.inkSecondary),
                   ),
                   IconButton(
                     tooltip: 'Menú de la terminal',
@@ -327,6 +331,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
 
 class _TopBar extends StatelessWidget {
   const _TopBar({
+    required this.background,
     required this.title,
     required this.status,
     required this.sessionCount,
@@ -334,6 +339,7 @@ class _TopBar extends StatelessWidget {
     required this.actions,
   });
 
+  final Color background;
   final int sessionCount;
 
   final String title;
@@ -351,27 +357,15 @@ class _TopBar extends StatelessWidget {
     };
     return Container(
       height: 52,
-      decoration: const BoxDecoration(
-        color: ShellyColors.surfaceSunken,
-        border: Border(bottom: BorderSide(color: ShellyColors.divider)),
-      ),
+      color: background,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Row(
         children: [
           IconButton(
             tooltip: 'Volver',
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back, color: ShellyColors.inkSecondary),
+            icon: const Icon(Icons.chevron_left, size: 26, color: ShellyColors.inkSecondary),
           ),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 6)],
-            ),
-          ),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -379,10 +373,31 @@ class _TopBar extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: ShellyText.body.copyWith(color: ShellyColors.ink),
+                  style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(label, style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted)),
+                const SizedBox(height: 1),
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: color, blurRadius: 6)],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        overflow: TextOverflow.ellipsis,
+                        style: ShellyText.caption.copyWith(fontSize: 11, color: ShellyColors.inkMuted),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

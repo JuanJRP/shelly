@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -157,16 +158,30 @@ class _HostsViewState extends ConsumerState<HostsView> {
   Future<void> _showActions(BuildContext context, Host host, Color color) async {
     final action = await showHostActions(context, host, color);
     if (action == null || !context.mounted) return;
-    if (action == HostAction.connect) return openTerminal(context, ref, host.id);
-    if (action != HostAction.delete) {
-      await context.push('/hosts/${host.id}');
-      return;
-    }
-    final confirmed = await _confirmDelete(context, host);
-    if (!confirmed) return;
-    final failure = await ref.read(hostsViewModelProvider.notifier).delete(host.id);
-    if (failure != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo eliminar: ${failure.message}')));
+    switch (action) {
+      case HostAction.connect:
+        return openTerminal(context, ref, host.id);
+      case HostAction.files:
+        await context.push('/files/${host.id}');
+        return;
+      case HostAction.edit:
+        await context.push('/hosts/${host.id}');
+        return;
+      case HostAction.copyAddress:
+        await Clipboard.setData(ClipboardData(text: hostTarget(host)));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dirección copiada')));
+        }
+        return;
+      case HostAction.delete:
+        final confirmed = await _confirmDelete(context, host);
+        if (!confirmed) return;
+        final failure = await ref.read(hostsViewModelProvider.notifier).delete(host.id);
+        if (failure != null && context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('No se pudo eliminar: ${failure.message}')));
+        }
     }
   }
 
