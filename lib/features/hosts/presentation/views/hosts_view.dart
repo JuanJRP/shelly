@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/failure.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
-import '../../../../shared/presentation/widgets/accent_card.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
@@ -26,6 +25,8 @@ import '../widgets/import_hosts.dart';
 import '../view_models/hosts_view_model.dart';
 import '../widgets/host_actions_sheet.dart';
 import '../widgets/host_tile.dart';
+import '../widgets/session_row.dart';
+import '../widgets/system_logos.dart';
 
 const _groupColors = [ShellyColors.accent, ShellyColors.groupTeal];
 
@@ -52,7 +53,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
   Widget build(BuildContext context) {
     final sections = ref.watch(hostsViewModelProvider);
     final sessions = ref.watch(openSessionsProvider);
-    final openHosts = {for (final s in sessions) s.hostId};
+    final identityUsers = ref.watch(identityUsernamesProvider).value ?? const {};
     final aliases = {
       for (final section in sections.value ?? const <HostSection>[])
         for (final host in section.hosts) host.id: host.alias,
@@ -121,7 +122,21 @@ class _HostsViewState extends ConsumerState<HostsView> {
                 ),
               ),
             const SizedBox(height: 12),
-            if (sessions.isNotEmpty) ...[_OpenSessionsBanner(sessions: sessions), const SizedBox(height: 8)],
+            if (sessions.where((s) => !aliases.containsKey(s.hostId)).toList() case final others
+                when others.isNotEmpty) ...[
+              const SectionHeader('Otras sesiones'),
+              ShellyCard(
+                children: [
+                  for (final session in others)
+                    SessionRow(
+                      session: session,
+                      label: session.title.isEmpty ? 'Sesión' : session.title,
+                      underHost: false,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
             for (final (i, section) in filterHostSections(all, query: _search.text, tag: _tag).indexed) ...[
               GestureDetector(
                 onLongPress: section.group == null ? null : () => showGroupEditor(context, ref, section.group!),
@@ -130,13 +145,26 @@ class _HostsViewState extends ConsumerState<HostsView> {
               ShellyCard(
                 children: [
                   for (final host in section.hosts)
-                    HostTile(
-                      host: host,
-                      color: _groupColors[i % _groupColors.length],
-                      open: openHosts.contains(host.id),
-                      via: aliases[host.jumpHostId],
-                      onTap: () => openTerminal(context, ref, host.id),
-                      onLongPress: () => _showActions(context, host, _groupColors[i % _groupColors.length]),
+                    Column(
+                      children: [
+                        HostTile(
+                          host: host,
+                          color: _groupColors[i % _groupColors.length],
+                          summary: hostSummary(
+                            host,
+                            username:
+                                host.username ??
+                                section.group?.username ??
+                                identityUsers[host.identityId ?? section.group?.identityId],
+                            systemName: systemNames[host.system],
+                            via: aliases[host.jumpHostId],
+                          ),
+                          onTap: () => openTerminal(context, ref, host.id),
+                          onMenu: () => _showActions(context, host, _groupColors[i % _groupColors.length]),
+                        ),
+                        for (final (n, session) in sessions.where((s) => s.hostId == host.id).indexed)
+                          SessionRow(session: session, label: 'Sesión ${n + 1}'),
+                      ],
                     ),
                 ],
               ),
@@ -156,11 +184,23 @@ class _HostsViewState extends ConsumerState<HostsView> {
   }
 
   Future<void> _showActions(BuildContext context, Host host, Color color) async {
-    final action = await showHostActions(context, host, color);
+    final open = [
+      for (final session in ref.read(openSessionsProvider))
+        if (session.hostId == host.id) session.id,
+    ];
+    final action = await showHostActions(context, host, color, openSessions: open.length);
     if (action == null || !context.mounted) return;
     switch (action) {
       case HostAction.connect:
         return openTerminal(context, ref, host.id);
+      case HostAction.newSession:
+        await context.push('/terminal/${ref.read(openSessionsProvider.notifier).open(host.id)}');
+        return;
+      case HostAction.closeSessions:
+        for (final id in open) {
+          ref.read(openSessionsProvider.notifier).close(id);
+        }
+        return;
       case HostAction.files:
         await context.push('/files/${host.id}');
         return;
@@ -262,48 +302,6 @@ Future<void> _openSerial(BuildContext context, WidgetRef ref) async {
 Future<void> openTerminal(BuildContext context, WidgetRef ref, String hostId) {
   final sessions = ref.read(openSessionsProvider.notifier);
   return context.push('/terminal/${sessions.latestFor(hostId) ?? sessions.open(hostId)}');
-}
-
-class _OpenSessionsBanner extends StatelessWidget {
-  const _OpenSessionsBanner({required this.sessions});
-
-  final List<OpenSession> sessions;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = sessions.length;
-    return AccentCard(
-      radius: 12,
-      onTap: () => context.push('/terminal/${sessions.last.id}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            const Icon(Icons.terminal, color: ShellyColors.accent, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    count == 1 ? '1 sesión abierta' : '$count sesiones abiertas',
-                    style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    sessions.map((s) => s.title).where((t) => t.isNotEmpty).join(', '),
-                    overflow: TextOverflow.ellipsis,
-                    style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _SyncPill extends ConsumerWidget {

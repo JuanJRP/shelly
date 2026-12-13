@@ -9,4 +9,7 @@ class DesktopSessionKeeper implements SessionKeeper {
 
   @override
   Future<void> alert(String title, String body) async {}
+
+  @override
+  void onDisconnectAll(void Function() handler) {}
 }

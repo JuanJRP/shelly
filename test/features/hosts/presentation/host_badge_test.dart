@@ -37,6 +37,7 @@ void main() {
 
   test('every known system has a color and a logo file', () {
     expect(systemColors.keys.toSet(), knownSystems);
+    expect(systemNames.keys.toSet(), knownSystems);
     for (final system in knownSystems) {
       expect(File('assets/os/$system.svg').existsSync(), isTrue, reason: system);
     }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
-import '../../../../shared/presentation/widgets/outline_tag.dart';
 import '../../domain/entities/host.dart';
 import 'host_badge.dart';
 
@@ -11,28 +10,26 @@ class HostTile extends StatelessWidget {
     super.key,
     required this.host,
     required this.color,
+    required this.summary,
     required this.onTap,
-    required this.onLongPress,
-    this.open = false,
-    this.via,
+    required this.onMenu,
   });
 
-  /// Alias of the jump host this one connects through.
-  final String? via;
-
   final Host host;
-  final bool open;
   final Color color;
+
+  /// See [hostSummary].
+  final String summary;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      onLongPress: onLongPress,
+      onLongPress: onMenu,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
         child: Row(
           children: [
             HostBadge(host: host, color: color),
@@ -41,38 +38,25 @@ class HostTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          host.alias,
-                          style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (open) ...[
-                        const SizedBox(width: 8),
-                        Semantics(
-                          label: 'Sesión abierta',
-                          child: Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(color: ShellyColors.success, shape: BoxShape.circle),
-                          ),
-                        ),
-                      ],
-                    ],
+                  Text(
+                    host.alias,
+                    style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    via == null ? hostTarget(host) : '${hostTarget(host)} vía $via',
-                    style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
+                    summary,
+                    style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            OutlineTag(host.protocol.name.toUpperCase()),
+            IconButton(
+              tooltip: 'Opciones de ${host.alias}',
+              onPressed: onMenu,
+              icon: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+            ),
           ],
         ),
       ),

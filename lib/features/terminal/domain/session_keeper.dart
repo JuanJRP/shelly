@@ -4,4 +4,7 @@ abstract interface class SessionKeeper {
 
   /// Tells the user about a session they are not looking at.
   Future<void> alert(String title, String body);
+
+  /// [handler] runs when the user ends every session from outside the app, like the notification's button.
+  void onDisconnectAll(void Function() handler);
 }

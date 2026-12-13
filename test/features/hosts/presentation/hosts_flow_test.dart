@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelly/app/app.dart';
+import 'package:shelly/features/hosts/domain/entities/host.dart';
+import 'package:shelly/features/hosts/domain/value_objects/hostname.dart';
+import 'package:shelly/features/hosts/infrastructure/vault_host_repository.dart';
+import 'package:shelly/features/terminal/application/open_sessions.dart';
 
+import '../../../support/memory_vault_store.dart';
 import '../../../support/test_dependencies.dart';
 
 void main() {
@@ -36,7 +41,7 @@ void main() {
 
     expect(find.text('CASA'), findsOneWidget);
     expect(find.text('nas'), findsOneWidget);
-    expect(find.text('admin@nas.lan:2222'), findsOneWidget);
+    expect(find.text('SSH · admin'), findsOneWidget);
 
     await tester.longPress(find.text('nas'));
     await tester.pumpAndSettle();
@@ -60,5 +65,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('El puerto debe estar entre 1 y 65535'), findsOneWidget);
+  });
+
+  testWidgets('lists open sessions under their host and closes them from its menu', (tester) async {
+    final vault = MemoryVaultStore();
+    okValue(
+      await VaultHostRepository(vault).save(
+        Host(id: 'h', alias: 'nas', address: okValue(Hostname.create('nas.lan')), username: 'admin', system: 'debian'),
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: testDependencies(vault: vault),
+        child: const ShellyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('SSH · admin · Debian'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(tester.element(find.text('nas')));
+    container.read(openSessionsProvider.notifier)
+      ..open('h')
+      ..open('h');
+    await tester.pumpAndSettle();
+    expect(find.text('Sesión 1'), findsOneWidget);
+    expect(find.text('Sesión 2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Opciones de nas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cerrar las 2 sesiones'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sesión 1'), findsNothing);
+    expect(container.read(openSessionsProvider), isEmpty);
   });
 }

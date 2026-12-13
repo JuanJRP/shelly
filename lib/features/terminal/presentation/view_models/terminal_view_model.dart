@@ -143,6 +143,12 @@ class TerminalViewModel extends Notifier<TerminalState> {
     terminal.onPrivateOSC = (code, args) {
       if (notificationRequest(code, args) case final request?) _alert(request.title, request.body);
     };
+    ref.listen(openSessionsProvider, (_, sessions) {
+      if (sessions.any((s) => s.id == sessionId)) return;
+      _reconnect?.cancel();
+      _closeSession();
+      ref.invalidateSelf();
+    });
     ref.onDispose(() {
       _reconnect?.cancel();
       _closeSession();
@@ -280,11 +286,17 @@ class TerminalViewModel extends Notifier<TerminalState> {
     _reconnect = Timer(_reconnectDelays[_reconnectAttempt++], () => unawaited(connect()));
   }
 
-  void close() {
-    _reconnect?.cancel();
-    _closeSession();
-    ref.read(openSessionsProvider.notifier).close(sessionId);
-    ref.invalidateSelf();
+  void close() => ref.read(openSessionsProvider.notifier).close(sessionId);
+
+  @override
+  set state(TerminalState value) {
+    super.state = value;
+    ref.read(openSessionsProvider.notifier).setStatus(sessionId, switch (value.status) {
+      Connected() => SessionStatus.connected,
+      Connecting() => SessionStatus.connecting,
+      Reconnecting() => SessionStatus.reconnecting,
+      Disconnected() || ConnectionCancelled() => SessionStatus.disconnected,
+    });
   }
 
   static const _alertGap = Duration(seconds: 5);
