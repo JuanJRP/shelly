@@ -47,7 +47,9 @@ import '../features/terminal/domain/session_keeper.dart';
 import '../features/terminal/infrastructure/foreground_session_keeper.dart';
 import '../features/updates/application/updates_providers.dart';
 import '../features/updates/domain/updates.dart';
+import '../features/updates/infrastructure/apk_update_installer.dart';
 import '../features/updates/infrastructure/github_release_source.dart';
+import '../features/updates/infrastructure/release_page_installer.dart';
 import '../features/updates/infrastructure/secure_storage_update_settings.dart';
 import '../features/vault/application/vault_providers.dart';
 import '../features/vault/domain/vault_store.dart';
@@ -109,5 +111,8 @@ List<Override> dependencies(
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
   syncStateStoreProvider.overrideWithValue(syncState ?? const SecureStorageSyncState()),
   releaseSourceProvider.overrideWithValue(releases ?? const GitHubReleaseSource()),
+  updateInstallerProvider.overrideWithValue(
+    Platform.isAndroid ? const ApkUpdateInstaller() : const ReleasePageInstaller(),
+  ),
   updateSettingsStoreProvider.overrideWithValue(updateSettings ?? const SecureStorageUpdateSettings()),
 ];

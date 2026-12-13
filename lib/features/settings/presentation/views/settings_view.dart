@@ -16,7 +16,7 @@ import '../../../sync/application/sync_providers.dart';
 import '../../../terminal/application/terminal_settings_providers.dart';
 import '../../../terminal/domain/terminal_settings.dart';
 import '../../../updates/application/updates_providers.dart';
-import '../../../../shared/presentation/widgets/update_snack_bar.dart';
+import '../../../../shared/presentation/widgets/update_dialog.dart';
 
 final _biometricAvailableProvider = FutureProvider.autoDispose((ref) => ref.watch(biometricAuthProvider).isAvailable());
 
@@ -222,13 +222,12 @@ Future<void> _checkForUpdate(BuildContext context, WidgetRef ref) async {
   messenger.showSnackBar(const SnackBar(content: Text('Buscando actualización…')));
   try {
     final release = await ref.read(updatesProvider.notifier).check();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        release == null
-            ? const SnackBar(content: Text('Tienes la última versión'))
-            : updateSnackBar(release.version, release.download),
-      );
+    messenger.hideCurrentSnackBar();
+    if (release == null) {
+      messenger.showSnackBar(const SnackBar(content: Text('Tienes la última versión')));
+    } else if (context.mounted) {
+      await showUpdateDialog(context, release);
+    }
   } on Object catch (e) {
     messenger
       ..hideCurrentSnackBar()

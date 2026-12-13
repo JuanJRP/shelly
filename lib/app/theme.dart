@@ -75,6 +75,7 @@ final shellyTheme = ThemeData(
     backgroundColor: ShellyColors.surfaceOverlay,
     contentTextStyle: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
     behavior: SnackBarBehavior.floating,
+    actionTextColor: ShellyColors.accent,
   ),
   switchTheme: SwitchThemeData(
     thumbColor: const WidgetStatePropertyAll(Color(0xFFF4F5F7)),
