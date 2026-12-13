@@ -75,6 +75,7 @@ final shellyTheme = ThemeData(
     backgroundColor: ShellyColors.surfaceOverlay,
     contentTextStyle: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
     behavior: SnackBarBehavior.floating,
+    actionTextColor: ShellyColors.accent,
   ),
   switchTheme: SwitchThemeData(
     thumbColor: const WidgetStatePropertyAll(Color(0xFFF4F5F7)),
@@ -82,6 +83,24 @@ final shellyTheme = ThemeData(
       (states) => states.contains(WidgetState.selected) ? ShellyColors.accent : ShellyColors.surfaceKey,
     ),
     trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+  ),
+  chipTheme: ChipThemeData(
+    showCheckmark: false,
+    shape: const StadiumBorder(),
+    side: WidgetStateBorderSide.resolveWith(
+      (states) =>
+          states.contains(WidgetState.selected) ? BorderSide.none : const BorderSide(color: ShellyColors.border),
+    ),
+    color: WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? ShellyColors.accent : Colors.transparent,
+    ),
+    labelStyle: WidgetStateTextStyle.resolveWith(
+      (states) => ShellyText.bodySmall.copyWith(
+        fontSize: 13,
+        color: states.contains(WidgetState.selected) ? ShellyColors.onAccent : ShellyColors.inkSecondary,
+        fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
+      ),
+    ),
   ),
   navigationBarTheme: NavigationBarThemeData(
     backgroundColor: ShellyColors.surfaceSunken,

@@ -7,7 +7,7 @@ import '../features/sync/application/sync_providers.dart';
 import '../features/terminal/application/open_sessions.dart';
 import '../features/terminal/presentation/view_models/terminal_view_model.dart';
 import '../features/updates/application/updates_providers.dart';
-import '../shared/presentation/widgets/update_snack_bar.dart';
+import '../shared/presentation/widgets/update_dialog.dart';
 import 'router.dart';
 import 'theme.dart';
 import '../shared/presentation/widgets/shelly_backdrop.dart';
@@ -32,7 +32,8 @@ class _ShellyAppState extends ConsumerState<ShellyApp> {
       if (status != LockStatus.unlocked || _checkedForUpdate) return;
       _checkedForUpdate = true;
       final release = await ref.read(updatesProvider.notifier).checkIfDue();
-      if (release != null) _messenger.currentState?.showSnackBar(updateSnackBar(release.version, release.download));
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      if (release != null && context != null && context.mounted) await showUpdateDialog(context, release);
     });
   }
 

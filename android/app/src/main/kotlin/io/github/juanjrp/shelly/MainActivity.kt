@@ -3,11 +3,15 @@ package io.github.juanjrp.shelly
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 // FlutterFragmentActivity is required by local_auth's biometric prompt.
 class MainActivity : FlutterFragmentActivity() {
@@ -36,6 +40,27 @@ class MainActivity : FlutterFragmentActivity() {
             result.success(null)
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/folder").setMethodCallHandler(folders)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/update").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "canInstall" -> result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+                )
+                "allowInstall" -> {
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                    result.success(null)
+                }
+                "install" -> {
+                    val apk = FileProvider.getUriForFile(this, "$packageName.updates", File(call.arguments as String))
+                    startActivity(
+                        Intent(Intent.ACTION_VIEW)
+                            .setDataAndType(apk, "application/vnd.android.package-archive")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/sessions").setMethodCallHandler { call, result ->
             if (call.method == "alert") {
                 SessionService.alert(this, call.argument<String>("title")!!, call.argument<String>("body")!!)

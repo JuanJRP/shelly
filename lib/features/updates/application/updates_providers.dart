@@ -8,6 +8,9 @@ import '../domain/updates.dart';
 final releaseSourceProvider = Provider<ReleaseSource>(
   (_) => throw UnimplementedError('releaseSourceProvider must be overridden'),
 );
+final updateInstallerProvider = Provider<UpdateInstaller>(
+  (_) => throw UnimplementedError('updateInstallerProvider must be overridden'),
+);
 final updateSettingsStoreProvider = Provider<UpdateSettingsStore>(
   (_) => throw UnimplementedError('updateSettingsStoreProvider must be overridden'),
 );

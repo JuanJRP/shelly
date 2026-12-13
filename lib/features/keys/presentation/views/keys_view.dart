@@ -9,6 +9,8 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
+import '../../../../shared/presentation/widgets/outline_tag.dart';
+import '../../../../shared/presentation/widgets/segmented_tabs.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
@@ -42,8 +44,9 @@ class _KeysViewState extends ConsumerState<KeysView> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: _Segments(
-              showIdentities: _showIdentities,
+            child: SegmentedTabs(
+              segments: const [(false, 'Claves'), (true, 'Identidades')],
+              selected: _showIdentities,
               onChanged: (value) => setState(() => _showIdentities = value),
             ),
           ),
@@ -65,42 +68,52 @@ class _KeysViewState extends ConsumerState<KeysView> {
   }
 
   Widget _keys(KeysOverview overview) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+    return Column(
       children: [
-        if (overview.keys.isEmpty)
-          _Empty(text: 'Genera una clave o importa una que ya tengas.')
-        else
-          ShellyCard(
-            children: [
-              for (final key in overview.keys)
-                _KeyTile(
-                  sshKey: key,
-                  identities: overview.identitiesPerKey[key.id] ?? 0,
-                  onTap: () => _keyActions(key),
+        Expanded(
+          child: overview.keys.isEmpty
+              ? ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  children: [_Empty(text: 'Genera una clave o importa una que ya tengas.')],
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  itemCount: overview.keys.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => ShellyCard(
+                    children: [
+                      _KeyTile(
+                        sshKey: overview.keys[i],
+                        identities: overview.identitiesPerKey[overview.keys[i].id] ?? 0,
+                        onTap: () => _keyActions(overview.keys[i]),
+                      ),
+                    ],
+                  ),
                 ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: FilledButton(onPressed: () => showGenerateKeySheet(context), child: const Text('Generar clave')),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => context.push('/keys/import'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ShellyColors.ink,
+                    backgroundColor: ShellyColors.surface,
+                    side: const BorderSide(color: ShellyColors.border),
+                    minimumSize: const Size(44, 48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('Importar'),
+                ),
+              ),
             ],
           ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton(onPressed: () => showGenerateKeySheet(context), child: const Text('Generar clave')),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => context.push('/keys/import'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: ShellyColors.ink,
-                  side: const BorderSide(color: ShellyColors.border),
-                  minimumSize: const Size(44, 48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Importar'),
-              ),
-            ),
-          ],
         ),
       ],
     );
@@ -342,22 +355,20 @@ class _KeyTile extends StatelessWidget {
           children: [
             Row(
               children: [
+                const Icon(Icons.key_outlined, size: 18, color: ShellyColors.accent),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(sshKey.name, style: ShellyText.body.copyWith(color: ShellyColors.ink)),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: ShellyColors.accentTint, borderRadius: BorderRadius.circular(6)),
                   child: Text(
-                    sshKey.type.label.toUpperCase(),
-                    style: ShellyText.caption.copyWith(color: ShellyColors.accent, fontWeight: FontWeight.w600),
+                    sshKey.name,
+                    style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
                   ),
                 ),
+                OutlineTag(sshKey.type.label.toUpperCase()),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(sshKey.fingerprint, style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(
               [
                 _count(identities, 'identidad', 'identidades'),
@@ -369,48 +380,6 @@ class _KeyTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Segments extends StatelessWidget {
-  const _Segments({required this.showIdentities, required this.onChanged});
-
-  final bool showIdentities;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget segment(String label, bool value) {
-      final active = showIdentities == value;
-      return Expanded(
-        child: GestureDetector(
-          onTap: () => onChanged(value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? ShellyColors.surfaceKey : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              label,
-              style: ShellyText.bodySmall.copyWith(color: active ? ShellyColors.ink : ShellyColors.inkMuted),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: ShellyColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ShellyColors.border),
-      ),
-      child: Row(children: [segment('Claves', false), segment('Identidades', true)]),
     );
   }
 }

@@ -17,7 +17,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Text(label.toUpperCase(), style: style),
-          if (trailing case final trailing?) ...[const SizedBox(width: 6), Text(trailing, style: style)],
+          if (trailing case final trailing?) ...[const Spacer(), Text(trailing, style: style)],
         ],
       ),
     );
