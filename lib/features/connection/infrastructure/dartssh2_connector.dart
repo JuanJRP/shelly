@@ -228,6 +228,17 @@ class _DartSsh2Shell implements ShellSession {
   void resize(int columns, int rows) => _session.resizeTerminal(columns, rows);
 
   @override
+  Future<Duration?> ping() async {
+    final watch = Stopwatch()..start();
+    try {
+      await _clients.last.ping().timeout(const Duration(seconds: 5));
+      return watch.elapsed;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
   Future<Result<void>> startForward(PortForwardRule rule) async {
     final client = _clients.last;
     final bindPort = rule.bindPort.value;

@@ -28,6 +28,9 @@ class _IdleShell implements ShellSession {
   @override
   Future<Result<void>> startForward(PortForwardRule rule) async => const Ok(null);
   @override
+  Future<Duration?> ping() async => null;
+
+  @override
   void close() {
     if (!_done.isCompleted) _done.complete();
   }
