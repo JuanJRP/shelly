@@ -23,9 +23,12 @@ import 'text_editor_screen.dart';
 
 /// Server and phone side by side as two tabs; files are copied from the one shown to the other.
 class FileBrowserScreen extends ConsumerStatefulWidget {
-  const FileBrowserScreen({super.key, required this.hostId});
+  const FileBrowserScreen({super.key, required this.hostId, this.startPath});
 
   final String hostId;
+
+  /// Opens here instead of the home folder, as when coming from a terminal.
+  final String? startPath;
 
   @override
   ConsumerState<FileBrowserScreen> createState() => _FileBrowserScreenState();
@@ -43,7 +46,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _connect());
   }
 
-  Future<void> _connect() => _viewModel.connect((
+  Future<void> _connect() => _viewModel.connect(startPath: widget.startPath, (
     askUsername: (alias) => showTextPrompt(context, title: 'Usuario', subtitle: alias, hint: 'root'),
     askPassword: (target) =>
         showTextPrompt(context, title: 'Contraseña', subtitle: target, hint: 'Contraseña', obscure: true),

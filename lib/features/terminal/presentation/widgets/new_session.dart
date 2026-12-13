@@ -41,7 +41,8 @@ Future<String?> pickSerialHostId(BuildContext context, WidgetRef ref) async {
 enum NewSessionChoice { sameHost, files, otherHost, localShell, serial }
 
 /// [hostTitle] is null when the session is not to a saved host, so there is nothing to repeat.
-Future<NewSessionChoice?> showNewSessionSheet(BuildContext context, {required String? hostTitle}) {
+/// [folder] is where the shell is, when it reported it; Archivos opens there.
+Future<NewSessionChoice?> showNewSessionSheet(BuildContext context, {required String? hostTitle, String? folder}) {
   Widget option(BuildContext context, IconData icon, String label, NewSessionChoice choice, {String? detail}) =>
       ListTile(
         leading: Icon(icon, color: ShellyColors.inkSecondary),
@@ -65,7 +66,13 @@ Future<NewSessionChoice?> showNewSessionSheet(BuildContext context, {required St
           ),
           if (hostTitle != null) ...[
             option(context, Icons.terminal, 'Otra terminal en $hostTitle', NewSessionChoice.sameHost),
-            option(context, Icons.folder_outlined, 'Archivos de $hostTitle', NewSessionChoice.files),
+            option(
+              context,
+              Icons.folder_outlined,
+              'Archivos de $hostTitle',
+              NewSessionChoice.files,
+              detail: folder == null ? null : 'En $folder',
+            ),
             const Divider(indent: 20, endIndent: 20),
           ],
           option(context, Icons.dns_outlined, 'Otro host', NewSessionChoice.otherHost),

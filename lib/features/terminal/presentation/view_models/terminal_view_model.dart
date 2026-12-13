@@ -29,6 +29,7 @@ import '../../domain/quick_connect.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
 import '../../domain/terminal_settings.dart';
+import '../../domain/working_directory.dart';
 
 sealed class TerminalStatus {
   const TerminalStatus();
@@ -138,6 +139,9 @@ class TerminalViewModel extends Notifier<TerminalState> {
   /// Commands that complete what is being typed, shown above the key bar.
   final suggestions = ValueNotifier<List<String>>(const []);
 
+  /// The shell's current folder, when it reports it.
+  String? workingDirectory;
+
   /// Last measured round trip to the server; null until measured or where it cannot be.
   final latency = ValueNotifier<Duration?>(null);
   Timer? _pinger;
@@ -156,6 +160,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
     terminal.onBell = () => _alert(null, 'Campana');
     terminal.onPrivateOSC = (code, args) {
       if (notificationRequest(code, args) case final request?) _alert(request.title, request.body);
+      if (directoryFromOsc7(code, args) case final directory?) workingDirectory = directory;
     };
     ref.listen(openSessionsProvider, (_, sessions) {
       if (sessions.any((s) => s.id == sessionId)) return;
