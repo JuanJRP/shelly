@@ -7,6 +7,7 @@ import '../../domain/entities/host.dart';
 import '../../domain/repositories/group_repository.dart';
 import '../../domain/repositories/host_repository.dart';
 import '../../domain/host_imports.dart';
+import '../../domain/lan_discovery.dart';
 import '../../domain/value_objects/hostname.dart';
 import '../../domain/value_objects/port.dart';
 
@@ -94,4 +95,16 @@ class ImportFromCloud {
       Err(:final failure) => Err(failure),
     };
   }
+}
+
+class ImportFromLan {
+  const ImportFromLan(this._scanner, this._import);
+
+  final LanScanner _scanner;
+  final ImportHosts _import;
+
+  Future<Result<ImportSummary>> call() async => switch (await _scanner.scan()) {
+    Ok(:final value) => _import.add(value),
+    Err(:final failure) => Err(failure),
+  };
 }

@@ -10,6 +10,8 @@ import '../../domain/cloud_inventory.dart';
 import '../../domain/host_imports.dart';
 import '../view_models/hosts_view_model.dart';
 
+const _lan = 'lan';
+
 Future<void> showImportHosts(BuildContext context) =>
     showDialog<void>(context: context, builder: (_) => const _ImportDialog());
 
@@ -23,7 +25,7 @@ class _ImportDialog extends ConsumerStatefulWidget {
 class _ImportDialogState extends ConsumerState<_ImportDialog> {
   final _config = TextEditingController();
 
-  /// A [HostImportFormat] or a [CloudProvider].
+  /// A [HostImportFormat], a [CloudProvider] or [_lan].
   Object _source = HostImportFormat.sshConfig;
   final _credentials = <String, TextEditingController>{};
   String? _message;
@@ -47,6 +49,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   Future<void> _import() async {
     setState(() => _busy = true);
     final result = await switch (_source) {
+      _lan => ref.read(importFromLanProvider)(),
       final CloudProvider provider => ref.read(importFromCloudProvider)(provider, {
         for (final field in provider.fields) field.key: _credentials[field.key]?.text ?? '',
       }),
@@ -88,6 +91,10 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                     value: format,
                     child: Text(format.label, style: ShellyText.body),
                   ),
+                DropdownMenuItem(
+                  value: _lan,
+                  child: Text('Red local', style: ShellyText.body),
+                ),
                 for (final provider in CloudProvider.values)
                   DropdownMenuItem(
                     value: provider,
@@ -100,6 +107,12 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
               }),
             ),
             const SizedBox(height: 8),
+            if (source == _lan)
+              Text(
+                'Busca en la red Wi-Fi del móvil (las 254 direcciones de su /24) las máquinas con un servidor SSH en '
+                'el puerto 22 y las importa con su nombre de red. Tarda unos segundos.',
+                style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
+              ),
             if (source is CloudProvider) ...[
               Text(
                 'Se importan las máquinas con su nombre y dirección (la pública si la tienen). Las credenciales solo '
