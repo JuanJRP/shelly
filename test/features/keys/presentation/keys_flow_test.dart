@@ -12,6 +12,9 @@ void main() {
     await tester.tap(find.text('Claves'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Identidades'), findsNothing);
+    await tester.tap(find.byTooltip('Añadir clave o identidad'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Generar clave'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'deploy');
@@ -24,7 +27,7 @@ void main() {
     expect(find.text('ED25519'), findsOneWidget);
     expect(find.textContaining('SHA256:'), findsOneWidget);
 
-    await tester.tap(find.text('Identidades'));
+    await tester.tap(find.byTooltip('Añadir clave o identidad'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nueva identidad'));
     await tester.pumpAndSettle();
@@ -38,5 +41,6 @@ void main() {
 
     expect(find.text('admin'), findsOneWidget);
     expect(find.text('admin · deploy'), findsOneWidget);
+    expect(find.text('ED25519'), findsOneWidget);
   });
 }
