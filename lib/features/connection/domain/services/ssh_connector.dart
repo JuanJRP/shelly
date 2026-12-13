@@ -90,5 +90,8 @@ abstract interface class SshConnector {
     Map<String, String> environment = const {},
     required int columns,
     required int rows,
+
+    /// Gets what `cat /etc/os-release || uname -s` printed on the last server; not called if it failed.
+    Future<void> Function(String output)? onSystemInfo,
   });
 }
