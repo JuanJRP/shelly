@@ -52,16 +52,18 @@ Syncing hosts and keys between devices shouldn't cost money. In Shelly it's free
 
 **Terminal**
 - xterm-256color and truecolor, several background sessions with automatic reconnect
-- Sessions tab with quick connect (`user@host -p port`) and a preview of each open session
-- A panel in place of the keyboard with keys, snippets, history and appearance
+- Sessions tab with quick connect (`user@host -p port`), recent targets and a preview of each open session; reconnect, duplicate or save as a host from its card
+- Session bar to switch sessions, open another one (same host, another host, local shell or serial) and open its files
+- A panel in place of the keyboard with keys, snippets, history and appearance (per session or saved to the host)
 - Configurable key bar (esc, tab, ctrl, alt, F1-F12, arrows), gestures and hardware keyboard
-- Search in the output, themes, fonts and size, also per host
+- Search in the output; six themes (including Solarized and Amber), fonts and size
 - Snippets with variables, on connect or on several hosts at once
 - Command suggestions from the host's history, encrypted session logs and bell alerts
 - Two sessions side by side on tablets
 
 **Hosts and keys**
 - Groups with inherited values, tags and search
+- The server's OS is detected on connect and shown with its logo
 - Generate Ed25519, ECDSA and RSA keys; import with passphrase; reusable identities
 - Install a public key on the server (`ssh-copy-id`)
 - Import from `~/.ssh/config`, CSV, PuTTY, SecureCRT, MobaXterm, AWS EC2, DigitalOcean and Azure
@@ -69,6 +71,9 @@ Syncing hosts and keys between devices shouldn't cost money. In Shelly it's free
 
 **Files**
 - Two-pane SFTP browser (server and phone): upload, download, rename, delete and permissions
+- Upload files from anywhere on the phone, or whole folders with their subfolders
+- Path breadcrumbs, sort by name, date, size or type, hidden files, search in the folder and go to a path
+- Open a terminal in the folder shown
 - Editor for remote text files
 
 **Sync**
@@ -149,7 +154,7 @@ lib/
 - `hotfix/<name>`: branches off `main` and goes back to `main` and `develop`.
 
 ## Credits
-Made by [JuanJRP](https://github.com/JuanJRP). Inter and JetBrains Mono fonts, under the SIL Open Font License 1.1 (`assets/fonts/`).
+Made by [JuanJRP](https://github.com/JuanJRP). Inter and JetBrains Mono fonts, under the SIL Open Font License 1.1 (`assets/fonts/`). OS logos from [Simple Icons](https://simpleicons.org), CC0 1.0 except those listed in `assets/os/LICENSES.txt`; trademarks belong to their owners.
 
 ## License
-[GPL-3.0](LICENSE). The fonts in `assets/fonts/` have their own license (SIL Open Font License 1.1).
+[GPL-3.0](LICENSE). The fonts in `assets/fonts/` and the logos in `assets/os/` have their own licenses.
