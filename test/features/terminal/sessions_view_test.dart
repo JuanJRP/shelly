@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelly/app/app.dart';
+import 'package:shelly/features/hosts/application/hosts_providers.dart';
 import 'package:shelly/features/terminal/application/open_sessions.dart';
 import 'package:shelly/features/terminal/application/recent_targets.dart';
 import 'package:shelly/features/terminal/domain/quick_connect.dart';
@@ -50,5 +51,41 @@ void main() {
     await tester.tap(find.byTooltip('Quitar pi@nas.lan'));
     await tester.pumpAndSettle();
     expect(find.text('pi@nas.lan'), findsNothing);
+  });
+
+  testWidgets('typing suggests saved hosts', (tester) async {
+    await tester.pumpWidget(ProviderScope(overrides: testDependencies(), child: const ShellyApp()));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    await container.read(saveHostProvider)((
+      alias: 'nas',
+      address: '192.168.1.20',
+      port: '22',
+      username: 'juan',
+      groupId: null,
+      identityId: null,
+      startupCommand: '',
+      tags: '',
+      jumpHostId: null,
+      proxy: '',
+      agentForwarding: false,
+      mosh: false,
+      telnet: false,
+      terminalTheme: null,
+      terminalFont: null,
+      encoding: null,
+      environment: '',
+    ));
+    await tester.tap(find.text('Sesiones'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'juan@192.168');
+    await tester.pumpAndSettle();
+    expect(find.text('nas'), findsOneWidget);
+    expect(find.text('juan@192.168.1.20'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'otro');
+    await tester.pumpAndSettle();
+    expect(find.text('nas'), findsNothing);
   });
 }
