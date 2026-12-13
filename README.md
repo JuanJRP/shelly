@@ -42,6 +42,8 @@ Sincronizar hosts y claves entre dispositivos no debería costar. En Shelly es g
 
 **Terminal**
 - xterm-256color y truecolor, varias sesiones en segundo plano con reconexión automática
+- Pestaña Sesiones con conexión rápida (`usuario@host -p puerto`) y vista previa de cada sesión abierta
+- Panel en lugar del teclado con teclas, snippets, historial y apariencia
 - Barra de teclas configurable (esc, tab, ctrl, alt, F1-F12, flechas), gestos y teclado físico
 - Búsqueda en la salida, temas, fuentes y tamaño, también por host
 - Snippets con variables, al conectar o en varios hosts a la vez
