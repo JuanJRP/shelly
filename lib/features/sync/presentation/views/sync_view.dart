@@ -173,6 +173,7 @@ class SyncView extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
                 const SectionHeader('Dónde se guarda'),
                 ShellyCard(
                   children: [
@@ -213,10 +214,12 @@ class SyncView extends ConsumerWidget {
                   ],
                 ),
                 if (settings?.target is GitTarget) ...[
+                  const SizedBox(height: 16),
                   const SectionHeader('Historial'),
                   _History(onRestore: (version) => _restore(context, ref, version)),
                 ],
                 if (settings != null) ...[
+                  const SizedBox(height: 16),
                   const SectionHeader('Contraseña'),
                   ShellyCard(
                     children: [
