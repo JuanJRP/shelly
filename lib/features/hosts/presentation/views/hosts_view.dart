@@ -10,7 +10,10 @@ import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../terminal/application/open_sessions.dart';
+import '../../../../shared/presentation/widgets/choice_sheet.dart';
+import '../../../terminal/application/terminal_settings_providers.dart';
 import '../../../terminal/domain/local_shell.dart';
+import '../../../terminal/domain/serial.dart';
 import '../../application/use_cases/load_host_list.dart';
 import '../../domain/entities/host.dart';
 import '../widgets/group_editor.dart';
@@ -52,12 +55,18 @@ class _HostsViewState extends ConsumerState<HostsView> {
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.windows)
+          if (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.windows) ...[
+            IconButton(
+              tooltip: 'Serial USB',
+              icon: const Icon(Icons.usb, color: ShellyColors.inkSecondary),
+              onPressed: () => _openSerial(context, ref),
+            ),
             IconButton(
               tooltip: 'Shell local',
               icon: const Icon(Icons.terminal, color: ShellyColors.inkSecondary),
               onPressed: () => openTerminal(context, ref, localShellHostId),
             ),
+          ],
           IconButton(
             tooltip: 'Importar hosts',
             icon: const Icon(Icons.file_download_outlined, color: ShellyColors.inkSecondary),
@@ -207,6 +216,32 @@ class _EmptyHosts extends StatelessWidget {
 }
 
 /// Goes back to the host's open session, or starts one.
+Future<void> _openSerial(BuildContext context, WidgetRef ref) async {
+  final devices = await ref.read(serialPortsProvider).list();
+  if (!context.mounted) return;
+  if (devices.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No hay adaptadores serial conectados')));
+    return;
+  }
+  final device = devices.length == 1
+      ? devices.single
+      : (await showChoiceSheet<SerialDevice>(
+          context,
+          title: 'Adaptador',
+          choices: [for (final d in devices) (value: d, label: d.name, detail: d.id, selected: false)],
+        ))?.value;
+  if (device == null || !context.mounted) return;
+  final baud = await showChoiceSheet<int>(
+    context,
+    title: 'Velocidad',
+    choices: [
+      for (final rate in serialBaudRates) (value: rate, label: '$rate baudios', detail: null, selected: rate == 115200),
+    ],
+  );
+  if (baud == null || !context.mounted) return;
+  await openTerminal(context, ref, serialHostId(device.id, baud.value));
+}
+
 Future<void> openTerminal(BuildContext context, WidgetRef ref, String hostId) {
   final sessions = ref.read(openSessionsProvider.notifier);
   return context.push('/terminal/${sessions.latestFor(hostId) ?? sessions.open(hostId)}');

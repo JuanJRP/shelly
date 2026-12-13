@@ -7,6 +7,8 @@ import '../features/hosts/infrastructure/file_selector_text_file_picker.dart';
 import '../features/security/infrastructure/desktop_security.dart';
 import '../features/sync/infrastructure/directory_folder_access.dart';
 import '../features/terminal/infrastructure/desktop_session_keeper.dart';
+import '../features/terminal/infrastructure/serial/tty_serial_ports.dart';
+import '../features/terminal/infrastructure/serial/usb_serial_ports.dart';
 import '../features/connection/application/connection_providers.dart';
 import '../features/connection/infrastructure/dartssh2_connector.dart';
 import '../features/connection/infrastructure/vault_known_host_repository.dart';
@@ -97,6 +99,7 @@ List<Override> dependencies(
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   terminalSettingsStoreProvider.overrideWithValue(terminalSettings ?? const SecureStorageTerminalSettings()),
   localShellProvider.overrideWithValue(const PtyLocalShell()),
+  serialPortsProvider.overrideWithValue(_desktop ? const TtySerialPorts() : const UsbSerialPorts()),
   commandHistoryStoreProvider.overrideWithValue(commandHistory ?? const SecureStorageCommandHistory()),
   sessionLogStoreProvider.overrideWithValue(EncryptedSessionLogs()),
   sessionKeeperProvider.overrideWithValue(
