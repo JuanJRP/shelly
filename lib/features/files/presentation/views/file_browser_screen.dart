@@ -15,6 +15,7 @@ import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
+import '../../../terminal/application/open_sessions.dart';
 import '../../domain/file_listing.dart';
 import '../../domain/local_files.dart';
 import '../view_models/file_browser_view_model.dart';
@@ -304,7 +305,10 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
             onSelected: (action) =>
                 action is FileSort ? _viewModel.setSort(action) : _folderAction(action as _FolderAction, state),
             itemBuilder: (_) => [
-              if (remote) const PopupMenuItem(value: _FolderAction.newFolder, child: Text('Nueva carpeta')),
+              if (remote) ...[
+                const PopupMenuItem(value: _FolderAction.newFolder, child: Text('Nueva carpeta')),
+                const PopupMenuItem(value: _FolderAction.terminalHere, child: Text('Abrir terminal aquí')),
+              ],
               const PopupMenuItem(enabled: false, height: 32, child: Text('Ordenar por')),
               for (final sort in FileSort.values)
                 CheckedPopupMenuItem(value: sort, checked: state.sort == sort, child: Text(sort.label)),
@@ -331,6 +335,11 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     switch (action) {
       case _FolderAction.newFolder:
         await _newFolder();
+      case _FolderAction.terminalHere:
+        final id = ref
+            .read(openSessionsProvider.notifier)
+            .open(widget.hostId, command: changeDirectoryCommand(state.remotePath ?? '/'));
+        await context.push('/terminal/$id');
       case _FolderAction.hidden:
         _viewModel.toggleHidden();
       case _FolderAction.copyPath:
@@ -495,7 +504,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
 
 enum _Upload { files, folder }
 
-enum _FolderAction { newFolder, hidden, copyPath, goTo, changeFolder, refresh }
+enum _FolderAction { newFolder, terminalHere, hidden, copyPath, goTo, changeFolder, refresh }
 
 class _Breadcrumbs extends StatelessWidget {
   const _Breadcrumbs({required this.crumbs});
