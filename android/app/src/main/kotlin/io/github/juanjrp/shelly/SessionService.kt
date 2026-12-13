@@ -17,6 +17,40 @@ class SessionService : Service() {
         private const val CHANNEL = "sessions"
         private const val NOTIFICATION_ID = 1
         private const val EXTRA_TITLES = "titles"
+        private const val ALERTS = "alerts"
+        private var nextAlert = 100
+
+        /** A bell or a message from a program in a session that is not on screen. */
+        fun alert(context: Context, title: String, body: String) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(
+                    NotificationChannel(ALERTS, "Avisos de la terminal", NotificationManager.IMPORTANCE_DEFAULT),
+                )
+            }
+            val open = PendingIntent.getActivity(
+                context,
+                0,
+                context.packageManager.getLaunchIntentForPackage(context.packageName),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(context, ALERTS)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(context)
+            }
+            manager.notify(
+                nextAlert++,
+                builder
+                    .setSmallIcon(R.drawable.ic_stat_shelly)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setContentIntent(open)
+                    .setAutoCancel(true)
+                    .build(),
+            )
+        }
 
         fun update(context: Context, titles: List<String>) {
             val intent = Intent(context, SessionService::class.java)
