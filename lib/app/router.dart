@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/files/presentation/views/file_browser_screen.dart';
 import '../features/files/presentation/views/files_view.dart';
 import '../features/hosts/presentation/views/host_edit_view.dart';
 import '../features/hosts/presentation/views/hosts_view.dart';
@@ -70,7 +71,19 @@ GoRouter createRouter() {
             routes: [GoRoute(path: '/snippets', builder: (_, _) => const SnippetsView())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/files', builder: (_, _) => const FilesView())],
+            routes: [
+              GoRoute(
+                path: '/files',
+                builder: (_, _) => const FilesView(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootKey,
+                    builder: (_, state) => FileBrowserScreen(hostId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [

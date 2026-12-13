@@ -10,7 +10,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
-/** Reads and writes one file inside a folder picked with the Storage Access Framework. */
+/** Files inside folders picked with the Storage Access Framework: the sync file and the file browser. */
 class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHandler {
     companion object {
         const val PICK_REQUEST = 4210
@@ -28,6 +28,28 @@ class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHa
             "read" -> background(result) { read(Uri.parse(call.argument<String>("uri")), call.argument<String>("name")!!) }
             "write" -> background(result) {
                 write(Uri.parse(call.argument<String>("uri")), call.argument<String>("name")!!, call.argument<ByteArray>("bytes")!!)
+                null
+            }
+            "list" -> background(result) { list(Uri.parse(call.argument<String>("uri")), call.argument<String>("dir")) }
+            "copyIn" -> background(result) {
+                copyIn(Uri.parse(call.argument<String>("uri")), call.argument<String>("doc")!!, call.argument<String>("path")!!)
+                null
+            }
+            "copyOut" -> background(result) {
+                copyOut(
+                    Uri.parse(call.argument<String>("uri")),
+                    call.argument<String>("dir"),
+                    call.argument<String>("name")!!,
+                    call.argument<String>("path")!!,
+                )
+                null
+            }
+            "delete" -> background(result) {
+                val tree = Uri.parse(call.argument<String>("uri"))
+                DocumentsContract.deleteDocument(
+                    activity.contentResolver,
+                    DocumentsContract.buildDocumentUriUsingTree(tree, call.argument<String>("doc")!!),
+                )
                 null
             }
             else -> result.notImplemented()
@@ -112,5 +134,54 @@ class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHa
             name,
         ) ?: error("No se pudo crear $name")
         activity.contentResolver.openOutputStream(file, "wt")?.use { it.write(bytes) } ?: error("No se pudo abrir $name")
+    }
+
+    private fun list(tree: Uri, dir: String?): List<Map<String, Any?>> {
+        val parent = dir ?: DocumentsContract.getTreeDocumentId(tree)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+        )
+        val entries = mutableListOf<Map<String, Any?>>()
+        activity.contentResolver.query(children, columns, null, null, null)?.use {
+            while (it.moveToNext()) {
+                entries.add(
+                    mapOf(
+                        "id" to it.getString(0),
+                        "name" to it.getString(1),
+                        "dir" to (it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR),
+                        "size" to (if (it.isNull(3)) 0L else it.getLong(3)),
+                        "modified" to (if (it.isNull(4)) null else it.getLong(4)),
+                    ),
+                )
+            }
+        }
+        return entries
+    }
+
+    private fun copyIn(tree: Uri, doc: String, path: String) {
+        val source = DocumentsContract.buildDocumentUriUsingTree(tree, doc)
+        activity.contentResolver.openInputStream(source)?.use { input ->
+            java.io.File(path).outputStream().use { input.copyTo(it) }
+        } ?: error("No se pudo abrir el archivo")
+    }
+
+    /** Replaces a file with the same name, as a copy to a folder usually does. */
+    private fun copyOut(tree: Uri, dir: String?, name: String, path: String) {
+        val parentId = dir ?: DocumentsContract.getTreeDocumentId(tree)
+        val existing = list(tree, parentId).firstOrNull { it["name"] == name && it["dir"] == false }?.get("id") as String?
+        val target = existing?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) } ?: DocumentsContract.createDocument(
+            activity.contentResolver,
+            DocumentsContract.buildDocumentUriUsingTree(tree, parentId),
+            "application/octet-stream",
+            name,
+        ) ?: error("No se pudo crear $name")
+        activity.contentResolver.openOutputStream(target, "wt")?.use { output ->
+            java.io.File(path).inputStream().use { it.copyTo(output) }
+        } ?: error("No se pudo abrir $name")
     }
 }

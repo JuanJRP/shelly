@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/presentation/theme/shelly_colors.dart';
-import '../../../../shared/presentation/theme/shelly_text.dart';
-import '../../../connection/application/use_cases/connect_to_host.dart';
+import '../theme/shelly_colors.dart';
+import '../theme/shelly_text.dart';
+import '../../../features/connection/application/use_cases/connect_to_host.dart';
 
 Future<String?> showTextPrompt(
   BuildContext context, {

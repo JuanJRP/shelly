@@ -4,6 +4,9 @@ import '../features/connection/application/connection_providers.dart';
 import '../features/connection/infrastructure/dartssh2_connector.dart';
 import '../features/connection/infrastructure/vault_known_host_repository.dart';
 import '../features/connection/infrastructure/vault_port_forward_repository.dart';
+import '../features/files/application/files_providers.dart';
+import '../features/files/domain/local_files.dart';
+import '../features/files/infrastructure/saf_local_files.dart';
 import '../features/hosts/application/hosts_providers.dart';
 import '../features/hosts/infrastructure/vault_group_repository.dart';
 import '../features/hosts/infrastructure/vault_host_repository.dart';
@@ -41,6 +44,7 @@ List<Override> dependencies(
   SyncStateStore? syncState,
   SessionKeeper? sessionKeeper,
   TerminalSettingsStore? terminalSettings,
+  LocalFiles? localFiles,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   hostRepositoryProvider.overrideWith((ref) => VaultHostRepository(ref.watch(vaultStoreProvider))),
@@ -61,6 +65,7 @@ List<Override> dependencies(
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   terminalSettingsStoreProvider.overrideWithValue(terminalSettings ?? const SecureStorageTerminalSettings()),
   sessionKeeperProvider.overrideWithValue(sessionKeeper ?? const ForegroundSessionKeeper()),
+  localFilesProvider.overrideWithValue(localFiles ?? const SafLocalFiles()),
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
   syncStateStoreProvider.overrideWithValue(syncState ?? const SecureStorageSyncState()),
 ];

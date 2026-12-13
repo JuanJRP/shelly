@@ -21,7 +21,7 @@ import '../../application/open_sessions.dart';
 import '../../application/terminal_settings_providers.dart';
 import '../view_models/terminal_view_model.dart';
 import '../widgets/terminal_menu.dart';
-import '../widgets/connection_dialogs.dart';
+import '../../../../shared/presentation/widgets/connection_dialogs.dart';
 import '../widgets/key_bar.dart';
 import '../widgets/terminal_gestures.dart';
 

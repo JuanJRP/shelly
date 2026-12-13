@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../../core/result.dart';
 import '../../../hosts/domain/value_objects/proxy.dart';
 import '../entities/port_forward_rule.dart';
@@ -34,7 +36,37 @@ typedef SshHop = ({
   Future<String?> Function() askPassword,
 });
 
+typedef RemoteEntry = ({String name, bool isDirectory, int size, int permissions, DateTime? modified});
+
+/// An SFTP session; paths are absolute on the server.
+abstract interface class RemoteFiles {
+  Future<Result<String>> home();
+
+  Future<Result<List<RemoteEntry>>> list(String directory);
+
+  Future<Result<void>> download(String remotePath, String localPath, {void Function(int bytes)? onProgress});
+
+  Future<Result<void>> upload(String localPath, String remotePath, {void Function(int bytes)? onProgress});
+
+  Future<Result<Uint8List>> read(String path);
+
+  Future<Result<void>> write(String path, List<int> bytes);
+
+  Future<Result<void>> rename(String from, String to);
+
+  /// A directory is removed with everything inside it.
+  Future<Result<void>> delete(String path, {required bool isDirectory});
+
+  Future<Result<void>> makeDirectory(String path);
+
+  Future<Result<void>> setPermissions(String path, int permissions);
+
+  void close();
+}
+
 abstract interface class SshConnector {
+  Future<Result<RemoteFiles>> openFiles({required List<SshHop> route, ProxyEndpoint? proxy});
+
   Future<Result<ShellSession>> connect({
     required List<SshHop> route,
     ProxyEndpoint? proxy,
