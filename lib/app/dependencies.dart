@@ -27,6 +27,7 @@ import '../features/sync/infrastructure/sync_infrastructure.dart';
 import '../features/terminal/application/open_sessions.dart';
 import '../features/terminal/application/terminal_settings_providers.dart';
 import '../features/terminal/domain/terminal_settings.dart';
+import '../features/terminal/infrastructure/encrypted_session_logs.dart';
 import '../features/terminal/infrastructure/secure_storage_terminal_settings.dart';
 import '../features/terminal/domain/session_keeper.dart';
 import '../features/terminal/infrastructure/foreground_session_keeper.dart';
@@ -64,6 +65,7 @@ List<Override> dependencies(
   textFilePickerProvider.overrideWithValue(const DocumentTextFilePicker()),
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   terminalSettingsStoreProvider.overrideWithValue(terminalSettings ?? const SecureStorageTerminalSettings()),
+  sessionLogStoreProvider.overrideWithValue(EncryptedSessionLogs()),
   sessionKeeperProvider.overrideWithValue(sessionKeeper ?? const ForegroundSessionKeeper()),
   localFilesProvider.overrideWithValue(localFiles ?? const SafLocalFiles()),
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),

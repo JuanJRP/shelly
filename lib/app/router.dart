@@ -13,6 +13,7 @@ import '../features/settings/presentation/views/settings_view.dart';
 import '../features/sync/presentation/views/sync_view.dart';
 import '../features/snippets/presentation/views/snippets_view.dart';
 import '../features/terminal/presentation/views/key_bar_settings_view.dart';
+import '../features/terminal/presentation/views/session_logs_view.dart';
 import '../features/terminal/presentation/views/terminal_screen.dart';
 import 'home_shell.dart';
 
@@ -93,6 +94,7 @@ GoRouter createRouter() {
                 routes: [
                   GoRoute(path: 'sync', parentNavigatorKey: rootKey, builder: (_, _) => const SyncView()),
                   GoRoute(path: 'keys', parentNavigatorKey: rootKey, builder: (_, _) => const KeyBarSettingsView()),
+                  GoRoute(path: 'logs', parentNavigatorKey: rootKey, builder: (_, _) => const SessionLogsView()),
                   GoRoute(
                     path: 'pin',
                     parentNavigatorKey: rootKey,

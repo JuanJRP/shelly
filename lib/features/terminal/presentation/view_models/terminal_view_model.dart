@@ -16,7 +16,9 @@ import '../../../hosts/domain/entities/host.dart';
 import '../../../snippets/application/snippets_providers.dart';
 import '../../application/open_sessions.dart';
 import '../../domain/modifiers.dart';
+import '../../application/terminal_settings_providers.dart';
 import '../../domain/search.dart';
+import '../../domain/session_log.dart';
 import '../../domain/terminal_settings.dart';
 
 sealed class TerminalStatus {
@@ -114,6 +116,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
   StreamSubscription<String>? _output;
   bool _started = false;
   bool _latin1 = false;
+  Future<SessionLogWriter?>? _log;
   int _reconnectAttempt = 0;
   Timer? _reconnect;
 
@@ -127,6 +130,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
     ref.onDispose(() {
       _reconnect?.cancel();
       _closeSession();
+      unawaited(_log?.then((log) => log?.close()));
       controller.dispose();
     });
     return (title: '', status: const Connecting(), ctrl: false, alt: false, theme: null, font: null);
@@ -182,6 +186,12 @@ class TerminalViewModel extends Notifier<TerminalState> {
 
     switch (result) {
       case Ok(value: final session):
+        if (ref.read(terminalSettingsProvider).logSessions) {
+          _log ??= ref
+              .read(sessionLogStoreProvider)
+              .start(host.alias)
+              .then<SessionLogWriter?>((log) => log, onError: (_) => null);
+        }
         _attach(session);
         _reconnectAttempt = 0;
         state = state.copyWith(title: host.alias, status: const Connected());
@@ -289,7 +299,14 @@ class TerminalViewModel extends Notifier<TerminalState> {
     final Converter<List<int>, String> decoder = _latin1
         ? const Latin1Decoder()
         : const Utf8Decoder(allowMalformed: true);
-    _output = session.output.transform(decoder).listen(terminal.write);
+    final log = _log;
+    final output = log == null
+        ? session.output
+        : session.output.asyncMap((bytes) async {
+            (await log)?.add(bytes);
+            return bytes;
+          });
+    _output = output.transform(decoder).listen(terminal.write);
     terminal.onOutput = (data) {
       final current = state;
       session.write(_encode(applyModifiers(data, ctrl: current.ctrl, alt: current.alt)));

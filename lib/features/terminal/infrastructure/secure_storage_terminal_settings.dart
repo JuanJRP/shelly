@@ -26,6 +26,7 @@ class SecureStorageTerminalSettings implements TerminalSettingsStore {
           if (keyBarCatalog.contains(key)) key! as String,
       ],
       haptics: data['haptics'] as bool? ?? defaults.haptics,
+      logSessions: data['logSessions'] as bool? ?? defaults.logSessions,
     );
   }
 
@@ -38,6 +39,7 @@ class SecureStorageTerminalSettings implements TerminalSettingsStore {
       'fontSize': settings.fontSize,
       'keys': settings.keys,
       'haptics': settings.haptics,
+      'logSessions': settings.logSessions,
     }),
   );
 }

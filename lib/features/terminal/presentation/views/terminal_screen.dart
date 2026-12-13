@@ -192,6 +192,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
       fontSize: global.fontSize,
       keys: global.keys,
       haptics: global.haptics,
+      logSessions: global.logSessions,
     );
     final theme = terminalThemeFor(settings.theme);
     ref.listen(provider, (_, next) {
