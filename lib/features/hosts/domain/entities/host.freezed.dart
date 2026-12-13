@@ -19,7 +19,8 @@ mixin _$Host {
  bool get mosh;/// Name of a terminal theme or font; null follows the app's terminal settings.
  String? get terminalTheme; String? get terminalFont;/// `latin1` for servers that still use ISO-8859-1; null is UTF-8.
  String? get encoding;/// Sent before the shell starts; servers only accept the names in their `AcceptEnv`.
- Map<String, String> get environment; String? get startupCommand; List<String> get tags;
+ Map<String, String> get environment; String? get startupCommand; List<String> get tags;/// Seen at the last connection; see [systemFromInfo].
+ String? get system;
 /// Create a copy of Host
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,16 +31,16 @@ $HostCopyWith<Host> get copyWith => _$HostCopyWithImpl<Host>(this as Host, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.agentForwarding, agentForwarding) || other.agentForwarding == agentForwarding)&&(identical(other.mosh, mosh) || other.mosh == mosh)&&(identical(other.terminalTheme, terminalTheme) || other.terminalTheme == terminalTheme)&&(identical(other.terminalFont, terminalFont) || other.terminalFont == terminalFont)&&(identical(other.encoding, encoding) || other.encoding == encoding)&&const DeepCollectionEquality().equals(other.environment, environment)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other.tags, tags));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.agentForwarding, agentForwarding) || other.agentForwarding == agentForwarding)&&(identical(other.mosh, mosh) || other.mosh == mosh)&&(identical(other.terminalTheme, terminalTheme) || other.terminalTheme == terminalTheme)&&(identical(other.terminalFont, terminalFont) || other.terminalFont == terminalFont)&&(identical(other.encoding, encoding) || other.encoding == encoding)&&const DeepCollectionEquality().equals(other.environment, environment)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.system, system) || other.system == system));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,agentForwarding,mosh,terminalTheme,terminalFont,encoding,const DeepCollectionEquality().hash(environment),startupCommand,const DeepCollectionEquality().hash(tags));
+int get hashCode => Object.hashAll([runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,agentForwarding,mosh,terminalTheme,terminalFont,encoding,const DeepCollectionEquality().hash(environment),startupCommand,const DeepCollectionEquality().hash(tags),system]);
 
 @override
 String toString() {
-  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, agentForwarding: $agentForwarding, mosh: $mosh, terminalTheme: $terminalTheme, terminalFont: $terminalFont, encoding: $encoding, environment: $environment, startupCommand: $startupCommand, tags: $tags)';
+  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, agentForwarding: $agentForwarding, mosh: $mosh, terminalTheme: $terminalTheme, terminalFont: $terminalFont, encoding: $encoding, environment: $environment, startupCommand: $startupCommand, tags: $tags, system: $system)';
 }
 
 
@@ -50,7 +51,7 @@ abstract mixin class $HostCopyWith<$Res>  {
   factory $HostCopyWith(Host value, $Res Function(Host) _then) = _$HostCopyWithImpl;
 @useResult
 $Res call({
- String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, bool agentForwarding, bool mosh, String? terminalTheme, String? terminalFont, String? encoding, Map<String, String> environment, String? startupCommand, List<String> tags
+ String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, bool agentForwarding, bool mosh, String? terminalTheme, String? terminalFont, String? encoding, Map<String, String> environment, String? startupCommand, List<String> tags, String? system
 });
 
 
@@ -67,7 +68,7 @@ class _$HostCopyWithImpl<$Res>
 
 /// Create a copy of Host
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? agentForwarding = null,Object? mosh = null,Object? terminalTheme = freezed,Object? terminalFont = freezed,Object? encoding = freezed,Object? environment = null,Object? startupCommand = freezed,Object? tags = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? agentForwarding = null,Object? mosh = null,Object? terminalTheme = freezed,Object? terminalFont = freezed,Object? encoding = freezed,Object? environment = null,Object? startupCommand = freezed,Object? tags = null,Object? system = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,alias: null == alias ? _self.alias : alias // ignore: cast_nullable_to_non_nullable
@@ -87,7 +88,8 @@ as String?,encoding: freezed == encoding ? _self.encoding : encoding // ignore: 
 as String?,environment: null == environment ? _self.environment : environment // ignore: cast_nullable_to_non_nullable
 as Map<String, String>,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
 as String?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,system: freezed == system ? _self.system : system // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of Host
@@ -190,10 +192,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  bool mosh,  String? terminalTheme,  String? terminalFont,  String? encoding,  Map<String, String> environment,  String? startupCommand,  List<String> tags)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  bool mosh,  String? terminalTheme,  String? terminalFont,  String? encoding,  Map<String, String> environment,  String? startupCommand,  List<String> tags,  String? system)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Host() when $default != null:
-return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.mosh,_that.terminalTheme,_that.terminalFont,_that.encoding,_that.environment,_that.startupCommand,_that.tags);case _:
+return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.mosh,_that.terminalTheme,_that.terminalFont,_that.encoding,_that.environment,_that.startupCommand,_that.tags,_that.system);case _:
   return orElse();
 
 }
@@ -211,10 +213,10 @@ return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  bool mosh,  String? terminalTheme,  String? terminalFont,  String? encoding,  Map<String, String> environment,  String? startupCommand,  List<String> tags)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  bool mosh,  String? terminalTheme,  String? terminalFont,  String? encoding,  Map<String, String> environment,  String? startupCommand,  List<String> tags,  String? system)  $default,) {final _that = this;
 switch (_that) {
 case _Host():
-return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.mosh,_that.terminalTheme,_that.terminalFont,_that.encoding,_that.environment,_that.startupCommand,_that.tags);case _:
+return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.mosh,_that.terminalTheme,_that.terminalFont,_that.encoding,_that.environment,_that.startupCommand,_that.tags,_that.system);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -231,10 +233,10 @@ return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  bool mosh,  String? terminalTheme,  String? terminalFont,  String? encoding,  Map<String, String> environment,  String? startupCommand,  List<String> tags)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  bool mosh,  String? terminalTheme,  String? terminalFont,  String? encoding,  Map<String, String> environment,  String? startupCommand,  List<String> tags,  String? system)?  $default,) {final _that = this;
 switch (_that) {
 case _Host() when $default != null:
-return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.mosh,_that.terminalTheme,_that.terminalFont,_that.encoding,_that.environment,_that.startupCommand,_that.tags);case _:
+return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.mosh,_that.terminalTheme,_that.terminalFont,_that.encoding,_that.environment,_that.startupCommand,_that.tags,_that.system);case _:
   return null;
 
 }
@@ -246,7 +248,7 @@ return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_th
 
 
 class _Host implements Host {
-  const _Host({required this.id, required this.alias, required this.address, this.port = Port.ssh, this.protocol = Protocol.ssh, this.username, this.identityId, this.groupId, this.jumpHostId, this.proxy, this.agentForwarding = false, this.mosh = false, this.terminalTheme, this.terminalFont, this.encoding, final  Map<String, String> environment = const <String, String>{}, this.startupCommand, final  List<String> tags = const <String>[]}): _environment = environment,_tags = tags;
+  const _Host({required this.id, required this.alias, required this.address, this.port = Port.ssh, this.protocol = Protocol.ssh, this.username, this.identityId, this.groupId, this.jumpHostId, this.proxy, this.agentForwarding = false, this.mosh = false, this.terminalTheme, this.terminalFont, this.encoding, final  Map<String, String> environment = const <String, String>{}, this.startupCommand, final  List<String> tags = const <String>[], this.system}): _environment = environment,_tags = tags;
   
 
 @override final  String id;
@@ -285,6 +287,8 @@ class _Host implements Host {
   return EqualUnmodifiableListView(_tags);
 }
 
+/// Seen at the last connection; see [systemFromInfo].
+@override final  String? system;
 
 /// Create a copy of Host
 /// with the given fields replaced by the non-null parameter values.
@@ -296,16 +300,16 @@ _$HostCopyWith<_Host> get copyWith => __$HostCopyWithImpl<_Host>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.agentForwarding, agentForwarding) || other.agentForwarding == agentForwarding)&&(identical(other.mosh, mosh) || other.mosh == mosh)&&(identical(other.terminalTheme, terminalTheme) || other.terminalTheme == terminalTheme)&&(identical(other.terminalFont, terminalFont) || other.terminalFont == terminalFont)&&(identical(other.encoding, encoding) || other.encoding == encoding)&&const DeepCollectionEquality().equals(other._environment, _environment)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other._tags, _tags));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.agentForwarding, agentForwarding) || other.agentForwarding == agentForwarding)&&(identical(other.mosh, mosh) || other.mosh == mosh)&&(identical(other.terminalTheme, terminalTheme) || other.terminalTheme == terminalTheme)&&(identical(other.terminalFont, terminalFont) || other.terminalFont == terminalFont)&&(identical(other.encoding, encoding) || other.encoding == encoding)&&const DeepCollectionEquality().equals(other._environment, _environment)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.system, system) || other.system == system));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,agentForwarding,mosh,terminalTheme,terminalFont,encoding,const DeepCollectionEquality().hash(_environment),startupCommand,const DeepCollectionEquality().hash(_tags));
+int get hashCode => Object.hashAll([runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,agentForwarding,mosh,terminalTheme,terminalFont,encoding,const DeepCollectionEquality().hash(_environment),startupCommand,const DeepCollectionEquality().hash(_tags),system]);
 
 @override
 String toString() {
-  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, agentForwarding: $agentForwarding, mosh: $mosh, terminalTheme: $terminalTheme, terminalFont: $terminalFont, encoding: $encoding, environment: $environment, startupCommand: $startupCommand, tags: $tags)';
+  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, agentForwarding: $agentForwarding, mosh: $mosh, terminalTheme: $terminalTheme, terminalFont: $terminalFont, encoding: $encoding, environment: $environment, startupCommand: $startupCommand, tags: $tags, system: $system)';
 }
 
 
@@ -316,7 +320,7 @@ abstract mixin class _$HostCopyWith<$Res> implements $HostCopyWith<$Res> {
   factory _$HostCopyWith(_Host value, $Res Function(_Host) _then) = __$HostCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, bool agentForwarding, bool mosh, String? terminalTheme, String? terminalFont, String? encoding, Map<String, String> environment, String? startupCommand, List<String> tags
+ String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, bool agentForwarding, bool mosh, String? terminalTheme, String? terminalFont, String? encoding, Map<String, String> environment, String? startupCommand, List<String> tags, String? system
 });
 
 
@@ -333,7 +337,7 @@ class __$HostCopyWithImpl<$Res>
 
 /// Create a copy of Host
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? agentForwarding = null,Object? mosh = null,Object? terminalTheme = freezed,Object? terminalFont = freezed,Object? encoding = freezed,Object? environment = null,Object? startupCommand = freezed,Object? tags = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? agentForwarding = null,Object? mosh = null,Object? terminalTheme = freezed,Object? terminalFont = freezed,Object? encoding = freezed,Object? environment = null,Object? startupCommand = freezed,Object? tags = null,Object? system = freezed,}) {
   return _then(_Host(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,alias: null == alias ? _self.alias : alias // ignore: cast_nullable_to_non_nullable
@@ -353,7 +357,8 @@ as String?,encoding: freezed == encoding ? _self.encoding : encoding // ignore: 
 as String?,environment: null == environment ? _self._environment : environment // ignore: cast_nullable_to_non_nullable
 as Map<String, String>,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
 as String?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,system: freezed == system ? _self.system : system // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -41,6 +41,7 @@ class FakeConnector implements SshConnector {
   ProxyEndpoint? proxy;
   List<String> forwardedAgentKeys = [];
   List<String?> passwords = [];
+  String? systemInfo;
 
   String get username => route.last.username;
   List<String> get privateKeys => [for (final key in route.last.keys) key.privateKey];
@@ -66,6 +67,7 @@ class FakeConnector implements SshConnector {
     Map<String, String> environment = const {},
     required int columns,
     required int rows,
+    Future<void> Function(String output)? onSystemInfo,
   }) async {
     this.route = route;
     this.forwardedAgentKeys = forwardedAgentKeys;
@@ -76,6 +78,7 @@ class FakeConnector implements SshConnector {
       }
     }
     passwords = [await route.last.askPassword(), await route.last.askPassword()];
+    if (systemInfo case final info?) await onSystemInfo?.call(info);
     return Ok(FakeShell());
   }
 }
@@ -87,6 +90,7 @@ void main() {
   late List<HostKeyPrompt> prompts;
   late bool answer;
   late MemoryVaultStore store;
+  late int hostUpdates;
 
   Future<Result<ShellSession>> run() => connect(
     host,
@@ -110,9 +114,33 @@ void main() {
       VaultSshKeyRepository(store),
       VaultHostRepository(store),
       VaultGroupRepository(store),
+      onHostUpdated: () => hostUpdates++,
     );
+    hostUpdates = 0;
     prompts = [];
     answer = true;
+  });
+
+  test('saves the system the server reports on the stored host', () async {
+    final hosts = VaultHostRepository(store);
+    okValue(await hosts.save(host.copyWith(alias: 'renamed')));
+    connector.systemInfo = 'ID=debian\n';
+
+    await run();
+
+    expect(okValue(await hosts.getAll()).single, host.copyWith(alias: 'renamed', system: 'debian'));
+    expect(hostUpdates, 1);
+
+    await run();
+    expect(hostUpdates, 1);
+  });
+
+  test('does not bring back a host deleted while connecting', () async {
+    connector.systemInfo = 'ID=debian\n';
+
+    await run();
+
+    expect(okValue(await VaultHostRepository(store).getAll()), isEmpty);
   });
 
   test('asks on first contact and remembers the trusted key', () async {

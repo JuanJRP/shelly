@@ -80,6 +80,12 @@ class SaveHost {
       return const Err(ValidationFailure('Un host no puede saltar por sí mismo', field: 'jump'));
     }
 
+    // The form may have loaded before a connection saved the system, so the stored one wins.
+    final storedSystem = switch (existing == null ? null : await _hosts.getAll()) {
+      Ok(value: final hosts) => hosts.where((h) => h.id == existing!.id).firstOrNull?.system,
+      _ => existing?.system,
+    };
+
     final alias = draft.alias.trim().isEmpty ? address.value.value : draft.alias.trim();
     final username = draft.username.trim().isEmpty ? null : draft.username.trim();
     final host = (existing ?? Host(id: newId(), alias: alias, address: address.value)).copyWith(
@@ -100,6 +106,7 @@ class SaveHost {
       terminalFont: draft.terminalFont,
       encoding: draft.encoding,
       environment: environment,
+      system: address.value == existing?.address ? storedSystem : null,
     );
 
     return switch (await _hosts.save(host)) {
