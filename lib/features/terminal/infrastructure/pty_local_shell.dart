@@ -68,6 +68,9 @@ class _PtySession implements ShellSession {
       const Err(ConnectionFailure('La shell local no reenvía puertos'));
 
   @override
+  Future<Duration?> ping() async => null;
+
+  @override
   void close() {
     _pty.kill();
     // A killed shell still reports its exit code; this covers one that ignored the signal.

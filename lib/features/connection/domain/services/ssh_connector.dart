@@ -22,6 +22,9 @@ abstract interface class ShellSession {
   /// Listens as [rule] says until the session closes.
   Future<Result<void>> startForward(PortForwardRule rule);
 
+  /// Time for a request to reach the server and come back; null where the protocol cannot ask or it failed.
+  Future<Duration?> ping();
+
   void close();
 }
 

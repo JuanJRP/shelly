@@ -4,6 +4,7 @@ import 'package:shelly/core/result.dart';
 import 'package:shelly/features/connection/domain/entities/port_forward_rule.dart';
 import 'package:shelly/features/connection/domain/services/ssh_connector.dart';
 import 'package:shelly/features/terminal/application/open_sessions.dart';
+import 'package:shelly/features/terminal/domain/latency.dart';
 import 'package:shelly/features/terminal/domain/local_shell.dart';
 import 'package:shelly/features/hosts/application/hosts_providers.dart';
 import 'package:shelly/features/hosts/domain/entities/host.dart';
@@ -13,6 +14,9 @@ import 'package:shelly/features/terminal/presentation/view_models/terminal_view_
 import '../../support/test_dependencies.dart';
 
 class RecordingShell implements ShellSession {
+  RecordingShell({this.roundTrip});
+
+  final Duration? roundTrip;
   bool closed = false;
 
   @override
@@ -28,11 +32,14 @@ class RecordingShell implements ShellSession {
   @override
   Future<Result<void>> startForward(PortForwardRule rule) async => const Ok(null);
   @override
+  Future<Duration?> ping() async => roundTrip;
+
+  @override
   void close() => closed = true;
 }
 
 class FakeLocalShell implements LocalShell {
-  final shell = RecordingShell();
+  final shell = RecordingShell(roundTrip: const Duration(milliseconds: 12));
 
   @override
   Future<Result<ShellSession>> start({required int columns, required int rows}) async => Ok(shell);
@@ -46,8 +53,11 @@ void main() {
     final sessions = container.read(openSessionsProvider.notifier);
     final id = sessions.open(localShellHostId);
 
-    await container.read(terminalViewModelProvider(id).notifier).connect();
+    final viewModel = container.read(terminalViewModelProvider(id).notifier);
+    await viewModel.connect();
     expect(sessions.byId(id)!.status, SessionStatus.connected);
+    await Future<void>.delayed(Duration.zero);
+    expect(viewModel.latency.value, const Duration(milliseconds: 12));
 
     sessions.close(id);
     await Future<void>.delayed(Duration.zero);
@@ -86,5 +96,10 @@ void main() {
 
     final hosts = (await container.read(hostRepositoryProvider).getAll() as Ok<List<Host>>).value;
     expect(hosts.single.terminalTheme, 'paper');
+  });
+
+  test('latency reads in milliseconds, and in seconds when slow', () {
+    expect(formatLatency(const Duration(milliseconds: 12)), '12 ms');
+    expect(formatLatency(const Duration(milliseconds: 1540)), '1.5 s');
   });
 }
