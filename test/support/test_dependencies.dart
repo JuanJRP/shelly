@@ -8,6 +8,7 @@ import 'package:shelly/features/security/domain/entities/security_settings.dart'
 import 'package:shelly/features/security/domain/repositories/security_settings_repository.dart';
 import 'package:shelly/features/security/domain/services/security_services.dart';
 import 'package:shelly/features/sync/domain/sync.dart';
+import 'package:shelly/features/connection/domain/services/ssh_connector.dart';
 import 'package:shelly/features/terminal/domain/command_history.dart';
 import 'package:shelly/features/terminal/domain/local_shell.dart';
 import 'package:shelly/features/terminal/domain/session_keeper.dart';
@@ -162,6 +163,8 @@ List<Override> testDependencies({
   SecuritySettingsRepository? settings,
   bool locked = false,
   LocalShell? localShell,
+  SshConnector? sshConnector,
+  CommandHistoryStore? commandHistory,
 }) => [
   ...dependencies(
     vault ?? MemoryVaultStore(),
@@ -173,10 +176,11 @@ List<Override> testDependencies({
     syncState: MemorySyncState(),
     sessionKeeper: NoSessionKeeper(),
     terminalSettings: MemoryTerminalSettings(),
-    commandHistory: MemoryCommandHistory(),
+    commandHistory: commandHistory ?? MemoryCommandHistory(),
     releases: NoReleases(),
     updateSettings: MemoryUpdateSettings(),
     localShell: localShell,
+    sshConnector: sshConnector,
   ),
   if (!locked) appLockProvider.overrideWith(_Unlocked.new),
 ];

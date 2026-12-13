@@ -29,6 +29,7 @@ import '../../domain/quick_connect.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
 import '../../domain/terminal_settings.dart';
+import '../../domain/working_directory.dart';
 
 sealed class TerminalStatus {
   const TerminalStatus();
@@ -137,6 +138,14 @@ class TerminalViewModel extends Notifier<TerminalState> {
 
   /// Commands that complete what is being typed, shown above the key bar.
   final suggestions = ValueNotifier<List<String>>(const []);
+
+  /// The shell's current folder, when it reports it.
+  String? workingDirectory;
+
+  /// Last measured round trip to the server; null until measured or where it cannot be.
+  final latency = ValueNotifier<Duration?>(null);
+  Timer? _pinger;
+  static const pingInterval = Duration(seconds: 10);
   int _reconnectAttempt = 0;
   Timer? _reconnect;
   bool _disposed = false;
@@ -151,6 +160,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
     terminal.onBell = () => _alert(null, 'Campana');
     terminal.onPrivateOSC = (code, args) {
       if (notificationRequest(code, args) case final request?) _alert(request.title, request.body);
+      if (directoryFromOsc7(code, args) case final directory?) workingDirectory = directory;
     };
     ref.listen(openSessionsProvider, (_, sessions) {
       if (sessions.any((s) => s.id == sessionId)) return;
@@ -166,6 +176,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
       if (_disposed) return;
       _disposed = true;
       suggestions.dispose();
+      latency.dispose();
       controller.dispose();
     });
     return (title: '', detail: '', status: const Connecting(), ctrl: false, alt: false, theme: null, font: null);
@@ -463,6 +474,13 @@ class TerminalViewModel extends Notifier<TerminalState> {
 
   void _attach(ShellSession session) {
     _session = session;
+    Future<void> measure() async {
+      final took = await session.ping();
+      if (ref.mounted && identical(_session, session)) latency.value = took;
+    }
+
+    unawaited(measure());
+    _pinger = Timer.periodic(pingInterval, (_) => measure());
     final Converter<List<int>, String> decoder = _latin1
         ? const Latin1Decoder()
         : const Utf8Decoder(allowMalformed: true);
@@ -495,6 +513,9 @@ class TerminalViewModel extends Notifier<TerminalState> {
   }
 
   void _closeSession() {
+    _pinger?.cancel();
+    _pinger = null;
+    if (!_disposed) latency.value = null;
     terminal.onOutput = null;
     terminal.onResize = null;
     unawaited(_output?.cancel());

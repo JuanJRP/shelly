@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
@@ -10,6 +11,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../connection/application/use_cases/connect_to_host.dart';
+import '../../domain/latency.dart';
 import '../../domain/local_shell.dart';
 import '../../domain/quick_connect.dart';
 import '../../domain/search.dart';
@@ -191,14 +193,21 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   Future<void> _newSession() async {
     final hostId = _viewModel.hostId;
     final title = ref.read(terminalViewModelProvider(widget.sessionId)).title;
-    final choice = await showNewSessionSheet(context, hostTitle: _savedHost ? title : null);
+    final choice = await showNewSessionSheet(
+      context,
+      hostTitle: _savedHost ? title : null,
+      folder: _viewModel.workingDirectory,
+    );
     if (choice == null || !mounted) return;
     final sessions = ref.read(openSessionsProvider.notifier);
     switch (choice) {
       case NewSessionChoice.sameHost:
         if (hostId != null) widget.onSwitch(sessions.open(hostId));
       case NewSessionChoice.files:
-        if (hostId != null) await context.push('/files/$hostId');
+        final folder = _viewModel.workingDirectory;
+        if (hostId != null) {
+          await context.push(Uri(path: '/files/$hostId', queryParameters: {'path': ?folder}).toString());
+        }
       case NewSessionChoice.otherHost:
         context.go('/hosts');
       case NewSessionChoice.localShell:
@@ -263,6 +272,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
               _StatusLine(
                 background: theme.background,
                 detail: state.detail,
+                latency: _viewModel.latency,
                 status: state.status,
                 actions: [
                   ListenableBuilder(
@@ -371,10 +381,17 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
 }
 
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.background, required this.detail, required this.status, required this.actions});
+  const _StatusLine({
+    required this.background,
+    required this.detail,
+    required this.latency,
+    required this.status,
+    required this.actions,
+  });
 
   final Color background;
   final String detail;
+  final ValueListenable<Duration?> latency;
   final TerminalStatus status;
   final List<Widget> actions;
 
@@ -403,10 +420,13 @@ class _StatusLine extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
+            child: ValueListenableBuilder(
+              valueListenable: latency,
+              builder: (_, took, _) => Text(
+                status is Connected && took != null ? '$label · ${formatLatency(took)}' : label,
+                overflow: TextOverflow.ellipsis,
+                style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
+              ),
             ),
           ),
           ...actions,

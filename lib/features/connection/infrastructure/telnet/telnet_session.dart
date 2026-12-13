@@ -92,6 +92,9 @@ class TelnetSession implements ShellSession {
       const Err(ConnectionFailure('Telnet no permite reenvío de puertos'));
 
   @override
+  Future<Duration?> ping() async => null;
+
+  @override
   void close() {
     _socket.destroy();
     _finish();

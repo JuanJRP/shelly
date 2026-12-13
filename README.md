@@ -52,12 +52,13 @@ Syncing hosts and keys between devices shouldn't cost money. In Shelly it's free
 
 **Terminal**
 - xterm-256color and truecolor, several background sessions with automatic reconnect
-- Sessions tab with quick connect (`user@host -p port`), recent targets and a preview of each open session; reconnect, duplicate or save as a host from its card
-- Session bar to switch sessions, open another one (same host, another host, local shell or serial) and open its files
+- Sessions tab with quick connect (`user@host -p port`) that suggests saved hosts as you type, recent targets and a preview of each open session; reconnect, duplicate or save as a host from its card
+- Session bar to switch sessions, open another one (same host, another host, local shell or serial) and open its files in the shell's current folder (OSC 7)
+- SSH round trip time in the status line
 - A panel in place of the keyboard with keys, snippets, history and appearance (per session or saved to the host)
 - Configurable key bar (esc, tab, ctrl, alt, F1-F12, arrows), gestures and hardware keyboard
 - Search in the output; six themes (including Solarized and Amber), fonts and size
-- Snippets with variables, on connect or on several hosts at once
+- Snippets with variables, on connect or on several hosts at once; save any command from the history as one
 - Command suggestions from the host's history, encrypted session logs and bell alerts
 - Two sessions side by side on tablets
 

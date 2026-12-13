@@ -10,6 +10,7 @@ import '../features/terminal/infrastructure/desktop_session_keeper.dart';
 import '../features/terminal/infrastructure/serial/tty_serial_ports.dart';
 import '../features/terminal/infrastructure/serial/usb_serial_ports.dart';
 import '../features/connection/application/connection_providers.dart';
+import '../features/connection/domain/services/ssh_connector.dart';
 import '../features/connection/infrastructure/dartssh2_connector.dart';
 import '../features/connection/infrastructure/vault_known_host_repository.dart';
 import '../features/connection/infrastructure/vault_port_forward_repository.dart';
@@ -75,6 +76,7 @@ List<Override> dependencies(
   ReleaseSource? releases,
   UpdateSettingsStore? updateSettings,
   LocalShell? localShell,
+  SshConnector? sshConnector,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   cloudInventoryProvider.overrideWithValue(const HttpCloudInventory()),
@@ -83,7 +85,7 @@ List<Override> dependencies(
   groupRepositoryProvider.overrideWith((ref) => VaultGroupRepository(ref.watch(vaultStoreProvider))),
   knownHostRepositoryProvider.overrideWith((ref) => VaultKnownHostRepository(ref.watch(vaultStoreProvider))),
   portForwardRepositoryProvider.overrideWith((ref) => VaultPortForwardRepository(ref.watch(vaultStoreProvider))),
-  sshConnectorProvider.overrideWithValue(const DartSsh2Connector()),
+  sshConnectorProvider.overrideWithValue(sshConnector ?? const DartSsh2Connector()),
   sshKeyRepositoryProvider.overrideWith((ref) => VaultSshKeyRepository(ref.watch(vaultStoreProvider))),
   identityRepositoryProvider.overrideWith((ref) => VaultIdentityRepository(ref.watch(vaultStoreProvider))),
   sshKeyToolProvider.overrideWithValue(const DartSsh2KeyTool()),

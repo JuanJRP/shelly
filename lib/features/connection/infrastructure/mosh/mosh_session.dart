@@ -115,6 +115,9 @@ class MoshSession implements ShellSession {
       const Err(ConnectionFailure('Con Mosh no hay port forwarding'));
 
   @override
+  Future<Duration?> ping() async => null;
+
+  @override
   void close() {
     if (_done.isCompleted) return;
     _closing = true;

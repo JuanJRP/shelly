@@ -40,6 +40,9 @@ class StreamShellSession implements ShellSession {
       const Err(ConnectionFailure('Una conexión serial no tiene port forwarding'));
 
   @override
+  Future<Duration?> ping() async => null;
+
+  @override
   void close() {
     if (_done.isCompleted) return;
     _done.complete();
