@@ -83,6 +83,24 @@ final shellyTheme = ThemeData(
     ),
     trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
   ),
+  chipTheme: ChipThemeData(
+    showCheckmark: false,
+    shape: const StadiumBorder(),
+    side: WidgetStateBorderSide.resolveWith(
+      (states) =>
+          states.contains(WidgetState.selected) ? BorderSide.none : const BorderSide(color: ShellyColors.border),
+    ),
+    color: WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? ShellyColors.accent : Colors.transparent,
+    ),
+    labelStyle: WidgetStateTextStyle.resolveWith(
+      (states) => ShellyText.bodySmall.copyWith(
+        fontSize: 13,
+        color: states.contains(WidgetState.selected) ? ShellyColors.onAccent : ShellyColors.inkSecondary,
+        fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
+      ),
+    ),
+  ),
   navigationBarTheme: NavigationBarThemeData(
     backgroundColor: ShellyColors.surfaceSunken,
     indicatorColor: ShellyColors.accentTint,
