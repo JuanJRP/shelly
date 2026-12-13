@@ -377,7 +377,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
     if (typed != null && command.startsWith(typed)) terminal.textInput(command.substring(typed.length));
   }
 
-  /// Commands this host has seen, newest last.
+  /// Commands this host has seen, newest first.
   List<String> get history => _history;
 
   bool _sessionAppearance = false;
