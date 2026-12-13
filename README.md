@@ -5,74 +5,92 @@
 <h1 align="center">Shelly</h1>
 
 <p align="center">
-  Cliente SSH open source para móvil, con sincronización gratuita de hosts y claves en el almacenamiento del propio usuario (Google Drive, carpeta local para Syncthing, Git). Sin cuentas ni servidor propio.
+  Cliente SSH open source para Android, con sincronización gratuita de hosts y claves en tu propio almacenamiento.<br>
+  Sin cuentas ni servidor propio.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Flutter-3.44-02569B?logo=flutter&logoColor=white" alt="Flutter 3.44">
-  <img src="https://img.shields.io/badge/Dart-3.12-0175C2?logo=dart&logoColor=white" alt="Dart 3.12">
+  <a href="https://github.com/JuanJRP/shelly/releases/latest"><img src="https://img.shields.io/github/v/release/JuanJRP/shelly?label=release&color=F0A43A" alt="Último release"></a>
+  <a href="https://github.com/JuanJRP/shelly/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JuanJRP/shelly/ci.yml?branch=develop&label=CI" alt="CI"></a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0+">
+  <img src="https://img.shields.io/badge/Flutter-3.44-02569B?logo=flutter&logoColor=white" alt="Flutter 3.44">
 </p>
 
-## Estado
-En desarrollo. Android primero; iOS y escritorio más adelante.
+<p align="center">
+  <a href="https://github.com/JuanJRP/shelly/releases/latest"><b>Descargar APK</b></a>
+  ·
+  <a href="#funcionalidades">Funcionalidades</a>
+  ·
+  <a href="#instalación">Instalación</a>
+  ·
+  <a href="#privacidad-y-seguridad">Privacidad</a>
+  ·
+  <a href="#desarrollo">Desarrollo</a>
+</p>
 
-Hecho:
-- Proyecto Flutter y CI
-- Modelo de datos: hosts, grupos, claves, identidades, snippets, reglas de port forwarding
-- Vault local cifrado
-- Tema y navegación principal
+## Por qué
+Termius cobra por sincronizar entre dispositivos. Shelly hace lo mismo gratis: tus hosts, claves y snippets viajan cifrados por una carpeta local (Syncthing u otra app) o un repositorio Git privado que ya controlas.
 
-- Lista de hosts con grupos; crear, editar y eliminar
-- Conexión SSH con contraseña o clave y terminal xterm-256color
-- Verificación de huellas de servidor (known hosts)
-- Generar claves Ed25519, ECDSA y RSA; importar claves con passphrase; identidades
+## Funcionalidades
 
-- Bloqueo con PIN o huella, bloqueo automático y ocultar en apps recientes
-- Barra de teclas (esc, tab, ctrl, alt, F1-F12, flechas), copiar y pegar, teclado físico
-- Varias sesiones a la vez, en segundo plano, con reconexión automática
-- Snippets con variables, al conectar y en varios hosts a la vez
-- Búsqueda, etiquetas, grupos con valores heredados e importación de `~/.ssh/config`
-- Instalar una clave en un servidor, búsqueda en la salida, temas, barra de teclas configurable y gestos
-- Sincronización cifrada con contraseña maestra a través de una carpeta local (Syncthing) o un repositorio Git por SSH, con historial y restauración
+**Conexiones**
+- SSH con contraseña, clave o certificado OpenSSH; verificación de huellas (known hosts)
+- Mosh, Telnet, consola serial por USB y shell del propio dispositivo
+- Jump hosts encadenados y proxy SOCKS5/HTTP por host
+- Port forwarding local, remoto y dinámico con reglas guardadas
+- Agente SSH y agent forwarding
+
+**Terminal**
+- xterm-256color y truecolor, varias sesiones en segundo plano con reconexión automática
+- Barra de teclas configurable (esc, tab, ctrl, alt, F1-F12, flechas), gestos y teclado físico
+- Búsqueda en la salida, temas, fuentes y tamaño, también por host
+- Snippets con variables, al conectar o en varios hosts a la vez
+- Sugerencias de comandos del historial del host, registro cifrado de sesiones y avisos de campana
+- Dos sesiones lado a lado en tablet
+
+**Hosts y claves**
+- Grupos con valores heredados, etiquetas y búsqueda
+- Generar claves Ed25519, ECDSA y RSA; importar con passphrase; identidades reutilizables
+- Instalar una clave pública en el servidor (`ssh-copy-id`)
+- Importar desde `~/.ssh/config`, CSV, PuTTY, SecureCRT, MobaXterm, AWS EC2, DigitalOcean y Azure
+- Buscar servidores SSH en la red local
+
+**Archivos**
+- Navegador SFTP de dos paneles (servidor y móvil): subir, bajar, renombrar, borrar y permisos
+- Editor de archivos de texto remotos
+
+**Sincronización**
+- Cifrada de extremo a extremo con una contraseña maestra
+- Carpeta local (para Syncthing) o repositorio Git por SSH, con historial y restauración
+- Mezcla por registro entre dispositivos, con los borrados marcados para no revivir lo eliminado
 
 ## Instalación
-Descargar el APK desde los releases de GitHub. No se publica en Google Play.
+Shelly no está en Google Play. Se instala desde GitHub:
 
-## Stack
-- Flutter, Dart 3
-- SSH: `dartssh2`; terminal: `xterm.dart`
-- Estado e inyección de dependencias: Riverpod; navegación: go_router
-- Modelos inmutables: freezed
-- Cifrado: `cryptography` (AES-256-GCM); clave en el Keystore de Android con `flutter_secure_storage`
+1. Descarga `shelly-vX.Y.Z.apk` del [último release](https://github.com/JuanJRP/shelly/releases/latest).
+2. Ábrelo y permite instalar apps de esa fuente cuando Android lo pida.
 
-## Arquitectura
-MVVM + DDD + Clean Architecture, organizado por feature. Cada feature es un bounded context con cuatro capas:
+La app busca versiones nuevas en los releases una vez al día y avisa con un botón para descargarla. También se puede seguir con [Obtainium](https://github.com/ImranR98/Obtainium) usando la URL del repo.
 
-```
-lib/
-  main.dart             arranque
-  app/                  router, tema, navegación, enlace de dependencias
-  core/                 Result, Failure, ids
-  shared/presentation/  tema y componentes del sistema de diseño
-  features/
-    vault/  hosts/  keys/  connection/  terminal/  snippets/
-    files/  sync/  security/  settings/  updates/
-      domain/           entities, value objects, interfaces de repositorio
-      application/      use cases, providers
-      infrastructure/   implementaciones, mapeo, acceso a disco y red
-      presentation/     views, view models, widgets
+Cada release trae además un `.tar.gz` con el build de Linux.
+
+### Verificar el APK
+Todos los releases se firman con la misma clave. Un APK firmado con otra no se instala encima del tuyo.
+
+| | |
+|---|---|
+| Paquete | `io.github.juanjrp.shelly` |
+| Certificado (SHA-256) | `CC:67:34:06:A4:43:A0:42:41:ED:93:C7:49:96:B9:4C:BD:71:67:2C:ED:9E:D2:9E:CA:DA:E8:C6:3B:30:C3:3D` |
+
+```sh
+apksigner verify --print-certs shelly-vX.Y.Z.apk
 ```
 
-Reglas:
-- `domain` es Dart puro: sin Flutter ni E/S.
-- `presentation` usa `application`, `application` usa `domain`, `infrastructure` implementa `domain`.
-- Entre features solo se importa `domain` o `application`.
-- `test/architecture_test.dart` falla si se rompe alguna de estas reglas.
-- Los errores cruzan capas como `Result<T>` con un `Failure`, no como excepciones.
-
-## Almacenamiento
-Todo lo que la app guarda va en un único archivo cifrado (`vault.bin`, AES-256-GCM). La clave es aleatoria y vive en el Keystore; abrir la app pide PIN o biometría, no una contraseña. Al activar la sincronización se crea una contraseña maestra que envuelve esa clave, para que otro dispositivo pueda abrir el archivo sincronizado. Los borrados se guardan como marcas para poder mezclar copias de distintos dispositivos.
+## Privacidad y seguridad
+- Todo lo que guarda la app va en un único archivo cifrado (`vault.bin`, AES-256-GCM). La clave es aleatoria y vive en el Keystore de Android; abrir la app pide PIN o huella.
+- Al activar la sincronización se crea una contraseña maestra que envuelve esa clave. El almacenamiento remoto solo ve un archivo ilegible.
+- Las claves privadas y contraseñas nunca salen del dispositivo sin cifrar. No hay analítica ni servidor de Shelly.
+- La única conexión que hace la app por su cuenta es la consulta diaria a la API de releases de GitHub, que se puede apagar en Ajustes.
 
 ## Desarrollo
 Requisitos: Flutter 3.44.8 (stable), Java 17, Android SDK.
@@ -87,11 +105,36 @@ flutter run
 
 Los archivos generados (`*.freezed.dart`) se suben al repo; el CI falla si no están al día.
 
-## Ramas
+### Stack
+- Flutter y Dart 3; SSH con `dartssh2`, terminal con `xterm.dart`
+- Riverpod para estado e inyección de dependencias, go_router para navegación, freezed para modelos
+- `cryptography` (AES-256-GCM); clave en el Keystore con `flutter_secure_storage`
+
+### Arquitectura
+MVVM + DDD + Clean Architecture, organizado por feature:
+
+```
+lib/
+  app/                  router, tema, navegación, enlace de dependencias
+  core/                 Result, Failure, ids
+  shared/presentation/  tema y componentes del sistema de diseño
+  features/<feature>/
+    domain/             entidades, value objects, interfaces de repositorio
+    application/        casos de uso, providers
+    infrastructure/     implementaciones, disco y red
+    presentation/       vistas, view models, widgets
+```
+
+- `domain` es Dart puro: sin Flutter ni E/S.
+- Entre features solo se importa `domain` o `application`.
+- `test/architecture_test.dart` falla si se rompe alguna de estas reglas.
+- Los errores cruzan capas como `Result<T>` con un `Failure`, no como excepciones.
+
+### Ramas
 - `main`: lo publicado. Cada release es un tag `vX.Y.Z`.
 - `develop`: integración.
 - `feature/<nombre>` y `fix/<nombre>`: salen de `develop` y vuelven a `develop`.
 - `hotfix/<nombre>`: sale de `main` y vuelve a `main` y a `develop`.
 
-## Fuentes
-Inter y JetBrains Mono, bajo SIL Open Font License 1.1 (`assets/fonts/`).
+## Créditos
+Creado por [JuanJRP](https://github.com/JuanJRP). Fuentes Inter y JetBrains Mono, bajo SIL Open Font License 1.1 (`assets/fonts/`).
