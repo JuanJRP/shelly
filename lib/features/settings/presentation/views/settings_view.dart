@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
@@ -52,6 +53,7 @@ class SettingsView extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
                 const SectionHeader('Seguridad'),
                 ShellyCard(
                   children: [
@@ -94,6 +96,7 @@ class SettingsView extends ConsumerWidget {
                     _Row(label: 'Cambiar PIN', value: '', onTap: () => context.push('/settings/pin')),
                   ],
                 ),
+                const SizedBox(height: 16),
                 const SectionHeader('Terminal'),
                 ShellyCard(
                   children: [
@@ -172,6 +175,7 @@ class SettingsView extends ConsumerWidget {
                     _Row(label: 'Registros guardados', value: '', onTap: () => context.push('/settings/logs')),
                   ],
                 ),
+                const SizedBox(height: 16),
                 const SectionHeader('Actualizaciones'),
                 ShellyCard(
                   children: [
@@ -191,11 +195,30 @@ class SettingsView extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                const SectionHeader('Acerca de'),
+                ShellyCard(
+                  children: [
+                    _Row(label: 'Creado por', value: 'JuanJRP', onTap: () => _open('https://github.com/JuanJRP')),
+                    _Row(
+                      label: 'Código fuente',
+                      value: 'GitHub',
+                      onTap: () => _open('https://github.com/JuanJRP/shelly'),
+                    ),
+                    _Row(
+                      label: 'Licencias',
+                      value: '',
+                      onTap: () => showLicensePage(context: context, applicationName: 'Shelly'),
+                    ),
+                  ],
+                ),
               ],
             ),
     );
   }
 }
+
+Future<void> _open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
 Future<void> _checkForUpdate(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
