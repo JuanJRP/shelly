@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shelly/core/failure.dart';
 import 'package:shelly/core/result.dart';
 import 'package:shelly/features/connection/application/use_cases/connect_to_host.dart';
+import 'package:shelly/features/connection/domain/entities/port_forward_rule.dart';
 import 'package:shelly/features/connection/domain/services/ssh_connector.dart';
 import 'package:shelly/features/connection/infrastructure/vault_known_host_repository.dart';
 import 'package:shelly/features/hosts/domain/entities/host.dart';
@@ -27,6 +28,8 @@ class FakeShell implements ShellSession {
   void write(List<int> data) {}
   @override
   void resize(int columns, int rows) {}
+  @override
+  Future<Result<void>> startForward(PortForwardRule rule) async => const Ok(null);
   @override
   void close() {}
 }

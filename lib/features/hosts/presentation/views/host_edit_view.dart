@@ -11,6 +11,7 @@ import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../domain/entities/host.dart';
 import '../../application/use_cases/load_host_form.dart';
 import '../view_models/host_edit_view_model.dart';
+import '../widgets/port_forward_section.dart';
 
 const _newEntry = '\u0000new';
 
@@ -191,6 +192,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 mono: true,
                 helper: 'Se escribe al conectar',
               ),
+              if (form.host case final host?) PortForwardSection(hostId: host.id),
             ],
           ),
         ),

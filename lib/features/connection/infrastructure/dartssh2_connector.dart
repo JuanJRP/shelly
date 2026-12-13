@@ -8,6 +8,7 @@ import 'package:dartssh2/dartssh2.dart';
 import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../../hosts/domain/value_objects/proxy.dart';
+import '../domain/entities/port_forward_rule.dart';
 import '../domain/services/ssh_connector.dart';
 import 'proxy_socket.dart';
 
@@ -109,6 +110,7 @@ class _DartSsh2Shell implements ShellSession {
   final List<SSHClient> _clients;
   final SSHSession _session;
   final _output = StreamController<List<int>>();
+  final _forwardClosers = <Future<void> Function()>[];
 
   @override
   Stream<List<int>> get output => _output.stream;
@@ -126,7 +128,61 @@ class _DartSsh2Shell implements ShellSession {
   void resize(int columns, int rows) => _session.resizeTerminal(columns, rows);
 
   @override
+  Future<Result<void>> startForward(PortForwardRule rule) async {
+    final client = _clients.last;
+    final bindPort = rule.bindPort.value;
+    try {
+      switch (rule.type) {
+        case ForwardType.local:
+          final server = await ServerSocket.bind(rule.bindAddress, bindPort);
+          _forwardClosers.add(server.close);
+          server.listen((socket) async {
+            try {
+              _join(socket, await client.forwardLocal(rule.destinationHost!.value, rule.destinationPort!.value));
+            } on SSHError {
+              socket.destroy();
+            }
+          });
+        case ForwardType.remote:
+          final forward = await client.forwardRemote(host: rule.bindAddress, port: bindPort);
+          if (forward == null) {
+            return Err(ConnectionFailure('El servidor no dejó escuchar en el puerto $bindPort'));
+          }
+          _forwardClosers.add(() async => forward.close());
+          forward.connections.listen((channel) async {
+            try {
+              final socket = await Socket.connect(
+                rule.destinationHost!.value,
+                rule.destinationPort!.value,
+                timeout: const Duration(seconds: 10),
+              );
+              _join(socket, channel);
+            } on SocketException {
+              channel.destroy();
+            }
+          });
+        case ForwardType.dynamic:
+          final forward = await client.forwardDynamic(bindHost: rule.bindAddress, bindPort: bindPort);
+          _forwardClosers.add(forward.close);
+      }
+      return const Ok(null);
+    } on SocketException catch (e) {
+      return Err(ConnectionFailure('No se pudo abrir el puerto $bindPort (${e.osError?.message ?? e.message})'));
+    } on SSHError catch (e) {
+      return Err(ConnectionFailure('$e'));
+    }
+  }
+
+  static void _join(Socket socket, SSHSocket channel) {
+    unawaited(socket.addStream(channel.stream).then((_) => socket.close(), onError: (_) => socket.destroy()));
+    unawaited(channel.sink.addStream(socket).then((_) => channel.close(), onError: (_) => channel.destroy()));
+  }
+
+  @override
   void close() {
+    for (final closeForward in _forwardClosers) {
+      unawaited(closeForward().catchError((_) {}));
+    }
     _session.close();
     for (final client in _clients.reversed) {
       client.close();

@@ -1,5 +1,6 @@
 import '../../../../core/result.dart';
 import '../../../hosts/domain/value_objects/proxy.dart';
+import '../entities/port_forward_rule.dart';
 
 typedef PresentedHostKey = ({String keyType, String fingerprint});
 
@@ -15,6 +16,9 @@ abstract interface class ShellSession {
   void write(List<int> data);
 
   void resize(int columns, int rows);
+
+  /// Listens as [rule] says until the session closes.
+  Future<Result<void>> startForward(PortForwardRule rule);
 
   void close();
 }
