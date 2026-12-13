@@ -21,5 +21,4 @@ void main() {
     expect(lanAlias('10.0.0.4', '10.0.0.4'), '10.0.0.4');
     expect(lanAlias('10.0.0.4', null), '10.0.0.4');
   });
-
 }

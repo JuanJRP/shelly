@@ -2,6 +2,7 @@ import '../../../../core/failure.dart';
 import '../../../../core/id.dart';
 import '../../../../core/result.dart';
 import '../../../hosts/domain/repositories/host_repository.dart';
+import '../../domain/certificate.dart';
 import '../../domain/entities/identity.dart';
 import '../../domain/entities/ssh_key.dart';
 import '../../domain/repositories/identity_repository.dart';
@@ -92,6 +93,30 @@ Future<Result<SshKey>> _store(SshKeyRepository keys, String name, KeyMaterial ma
     Ok() => Ok(key),
     Err(:final failure) => Err(failure),
   };
+}
+
+/// Attaches an OpenSSH user certificate to a key, or removes it with an empty [text].
+class SetCertificate {
+  const SetCertificate(this._keys);
+
+  final SshKeyRepository _keys;
+
+  Future<Result<SshKey>> call(SshKey key, String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isNotEmpty && readCertificate(key.publicKey, trimmed) == null) {
+      return const Err(
+        ValidationFailure(
+          'No es un certificado de usuario de esta clave (el archivo *-cert.pub)',
+          field: 'certificate',
+        ),
+      );
+    }
+    final updated = key.copyWith(certificate: trimmed.isEmpty ? null : trimmed);
+    return switch (await _keys.save(updated)) {
+      Ok() => Ok(updated),
+      Err(:final failure) => Err(failure),
+    };
+  }
 }
 
 class DeleteKey {

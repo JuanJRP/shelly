@@ -27,11 +27,14 @@ abstract interface class ShellSession {
 
 /// One server on the way: the first is reached directly (or through a proxy), each next one through the
 /// previous, like `ssh -J`.
+/// A private key in OpenSSH PEM form and, when the key has one, its `*-cert.pub` certificate.
+typedef HopKey = ({String privateKey, String? certificate});
+
 typedef SshHop = ({
   String address,
   int port,
   String username,
-  List<String> privateKeys,
+  List<HopKey> keys,
   Future<bool> Function(PresentedHostKey key) verifyHostKey,
   Future<String?> Function() askPassword,
 });

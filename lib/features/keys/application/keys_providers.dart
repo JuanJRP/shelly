@@ -30,6 +30,7 @@ final generateKeyProvider = Provider(
 final importKeyProvider = Provider(
   (ref) => ImportKey(ref.watch(sshKeyToolProvider), ref.watch(sshKeyRepositoryProvider)),
 );
+final setCertificateProvider = Provider((ref) => SetCertificate(ref.watch(sshKeyRepositoryProvider)));
 final deleteKeyProvider = Provider(
   (ref) => DeleteKey(ref.watch(sshKeyRepositoryProvider), ref.watch(identityRepositoryProvider)),
 );

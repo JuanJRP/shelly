@@ -28,6 +28,9 @@ class KeysViewModel extends AsyncNotifier<KeysOverview> {
   Future<Result<void>> setInAgent(SshKey key, bool inAgent) =>
       _refreshAfter(ref.read(sshKeyRepositoryProvider).save(key.copyWith(inAgent: inAgent)));
 
+  Future<Result<SshKey>> setCertificate(SshKey key, String text) =>
+      _refreshAfter(ref.read(setCertificateProvider)(key, text));
+
   Future<Result<void>> deleteKey(String id) => _refreshAfter(ref.read(deleteKeyProvider)(id));
 
   Future<Result<Identity>> saveIdentity(IdentityDraft draft, {Identity? existing}) =>

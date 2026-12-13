@@ -25,5 +25,8 @@ abstract class SshKey with _$SshKey {
 
     /// Offered on every connection and to servers with agent forwarding, like a key added with `ssh-add`.
     @Default(false) bool inAgent,
+
+    /// An OpenSSH user certificate for this key, the text of the `*-cert.pub` that `ssh-keygen -s` writes.
+    String? certificate,
   }) = _SshKey;
 }
