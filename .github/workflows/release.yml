@@ -36,7 +36,7 @@ jobs:
         run: |
           export SHELLY_KEYSTORE_PATH="$RUNNER_TEMP/shelly-release.jks"
           echo "$SHELLY_KEYSTORE_BASE64" | base64 -d > "$SHELLY_KEYSTORE_PATH"
-          flutter build apk --release
+          flutter build apk --release --split-per-abi
           rm "$SHELLY_KEYSTORE_PATH"
       - name: Build Linux bundle
         run: |
@@ -48,5 +48,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk "shelly-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "shelly-$GITHUB_REF_NAME.apk" "shelly-$GITHUB_REF_NAME-linux-x64.tar.gz" --generate-notes
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "shelly-$GITHUB_REF_NAME-$abi.apk"
+          done
+          # arm64 first: v0.2.0 and v0.2.1 update to the first APK they find.
+          gh release create "$GITHUB_REF_NAME" "shelly-$GITHUB_REF_NAME-arm64-v8a.apk" \
+            "shelly-$GITHUB_REF_NAME-armeabi-v7a.apk" "shelly-$GITHUB_REF_NAME-x86_64.apk" \
+            "shelly-$GITHUB_REF_NAME-linux-x64.tar.gz" --generate-notes

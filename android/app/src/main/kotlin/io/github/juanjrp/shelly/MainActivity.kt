@@ -42,6 +42,7 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/folder").setMethodCallHandler(folders)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/update").setMethodCallHandler { call, result ->
             when (call.method) {
+                "abis" -> result.success(Build.SUPPORTED_ABIS.toList())
                 "canInstall" -> result.success(
                     Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
                 )
