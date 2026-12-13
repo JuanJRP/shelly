@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelly/app/app.dart';
 import 'package:shelly/features/terminal/application/open_sessions.dart';
+import 'package:shelly/features/terminal/application/recent_targets.dart';
 import 'package:shelly/features/terminal/domain/quick_connect.dart';
 
 import '../../support/test_dependencies.dart';
@@ -34,5 +35,20 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Cerrar todas').last);
     await tester.pumpAndSettle();
     expect(container.read(openSessionsProvider), isEmpty);
+  });
+
+  testWidgets('recent quick connections can be dropped from the list', (tester) async {
+    await tester.pumpWidget(ProviderScope(overrides: testDependencies(), child: const ShellyApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sesiones'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.text('Sesiones').first));
+    await container.read(recentTargetsProvider.notifier).add('pi@nas.lan');
+    await tester.pumpAndSettle();
+    expect(find.text('pi@nas.lan'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Quitar pi@nas.lan'));
+    await tester.pumpAndSettle();
+    expect(find.text('pi@nas.lan'), findsNothing);
   });
 }

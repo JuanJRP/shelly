@@ -12,6 +12,7 @@ import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../application/open_sessions.dart';
+import '../../application/recent_targets.dart';
 import '../../domain/local_shell.dart';
 import '../../domain/quick_connect.dart';
 import '../view_models/terminal_view_model.dart';
@@ -34,8 +35,8 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
     super.dispose();
   }
 
-  Future<void> _connect() async {
-    final text = _target.text.trim();
+  Future<void> _connect([String? typed]) async {
+    final text = (typed ?? _target.text).trim();
     if (text.isEmpty) return;
     final hosts = switch (await ref.read(hostRepositoryProvider).getAll()) {
       Ok(:final value) => value,
@@ -62,6 +63,7 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
     if (!mounted) return;
     _target.clear();
     setState(() => _error = null);
+    await ref.read(recentTargetsProvider.notifier).add(text);
     await _open(hostId);
   }
 
@@ -112,6 +114,25 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
               style: ShellyText.caption.copyWith(color: _error == null ? ShellyColors.inkMuted : ShellyColors.danger),
             ),
           ),
+          if (ref.watch(recentTargetsProvider).value case final recent? when recent.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final target in recent)
+                    InputChip(
+                      avatar: const Icon(Icons.history, size: 16),
+                      label: Text(target, style: ShellyText.data),
+                      tooltip: 'Conectar a $target',
+                      onPressed: () => _connect(target),
+                      deleteButtonTooltipMessage: 'Quitar $target',
+                      onDeleted: () => ref.read(recentTargetsProvider.notifier).remove(target),
+                    ),
+                ],
+              ),
+            ),
           if (localSessionsSupported)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),

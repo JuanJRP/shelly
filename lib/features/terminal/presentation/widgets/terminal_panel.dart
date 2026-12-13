@@ -274,7 +274,7 @@ class _HistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final history = viewModel.history.reversed.toList();
+    final history = viewModel.history;
     if (history.isEmpty) {
       return const _Empty(text: 'Aquí salen los comandos que ejecutes en este host.');
     }
