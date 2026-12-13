@@ -12,7 +12,7 @@ import '../../../terminal/application/open_sessions.dart';
 import '../../application/use_cases/load_host_list.dart';
 import '../../domain/entities/host.dart';
 import '../widgets/group_editor.dart';
-import '../widgets/import_ssh_config.dart';
+import '../widgets/import_hosts.dart';
 import '../view_models/hosts_view_model.dart';
 import '../widgets/host_actions_sheet.dart';
 import '../widgets/host_tile.dart';
@@ -53,7 +53,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
           IconButton(
             tooltip: 'Importar ~/.ssh/config',
             icon: const Icon(Icons.file_download_outlined, color: ShellyColors.inkSecondary),
-            onPressed: () => showImportSshConfig(context, ref),
+            onPressed: () => showImportHosts(context),
           ),
           IconButton(
             tooltip: 'Nuevo host',

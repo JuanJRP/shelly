@@ -4,7 +4,7 @@ import 'package:shelly/features/hosts/application/use_cases/organize_hosts.dart'
 import 'package:shelly/features/hosts/application/use_cases/save_host.dart';
 import 'package:shelly/features/hosts/domain/entities/group.dart';
 import 'package:shelly/features/hosts/domain/entities/host.dart';
-import 'package:shelly/features/hosts/domain/ssh_config.dart';
+import 'package:shelly/features/hosts/domain/host_imports.dart';
 import 'package:shelly/features/hosts/domain/value_objects/hostname.dart';
 import 'package:shelly/features/hosts/infrastructure/vault_host_repository.dart';
 
@@ -40,8 +40,8 @@ Match host foo
   test('importing twice adds the hosts once', () async {
     final hosts = VaultHostRepository(MemoryVaultStore());
     const config = 'Host nas\n  HostName nas.lan\nHost bad\n  HostName "has space"\n';
-    expect(okValue(await ImportSshConfig(hosts)(config)), (added: 1, skipped: 1));
-    expect(okValue(await ImportSshConfig(hosts)(config)), (added: 0, skipped: 2));
+    expect(okValue(await ImportHosts(hosts)(HostImportFormat.sshConfig, config)), (added: 1, skipped: 1));
+    expect(okValue(await ImportHosts(hosts)(HostImportFormat.sshConfig, config)), (added: 0, skipped: 2));
   });
 
   test('hosts take what they leave empty from their group', () {

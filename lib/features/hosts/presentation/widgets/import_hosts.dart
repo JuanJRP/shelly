@@ -6,9 +6,10 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../security/application/security_providers.dart';
 import '../../application/hosts_providers.dart';
+import '../../domain/host_imports.dart';
 import '../view_models/hosts_view_model.dart';
 
-Future<void> showImportSshConfig(BuildContext context, WidgetRef ref) =>
+Future<void> showImportHosts(BuildContext context) =>
     showDialog<void>(context: context, builder: (_) => const _ImportDialog());
 
 class _ImportDialog extends ConsumerStatefulWidget {
@@ -20,6 +21,7 @@ class _ImportDialog extends ConsumerStatefulWidget {
 
 class _ImportDialogState extends ConsumerState<_ImportDialog> {
   final _config = TextEditingController();
+  var _format = HostImportFormat.sshConfig;
   String? _message;
   bool _busy = false;
 
@@ -37,7 +39,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
 
   Future<void> _import() async {
     setState(() => _busy = true);
-    final result = await ref.read(importSshConfigProvider)(_config.text);
+    final result = await ref.read(importHostsProvider)(_format, _config.text);
     if (!mounted) return;
     switch (result) {
       case Ok(value: (:final added, :final skipped)):
@@ -58,14 +60,28 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Importar ~/.ssh/config'),
+      title: const Text('Importar hosts'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            DropdownButton<HostImportFormat>(
+              value: _format,
+              isExpanded: true,
+              items: [
+                for (final format in HostImportFormat.values)
+                  DropdownMenuItem(
+                    value: format,
+                    child: Text(format.label, style: ShellyText.body),
+                  ),
+              ],
+              onChanged: (format) => setState(() => _format = format ?? _format),
+            ),
+            const SizedBox(height: 8),
             Text(
-              'Pega el archivo o ábrelo. Se importan alias, HostName, User y Port; las claves se importan aparte.',
+              'Pega el archivo o ábrelo. Se importan nombre, dirección, puerto y usuario; las claves se importan '
+              'aparte.',
               style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
             ),
             const SizedBox(height: 12),
@@ -75,7 +91,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
               maxLines: 12,
               autocorrect: false,
               style: ShellyText.terminal.copyWith(color: ShellyColors.ink, fontSize: 12),
-              decoration: const InputDecoration(hintText: 'Host nas\n  HostName nas.lan\n  User admin\n  Port 2222'),
+              decoration: InputDecoration(hintText: _format.hint),
             ),
             TextButton.icon(
               onPressed: _busy ? null : _openFile,
