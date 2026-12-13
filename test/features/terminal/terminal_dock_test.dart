@@ -85,4 +85,24 @@ void main() {
     await _settle(tester);
     expect(container.read(openSessionsProvider), hasLength(1));
   });
+
+  testWidgets('a dropped session reconnects from its card', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(overrides: testDependencies(localShell: _IdleLocalShell()), child: const ShellyApp()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sesiones'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.text('Sesiones').first));
+    final sessions = container.read(openSessionsProvider.notifier);
+    final id = sessions.open(localShellHostId);
+    sessions.setStatus(id, SessionStatus.disconnected);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Reconectar Sesión'));
+    await _settle(tester);
+
+    expect(sessions.byId(id)!.status, SessionStatus.connected);
+    expect(find.text('Este dispositivo'), findsWidgets);
+  });
 }
