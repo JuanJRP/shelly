@@ -43,6 +43,10 @@ import '../features/terminal/infrastructure/secure_storage_command_history.dart'
 import '../features/terminal/infrastructure/secure_storage_terminal_settings.dart';
 import '../features/terminal/domain/session_keeper.dart';
 import '../features/terminal/infrastructure/foreground_session_keeper.dart';
+import '../features/updates/application/updates_providers.dart';
+import '../features/updates/domain/updates.dart';
+import '../features/updates/infrastructure/github_release_source.dart';
+import '../features/updates/infrastructure/secure_storage_update_settings.dart';
 import '../features/vault/application/vault_providers.dart';
 import '../features/vault/domain/vault_store.dart';
 
@@ -63,6 +67,8 @@ List<Override> dependencies(
   TerminalSettingsStore? terminalSettings,
   LocalFiles? localFiles,
   CommandHistoryStore? commandHistory,
+  ReleaseSource? releases,
+  UpdateSettingsStore? updateSettings,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   cloudInventoryProvider.overrideWithValue(const HttpCloudInventory()),
@@ -99,4 +105,6 @@ List<Override> dependencies(
   localFilesProvider.overrideWithValue(localFiles ?? (_desktop ? const DirectoryLocalFiles() : const SafLocalFiles())),
   syncCryptoProvider.overrideWithValue(const Argon2SyncCrypto()),
   syncStateStoreProvider.overrideWithValue(syncState ?? const SecureStorageSyncState()),
+  releaseSourceProvider.overrideWithValue(releases ?? const GitHubReleaseSource()),
+  updateSettingsStoreProvider.overrideWithValue(updateSettings ?? const SecureStorageUpdateSettings()),
 ];
