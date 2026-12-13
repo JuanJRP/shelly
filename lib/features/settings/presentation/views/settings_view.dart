@@ -13,6 +13,8 @@ import '../../../security/domain/entities/security_settings.dart';
 import '../../../sync/application/sync_providers.dart';
 import '../../../terminal/application/terminal_settings_providers.dart';
 import '../../../terminal/domain/terminal_settings.dart';
+import '../../../updates/application/updates_providers.dart';
+import '../../../../shared/presentation/widgets/update_snack_bar.dart';
 
 final _biometricAvailableProvider = FutureProvider.autoDispose((ref) => ref.watch(biometricAuthProvider).isAvailable());
 
@@ -170,9 +172,47 @@ class SettingsView extends ConsumerWidget {
                     _Row(label: 'Registros guardados', value: '', onTap: () => context.push('/settings/logs')),
                   ],
                 ),
+                const SectionHeader('Actualizaciones'),
+                ShellyCard(
+                  children: [
+                    _Toggle(
+                      label: 'Buscar al abrir',
+                      detail: 'Una vez al día, en los releases de GitHub',
+                      value: ref.watch(updatesProvider).value?.checkOnStart ?? true,
+                      onChanged: (on) => ref.read(updatesProvider.notifier).setCheckOnStart(on),
+                    ),
+                    _Row(
+                      label: 'Buscar actualización',
+                      value: switch (ref.watch(appVersionProvider).value) {
+                        final version? => 'v$version',
+                        null => '',
+                      },
+                      onTap: () => _checkForUpdate(context, ref),
+                    ),
+                  ],
+                ),
               ],
             ),
     );
+  }
+}
+
+Future<void> _checkForUpdate(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.showSnackBar(const SnackBar(content: Text('Buscando actualización…')));
+  try {
+    final release = await ref.read(updatesProvider.notifier).check();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        release == null
+            ? const SnackBar(content: Text('Tienes la última versión'))
+            : updateSnackBar(release.version, release.download),
+      );
+  } on Object catch (e) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('No se pudo buscar: $e')));
   }
 }
 

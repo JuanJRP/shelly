@@ -12,6 +12,7 @@ import 'package:shelly/features/terminal/domain/command_history.dart';
 import 'package:shelly/features/terminal/domain/session_keeper.dart';
 import 'package:shelly/features/terminal/domain/terminal_settings.dart';
 import 'package:shelly/features/vault/domain/vault_store.dart';
+import 'package:shelly/features/updates/domain/updates.dart';
 
 import 'memory_vault_store.dart';
 
@@ -128,6 +129,21 @@ class NoSessionKeeper implements SessionKeeper {
   Future<void> alert(String title, String body) async {}
 }
 
+class NoReleases implements ReleaseSource {
+  @override
+  Future<AppRelease?> latest() async => null;
+}
+
+class MemoryUpdateSettings implements UpdateSettingsStore {
+  UpdateSettings saved = (checkOnStart: true, lastCheck: null);
+
+  @override
+  Future<UpdateSettings> load() async => saved;
+
+  @override
+  Future<void> save(UpdateSettings settings) async => saved = settings;
+}
+
 class _Unlocked extends AppLock {
   @override
   LockStatus build() => LockStatus.unlocked;
@@ -153,6 +169,8 @@ List<Override> testDependencies({
     sessionKeeper: NoSessionKeeper(),
     terminalSettings: MemoryTerminalSettings(),
     commandHistory: MemoryCommandHistory(),
+    releases: NoReleases(),
+    updateSettings: MemoryUpdateSettings(),
   ),
   if (!locked) appLockProvider.overrideWith(_Unlocked.new),
 ];

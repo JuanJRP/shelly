@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/security/application/security_providers.dart';
 import '../features/security/presentation/widgets/app_lock_gate.dart';
 import '../features/sync/application/sync_providers.dart';
 import '../features/terminal/application/open_sessions.dart';
 import '../features/terminal/presentation/view_models/terminal_view_model.dart';
+import '../features/updates/application/updates_providers.dart';
+import '../shared/presentation/widgets/update_snack_bar.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -17,6 +20,20 @@ class ShellyApp extends ConsumerStatefulWidget {
 
 class _ShellyAppState extends ConsumerState<ShellyApp> {
   final _router = createRouter();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  var _checkedForUpdate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // After unlocking, so the notice is not hidden behind the lock screen.
+    ref.listenManual(appLockProvider, fireImmediately: true, (_, status) async {
+      if (status != LockStatus.unlocked || _checkedForUpdate) return;
+      _checkedForUpdate = true;
+      final release = await ref.read(updatesProvider.notifier).checkIfDue();
+      if (release != null) _messenger.currentState?.showSnackBar(updateSnackBar(release.version, release.download));
+    });
+  }
 
   @override
   void dispose() {
@@ -41,6 +58,7 @@ class _ShellyAppState extends ConsumerState<ShellyApp> {
       title: 'Shelly',
       theme: shellyTheme,
       routerConfig: _router,
+      scaffoldMessengerKey: _messenger,
       debugShowCheckedModeBanner: false,
       builder: (_, child) => AppLockGate(child: child!),
     );
