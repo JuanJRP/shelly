@@ -50,6 +50,7 @@ VaultData hostToData(Host host) => {
   'jumpHostId': host.jumpHostId,
   'proxy': host.proxy,
   'agentForwarding': host.agentForwarding,
+  'mosh': host.mosh,
   'startupCommand': host.startupCommand,
   'tags': host.tags,
 };
@@ -77,6 +78,7 @@ Result<Host> hostFromData(String id, VaultData data) {
       jumpHostId: data['jumpHostId'] as String?,
       proxy: data['proxy'] as String?,
       agentForwarding: data['agentForwarding'] as bool? ?? false,
+      mosh: data['mosh'] as bool? ?? false,
       startupCommand: data['startupCommand'] as String?,
       tags: (data['tags']! as List<Object?>).cast<String>(),
     ),

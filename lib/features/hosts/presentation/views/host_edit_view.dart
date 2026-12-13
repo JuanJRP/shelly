@@ -34,6 +34,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   final _proxy = TextEditingController();
   String? _jumpHostId;
   bool _agentForwarding = false;
+  bool _mosh = false;
   String? _groupId;
   String? _identityId;
   ValidationFailure? _error;
@@ -63,6 +64,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       _proxy.text = host.proxy ?? '';
       _jumpHostId = host.jumpHostId;
       _agentForwarding = host.agentForwarding;
+      _mosh = host.mosh;
       _groupId = host.groupId;
       _identityId = host.identityId;
     }
@@ -82,6 +84,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       jumpHostId: _jumpHostId,
       proxy: _proxy.text,
       agentForwarding: _agentForwarding,
+      mosh: _mosh,
     ));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -194,6 +197,18 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 hint: group?.startupCommand ?? 'tmux new -A -s main',
                 mono: true,
                 helper: 'Se escribe al conectar',
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _mosh,
+                onChanged: (on) => setState(() => _mosh = on),
+                title: Text('Mosh', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                subtitle: Text(
+                  _errorFor('mosh') ?? 'Aguanta cambios de red y suspensiones; necesita mosh-server en el servidor',
+                  style: ShellyText.caption.copyWith(
+                    color: _errorFor('mosh') == null ? ShellyColors.inkMuted : ShellyColors.danger,
+                  ),
+                ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

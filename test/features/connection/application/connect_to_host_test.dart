@@ -50,6 +50,7 @@ class FakeConnector implements SshConnector {
     required List<SshHop> route,
     ProxyEndpoint? proxy,
     List<String> forwardedAgentKeys = const [],
+    bool mosh = false,
     required int columns,
     required int rows,
   }) async {

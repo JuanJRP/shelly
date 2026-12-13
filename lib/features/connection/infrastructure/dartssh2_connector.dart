@@ -10,6 +10,7 @@ import '../../../core/result.dart';
 import '../../hosts/domain/value_objects/proxy.dart';
 import '../domain/entities/port_forward_rule.dart';
 import '../domain/services/ssh_connector.dart';
+import 'mosh/mosh_session.dart';
 import 'proxy_socket.dart';
 
 class DartSsh2Connector implements SshConnector {
@@ -22,6 +23,7 @@ class DartSsh2Connector implements SshConnector {
     required List<SshHop> route,
     ProxyEndpoint? proxy,
     List<String> forwardedAgentKeys = const [],
+    bool mosh = false,
     required int columns,
     required int rows,
   }) async {
@@ -67,6 +69,12 @@ class DartSsh2Connector implements SshConnector {
         await client.authenticated;
       }
 
+      if (mosh) {
+        final moshSession = await _startMosh(clients.last, current.address, columns, rows);
+        closeAll();
+        return Ok(moshSession);
+      }
+
       final session = await clients.last.shell(
         pty: SSHPtyConfig(type: 'xterm-256color', width: columns, height: rows),
       );
@@ -86,6 +94,9 @@ class DartSsh2Connector implements SshConnector {
           _ => '$e',
         }),
       );
+    } on MoshException catch (e) {
+      closeAll();
+      return Err(ConnectionFailure(e.message));
     } on ProxyException catch (e) {
       closeAll();
       return Err(ConnectionFailure('Proxy: ${e.message}'));
@@ -98,6 +109,36 @@ class DartSsh2Connector implements SshConnector {
       return Err(ConnectionFailure('${current.address}:${current.port} no respondió'));
     }
   }
+}
+
+final _moshConnect = RegExp(r'MOSH CONNECT (\d+) ([A-Za-z0-9/+]{22})');
+
+/// Runs `mosh-server` over the SSH login, as the `mosh` script does, and connects to the port it prints.
+Future<MoshSession> _startMosh(SSHClient client, String address, int columns, int rows) async {
+  final server = await client.execute('mosh-server new -s -c 256 -l LANG=en_US.UTF-8');
+  final printed = StringBuffer();
+  void collect(Uint8List bytes) => printed.write(utf8.decode(bytes, allowMalformed: true));
+  final stdout = server.stdout.listen(collect);
+  final stderr = server.stderr.listen(collect);
+  try {
+    await server.done.timeout(const Duration(seconds: 15));
+  } on TimeoutException {
+    throw const MoshException('mosh-server no terminó de arrancar');
+  } finally {
+    await stdout.cancel();
+    await stderr.cancel();
+  }
+  final match = _moshConnect.firstMatch(printed.toString());
+  if (match == null) {
+    final output = printed.toString().trim();
+    throw MoshException(
+      server.exitCode == 127 || output.contains('not found')
+          ? 'mosh-server no está instalado en el servidor'
+          : 'mosh-server falló: ${output.split('\n').first}',
+    );
+  }
+  final addresses = await InternetAddress.lookup(address);
+  return MoshSession.connect(addresses.first, int.parse(match[1]!), match[2]!, columns: columns, rows: rows);
 }
 
 class _DartSsh2Shell implements ShellSession {

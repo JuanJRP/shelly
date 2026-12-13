@@ -41,6 +41,9 @@ abstract interface class SshConnector {
 
     /// Private keys the last server may use through agent forwarding; empty to not forward the agent.
     List<String> forwardedAgentKeys = const [],
+
+    /// Starts `mosh-server` on the last server and returns a Mosh session instead of the SSH shell.
+    bool mosh = false,
     required int columns,
     required int rows,
   });
