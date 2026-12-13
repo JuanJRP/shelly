@@ -156,6 +156,12 @@ class SettingsView extends ConsumerWidget {
                       onChanged: (on) => terminalSettings.change(haptics: on),
                     ),
                     _Toggle(
+                      label: 'Sugerir comandos',
+                      detail: 'Del historial de cada host y de los snippets, mientras escribes',
+                      value: terminal.suggestCommands,
+                      onChanged: (on) => terminalSettings.change(suggestCommands: on),
+                    ),
+                    _Toggle(
                       label: 'Registrar sesiones',
                       detail: 'Guarda la salida de cada sesión, cifrada, en este dispositivo',
                       value: terminal.logSessions,

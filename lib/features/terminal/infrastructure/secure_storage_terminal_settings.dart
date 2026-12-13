@@ -27,6 +27,7 @@ class SecureStorageTerminalSettings implements TerminalSettingsStore {
       ],
       haptics: data['haptics'] as bool? ?? defaults.haptics,
       logSessions: data['logSessions'] as bool? ?? defaults.logSessions,
+      suggestCommands: data['suggestCommands'] as bool? ?? defaults.suggestCommands,
     );
   }
 
@@ -40,6 +41,7 @@ class SecureStorageTerminalSettings implements TerminalSettingsStore {
       'keys': settings.keys,
       'haptics': settings.haptics,
       'logSessions': settings.logSessions,
+      'suggestCommands': settings.suggestCommands,
     }),
   );
 }

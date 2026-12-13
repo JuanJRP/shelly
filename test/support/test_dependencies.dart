@@ -8,6 +8,7 @@ import 'package:shelly/features/security/domain/entities/security_settings.dart'
 import 'package:shelly/features/security/domain/repositories/security_settings_repository.dart';
 import 'package:shelly/features/security/domain/services/security_services.dart';
 import 'package:shelly/features/sync/domain/sync.dart';
+import 'package:shelly/features/terminal/domain/command_history.dart';
 import 'package:shelly/features/terminal/domain/session_keeper.dart';
 import 'package:shelly/features/terminal/domain/terminal_settings.dart';
 import 'package:shelly/features/vault/domain/vault_store.dart';
@@ -109,6 +110,16 @@ class MemoryTerminalSettings implements TerminalSettingsStore {
   Future<void> save(TerminalSettings settings) async => saved = settings;
 }
 
+class MemoryCommandHistory implements CommandHistoryStore {
+  final saved = <String, List<String>>{};
+
+  @override
+  Future<List<String>> load(String hostId) async => saved[hostId] ?? const [];
+
+  @override
+  Future<void> save(String hostId, List<String> history) async => saved[hostId] = history;
+}
+
 class NoSessionKeeper implements SessionKeeper {
   @override
   Future<void> update(List<String> titles) async {}
@@ -141,6 +152,7 @@ List<Override> testDependencies({
     syncState: MemorySyncState(),
     sessionKeeper: NoSessionKeeper(),
     terminalSettings: MemoryTerminalSettings(),
+    commandHistory: MemoryCommandHistory(),
   ),
   if (!locked) appLockProvider.overrideWith(_Unlocked.new),
 ];

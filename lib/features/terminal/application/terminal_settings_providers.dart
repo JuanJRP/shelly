@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/command_history.dart';
 import '../domain/session_log.dart';
 import '../domain/terminal_settings.dart';
 
@@ -39,6 +40,7 @@ class TerminalSettingsController extends Notifier<TerminalSettings> {
     List<String>? keys,
     bool? haptics,
     bool? logSessions,
+    bool? suggestCommands,
   }) {
     _changed = true;
     state = (
@@ -48,6 +50,7 @@ class TerminalSettingsController extends Notifier<TerminalSettings> {
       keys: keys ?? state.keys,
       haptics: haptics ?? state.haptics,
       logSessions: logSessions ?? state.logSessions,
+      suggestCommands: suggestCommands ?? state.suggestCommands,
     );
     unawaited(ref.read(terminalSettingsStoreProvider).save(state));
   }
@@ -56,4 +59,9 @@ class TerminalSettingsController extends Notifier<TerminalSettings> {
 // Bound in app/dependencies.dart.
 final sessionLogStoreProvider = Provider<SessionLogStore>(
   (_) => throw UnimplementedError('sessionLogStoreProvider must be overridden'),
+);
+
+// Bound in app/dependencies.dart.
+final commandHistoryStoreProvider = Provider<CommandHistoryStore>(
+  (_) => throw UnimplementedError('commandHistoryStoreProvider must be overridden'),
 );

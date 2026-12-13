@@ -37,6 +37,9 @@ typedef TerminalSettings = ({
 
   /// Saves the output of every session, encrypted, to read it later.
   bool logSessions,
+
+  /// Suggests commands from the host's history and the snippets while typing.
+  bool suggestCommands,
 });
 
 const TerminalSettings defaultTerminalSettings = (
@@ -46,6 +49,7 @@ const TerminalSettings defaultTerminalSettings = (
   keys: defaultKeyBar,
   haptics: true,
   logSessions: false,
+  suggestCommands: true,
 );
 
 abstract interface class TerminalSettingsStore {

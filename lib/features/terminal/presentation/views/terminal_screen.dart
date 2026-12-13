@@ -193,6 +193,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
       keys: global.keys,
       haptics: global.haptics,
       logSessions: global.logSessions,
+      suggestCommands: global.suggestCommands,
     );
     final theme = terminalThemeFor(settings.theme);
     ref.listen(provider, (_, next) {
@@ -267,6 +268,29 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                 ],
               ),
             ),
+            if (state.status is Connected)
+              ValueListenableBuilder(
+                valueListenable: _viewModel.suggestions,
+                builder: (_, suggestions, _) => suggestions.isEmpty
+                    ? const SizedBox.shrink()
+                    : SizedBox(
+                        height: 40,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          children: [
+                            for (final command in suggestions)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6, top: 4),
+                                child: ActionChip(
+                                  label: Text(command, style: ShellyText.data.copyWith(color: ShellyColors.ink)),
+                                  onPressed: () => _viewModel.complete(command),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+              ),
             if (state.status is Connected)
               KeyBar(
                 ctrl: state.ctrl,
