@@ -5,6 +5,9 @@ import 'package:shelly/features/connection/domain/entities/port_forward_rule.dar
 import 'package:shelly/features/connection/domain/services/ssh_connector.dart';
 import 'package:shelly/features/terminal/application/open_sessions.dart';
 import 'package:shelly/features/terminal/domain/local_shell.dart';
+import 'package:shelly/features/hosts/application/hosts_providers.dart';
+import 'package:shelly/features/hosts/domain/entities/host.dart';
+import 'package:shelly/features/terminal/domain/terminal_settings.dart';
 import 'package:shelly/features/terminal/presentation/view_models/terminal_view_model.dart';
 
 import '../../support/test_dependencies.dart';
@@ -50,5 +53,38 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(local.shell.closed, isTrue);
+  });
+
+  test('a look picked in the session can be saved on the host', () async {
+    final container = ProviderContainer(overrides: testDependencies());
+    addTearDown(container.dispose);
+    final saved = await container.read(saveHostProvider)((
+      alias: 'nas',
+      address: 'nas.lan',
+      port: '22',
+      username: 'juan',
+      groupId: null,
+      identityId: null,
+      startupCommand: '',
+      tags: '',
+      jumpHostId: null,
+      proxy: '',
+      agentForwarding: false,
+      mosh: false,
+      telnet: false,
+      terminalTheme: null,
+      terminalFont: null,
+      encoding: null,
+      environment: '',
+    ));
+    final host = (saved as Ok<Host>).value;
+    final id = container.read(openSessionsProvider.notifier).open(host.id);
+    final viewModel = container.read(terminalViewModelProvider(id).notifier);
+
+    viewModel.setAppearance(theme: TerminalThemeId.paper);
+    expect(await viewModel.saveAppearanceForHost(), isA<Ok<void>>());
+
+    final hosts = (await container.read(hostRepositoryProvider).getAll() as Ok<List<Host>>).value;
+    expect(hosts.single.terminalTheme, 'paper');
   });
 }

@@ -12,8 +12,10 @@ import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../application/open_sessions.dart';
+import '../../domain/local_shell.dart';
 import '../../domain/quick_connect.dart';
 import '../view_models/terminal_view_model.dart';
+import '../widgets/new_session.dart';
 
 class SessionsView extends ConsumerStatefulWidget {
   const SessionsView({super.key});
@@ -60,6 +62,11 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
     if (!mounted) return;
     _target.clear();
     setState(() => _error = null);
+    await _open(hostId);
+  }
+
+  Future<void> _open(String hostId) async {
+    if (!mounted) return;
     await context.push('/terminal/${ref.read(openSessionsProvider.notifier).open(hostId)}');
   }
 
@@ -99,12 +106,33 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
         children: [
           _QuickConnect(controller: _target, onConnect: _connect),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 16),
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
             child: Text(
               _error ?? 'También acepta el alias de un host guardado.',
               style: ShellyText.caption.copyWith(color: _error == null ? ShellyColors.inkMuted : ShellyColors.danger),
             ),
           ),
+          if (localSessionsSupported)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.smartphone, size: 16),
+                    label: const Text('Shell local'),
+                    onPressed: () => _open(localShellHostId),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.usb, size: 16),
+                    label: const Text('Serial USB'),
+                    onPressed: () async {
+                      if (await pickSerialHostId(context, ref) case final id?) await _open(id);
+                    },
+                  ),
+                ],
+              ),
+            ),
           if (sessions.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 48),
