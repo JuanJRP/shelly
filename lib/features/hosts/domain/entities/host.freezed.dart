@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 mixin _$Host {
 
  String get id; String get alias; Hostname get address; Port get port; Protocol get protocol; String? get username; String? get identityId; String? get groupId; String? get jumpHostId;/// `socks5://` or `http://` URL the first connection goes through; see [parseProxy].
- String? get proxy; String? get startupCommand; List<String> get tags;
+ String? get proxy; bool get agentForwarding; String? get startupCommand; List<String> get tags;
 /// Create a copy of Host
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +26,16 @@ $HostCopyWith<Host> get copyWith => _$HostCopyWithImpl<Host>(this as Host, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other.tags, tags));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.agentForwarding, agentForwarding) || other.agentForwarding == agentForwarding)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other.tags, tags));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,startupCommand,const DeepCollectionEquality().hash(tags));
+int get hashCode => Object.hash(runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,agentForwarding,startupCommand,const DeepCollectionEquality().hash(tags));
 
 @override
 String toString() {
-  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, startupCommand: $startupCommand, tags: $tags)';
+  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, agentForwarding: $agentForwarding, startupCommand: $startupCommand, tags: $tags)';
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $HostCopyWith<$Res>  {
   factory $HostCopyWith(Host value, $Res Function(Host) _then) = _$HostCopyWithImpl;
 @useResult
 $Res call({
- String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, String? startupCommand, List<String> tags
+ String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, bool agentForwarding, String? startupCommand, List<String> tags
 });
 
 
@@ -63,7 +63,7 @@ class _$HostCopyWithImpl<$Res>
 
 /// Create a copy of Host
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? startupCommand = freezed,Object? tags = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? agentForwarding = null,Object? startupCommand = freezed,Object? tags = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,alias: null == alias ? _self.alias : alias // ignore: cast_nullable_to_non_nullable
@@ -75,7 +75,8 @@ as String?,identityId: freezed == identityId ? _self.identityId : identityId // 
 as String?,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as String?,jumpHostId: freezed == jumpHostId ? _self.jumpHostId : jumpHostId // ignore: cast_nullable_to_non_nullable
 as String?,proxy: freezed == proxy ? _self.proxy : proxy // ignore: cast_nullable_to_non_nullable
-as String?,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
+as String?,agentForwarding: null == agentForwarding ? _self.agentForwarding : agentForwarding // ignore: cast_nullable_to_non_nullable
+as bool,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
 as String?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
@@ -180,10 +181,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  String? startupCommand,  List<String> tags)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  String? startupCommand,  List<String> tags)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Host() when $default != null:
-return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.startupCommand,_that.tags);case _:
+return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.startupCommand,_that.tags);case _:
   return orElse();
 
 }
@@ -201,10 +202,10 @@ return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  String? startupCommand,  List<String> tags)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  String? startupCommand,  List<String> tags)  $default,) {final _that = this;
 switch (_that) {
 case _Host():
-return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.startupCommand,_that.tags);case _:
+return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.startupCommand,_that.tags);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -221,10 +222,10 @@ return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  String? startupCommand,  List<String> tags)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String alias,  Hostname address,  Port port,  Protocol protocol,  String? username,  String? identityId,  String? groupId,  String? jumpHostId,  String? proxy,  bool agentForwarding,  String? startupCommand,  List<String> tags)?  $default,) {final _that = this;
 switch (_that) {
 case _Host() when $default != null:
-return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.startupCommand,_that.tags);case _:
+return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_that.username,_that.identityId,_that.groupId,_that.jumpHostId,_that.proxy,_that.agentForwarding,_that.startupCommand,_that.tags);case _:
   return null;
 
 }
@@ -236,7 +237,7 @@ return $default(_that.id,_that.alias,_that.address,_that.port,_that.protocol,_th
 
 
 class _Host implements Host {
-  const _Host({required this.id, required this.alias, required this.address, this.port = Port.ssh, this.protocol = Protocol.ssh, this.username, this.identityId, this.groupId, this.jumpHostId, this.proxy, this.startupCommand, final  List<String> tags = const <String>[]}): _tags = tags;
+  const _Host({required this.id, required this.alias, required this.address, this.port = Port.ssh, this.protocol = Protocol.ssh, this.username, this.identityId, this.groupId, this.jumpHostId, this.proxy, this.agentForwarding = false, this.startupCommand, final  List<String> tags = const <String>[]}): _tags = tags;
   
 
 @override final  String id;
@@ -250,6 +251,7 @@ class _Host implements Host {
 @override final  String? jumpHostId;
 /// `socks5://` or `http://` URL the first connection goes through; see [parseProxy].
 @override final  String? proxy;
+@override@JsonKey() final  bool agentForwarding;
 @override final  String? startupCommand;
  final  List<String> _tags;
 @override@JsonKey() List<String> get tags {
@@ -269,16 +271,16 @@ _$HostCopyWith<_Host> get copyWith => __$HostCopyWithImpl<_Host>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other._tags, _tags));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Host&&(identical(other.id, id) || other.id == id)&&(identical(other.alias, alias) || other.alias == alias)&&(identical(other.address, address) || other.address == address)&&(identical(other.port, port) || other.port == port)&&(identical(other.protocol, protocol) || other.protocol == protocol)&&(identical(other.username, username) || other.username == username)&&(identical(other.identityId, identityId) || other.identityId == identityId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.jumpHostId, jumpHostId) || other.jumpHostId == jumpHostId)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&(identical(other.agentForwarding, agentForwarding) || other.agentForwarding == agentForwarding)&&(identical(other.startupCommand, startupCommand) || other.startupCommand == startupCommand)&&const DeepCollectionEquality().equals(other._tags, _tags));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,startupCommand,const DeepCollectionEquality().hash(_tags));
+int get hashCode => Object.hash(runtimeType,id,alias,address,port,protocol,username,identityId,groupId,jumpHostId,proxy,agentForwarding,startupCommand,const DeepCollectionEquality().hash(_tags));
 
 @override
 String toString() {
-  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, startupCommand: $startupCommand, tags: $tags)';
+  return 'Host(id: $id, alias: $alias, address: $address, port: $port, protocol: $protocol, username: $username, identityId: $identityId, groupId: $groupId, jumpHostId: $jumpHostId, proxy: $proxy, agentForwarding: $agentForwarding, startupCommand: $startupCommand, tags: $tags)';
 }
 
 
@@ -289,7 +291,7 @@ abstract mixin class _$HostCopyWith<$Res> implements $HostCopyWith<$Res> {
   factory _$HostCopyWith(_Host value, $Res Function(_Host) _then) = __$HostCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, String? startupCommand, List<String> tags
+ String id, String alias, Hostname address, Port port, Protocol protocol, String? username, String? identityId, String? groupId, String? jumpHostId, String? proxy, bool agentForwarding, String? startupCommand, List<String> tags
 });
 
 
@@ -306,7 +308,7 @@ class __$HostCopyWithImpl<$Res>
 
 /// Create a copy of Host
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? startupCommand = freezed,Object? tags = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? alias = null,Object? address = null,Object? port = null,Object? protocol = null,Object? username = freezed,Object? identityId = freezed,Object? groupId = freezed,Object? jumpHostId = freezed,Object? proxy = freezed,Object? agentForwarding = null,Object? startupCommand = freezed,Object? tags = null,}) {
   return _then(_Host(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,alias: null == alias ? _self.alias : alias // ignore: cast_nullable_to_non_nullable
@@ -318,7 +320,8 @@ as String?,identityId: freezed == identityId ? _self.identityId : identityId // 
 as String?,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as String?,jumpHostId: freezed == jumpHostId ? _self.jumpHostId : jumpHostId // ignore: cast_nullable_to_non_nullable
 as String?,proxy: freezed == proxy ? _self.proxy : proxy // ignore: cast_nullable_to_non_nullable
-as String?,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
+as String?,agentForwarding: null == agentForwarding ? _self.agentForwarding : agentForwarding // ignore: cast_nullable_to_non_nullable
+as bool,startupCommand: freezed == startupCommand ? _self.startupCommand : startupCommand // ignore: cast_nullable_to_non_nullable
 as String?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));

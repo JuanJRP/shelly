@@ -191,6 +191,21 @@ class _KeysViewState extends ConsumerState<KeysView> {
               onTap: () => Navigator.pop(context, 'install'),
             ),
             ListTile(
+              leading: Icon(
+                key.inAgent ? Icons.remove_circle_outline : Icons.add_circle_outline,
+                color: ShellyColors.ink,
+              ),
+              title: Text(
+                key.inAgent ? 'Quitar del agente SSH' : 'Añadir al agente SSH',
+                style: ShellyText.body.copyWith(color: ShellyColors.ink),
+              ),
+              subtitle: Text(
+                'Se ofrece al conectar y con agent forwarding',
+                style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+              ),
+              onTap: () => Navigator.pop(context, 'agent'),
+            ),
+            ListTile(
               leading: const Icon(Icons.delete_outline, color: ShellyColors.danger),
               title: Text('Eliminar', style: ShellyText.body.copyWith(color: ShellyColors.danger)),
               onTap: () => Navigator.pop(context, 'delete'),
@@ -207,6 +222,8 @@ class _KeysViewState extends ConsumerState<KeysView> {
         if (mounted) _snack('Clave pública copiada');
       case 'install':
         await _install(key);
+      case 'agent':
+        await ref.read(keysViewModelProvider.notifier).setInAgent(key, !key.inAgent);
       case 'delete':
         final confirmed = await showDialog<bool>(
           context: context,
@@ -274,7 +291,7 @@ class _KeyTile extends StatelessWidget {
             Text(sshKey.fingerprint, style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
             const SizedBox(height: 4),
             Text(
-              _count(identities, 'identidad', 'identidades'),
+              [_count(identities, 'identidad', 'identidades'), if (sshKey.inAgent) 'en el agente SSH'].join(' · '),
               style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
             ),
           ],

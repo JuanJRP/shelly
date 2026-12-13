@@ -18,6 +18,7 @@ typedef HostDraft = ({
   String tags,
   String? jumpHostId,
   String proxy,
+  bool agentForwarding,
 });
 
 class SaveHost {
@@ -60,6 +61,7 @@ class SaveHost {
       tags: parseTags(draft.tags),
       jumpHostId: draft.jumpHostId,
       proxy: proxy,
+      agentForwarding: draft.agentForwarding,
     );
 
     return switch (await _hosts.save(host)) {

@@ -24,6 +24,7 @@ abstract class Host with _$Host {
 
     /// `socks5://` or `http://` URL the first connection goes through; see [parseProxy].
     String? proxy,
+    @Default(false) bool agentForwarding,
     String? startupCommand,
     @Default(<String>[]) List<String> tags,
   }) = _Host;

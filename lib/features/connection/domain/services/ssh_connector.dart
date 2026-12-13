@@ -38,6 +38,9 @@ abstract interface class SshConnector {
   Future<Result<ShellSession>> connect({
     required List<SshHop> route,
     ProxyEndpoint? proxy,
+
+    /// Private keys the last server may use through agent forwarding; empty to not forward the agent.
+    List<String> forwardedAgentKeys = const [],
     required int columns,
     required int rows,
   });

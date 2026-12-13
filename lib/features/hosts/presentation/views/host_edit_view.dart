@@ -33,6 +33,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   final _tags = TextEditingController();
   final _proxy = TextEditingController();
   String? _jumpHostId;
+  bool _agentForwarding = false;
   String? _groupId;
   String? _identityId;
   ValidationFailure? _error;
@@ -61,6 +62,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       _tags.text = host.tags.join(', ');
       _proxy.text = host.proxy ?? '';
       _jumpHostId = host.jumpHostId;
+      _agentForwarding = host.agentForwarding;
       _groupId = host.groupId;
       _identityId = host.identityId;
     }
@@ -79,6 +81,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       tags: _tags.text,
       jumpHostId: _jumpHostId,
       proxy: _proxy.text,
+      agentForwarding: _agentForwarding,
     ));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -191,6 +194,16 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 hint: group?.startupCommand ?? 'tmux new -A -s main',
                 mono: true,
                 helper: 'Se escribe al conectar',
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _agentForwarding,
+                onChanged: (on) => setState(() => _agentForwarding = on),
+                title: Text('Agent forwarding', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                subtitle: Text(
+                  'El servidor puede usar las claves del agente SSH, como ssh -A',
+                  style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                ),
               ),
               if (form.host case final host?) PortForwardSection(hostId: host.id),
             ],

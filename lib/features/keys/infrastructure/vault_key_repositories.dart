@@ -24,6 +24,7 @@ class VaultSshKeyRepository implements SshKeyRepository {
           publicKey: data['publicKey']! as String,
           privateKey: data['privateKey']! as String,
           fingerprint: data['fingerprint']! as String,
+          inAgent: data['inAgent'] as bool? ?? false,
         ),
     ]),
   };
@@ -35,6 +36,7 @@ class VaultSshKeyRepository implements SshKeyRepository {
     'publicKey': key.publicKey,
     'privateKey': key.privateKey,
     'fingerprint': key.fingerprint,
+    'inAgent': key.inAgent,
   });
 
   @override

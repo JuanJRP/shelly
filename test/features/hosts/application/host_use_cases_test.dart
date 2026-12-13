@@ -21,6 +21,7 @@ HostDraft draft({String alias = '', String address = 'nas.lan', String port = '2
   tags: '',
   jumpHostId: null,
   proxy: '',
+  agentForwarding: false,
 );
 
 void main() {
@@ -56,27 +57,26 @@ void main() {
       final edit = draft(alias: 'nas', port: '2222');
 
       final edited = okValue(
-        await SaveHost(hosts)(
-          (
-            alias: edit.alias,
-            address: edit.address,
-            port: edit.port,
-            username: edit.username,
-            groupId: edit.groupId,
-            identityId: edit.identityId,
-            startupCommand: edit.startupCommand,
-            tags: edit.tags,
-            jumpHostId: 'bastion',
-            proxy: ' socks5://10.0.0.1:1080 ',
-          ),
-          existing: created,
-        ),
+        await SaveHost(hosts)((
+          alias: edit.alias,
+          address: edit.address,
+          port: edit.port,
+          username: edit.username,
+          groupId: edit.groupId,
+          identityId: edit.identityId,
+          startupCommand: edit.startupCommand,
+          tags: edit.tags,
+          jumpHostId: 'bastion',
+          proxy: ' socks5://10.0.0.1:1080 ',
+          agentForwarding: true,
+        ), existing: created),
       );
 
       expect(edited.id, created.id);
       expect(edited.port.value, 2222);
       expect(edited.jumpHostId, 'bastion');
       expect(edited.proxy, 'socks5://10.0.0.1:1080');
+      expect(edited.agentForwarding, isTrue);
       expect(okValue(await hosts.getAll()), hasLength(1));
     });
 
@@ -93,6 +93,7 @@ void main() {
         tags: d.tags,
         jumpHostId: null,
         proxy: 'ftp://proxy',
+        agentForwarding: false,
       ));
       expect(((result as Err).failure as ValidationFailure).field, 'proxy');
     });

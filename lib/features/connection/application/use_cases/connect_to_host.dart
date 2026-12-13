@@ -29,7 +29,9 @@ class ConnectToHost {
 
   /// Connects to [host], through its jump hosts first when it has them (each one's own jump host too).
   /// For every server the username comes from the host, then its identity, then [askUsername]. The identity's
-  /// key is offered first; its saved password is tried once and after that [askPassword] is asked.
+  /// key is offered first, then the keys in the agent; its saved password is tried once and after that
+  /// [askPassword] is asked. With agent forwarding the last server gets the agent's keys, or the identity's
+  /// key when the agent is empty.
   /// [confirmHostKey] is asked only when a server's key is new or differs from the remembered one; a confirmed
   /// key replaces whatever was remembered for that address and port. The proxy of the first server is used.
   Future<Result<ShellSession>> call(
@@ -58,21 +60,47 @@ class ConnectToHost {
         return Err(failure);
     }
 
+    final agentKeys = [
+      for (final key in keys)
+        if (key.inAgent) key,
+    ];
     final route = <SshHop>[];
+    SshKey? targetKey;
     for (final hop in chain) {
       final identity = identities.where((i) => i.id == hop.identityId).firstOrNull;
       final key = keys.where((k) => k.id == identity?.keyId).firstOrNull;
       final username = (hop.username ?? identity?.username ?? await askUsername(hop.alias))?.trim();
       if (username == null || username.isEmpty) return const Err(CancelledFailure());
-      route.add(_hop(hop, username, key, identity?.password, confirmHostKey, askPassword));
+      route.add(
+        _hop(
+          hop,
+          username,
+          [?key, ...agentKeys.where((k) => k.id != key?.id)],
+          identity?.password,
+          confirmHostKey,
+          askPassword,
+        ),
+      );
+      targetKey = key;
     }
+    final forwardedAgent = !host.agentForwarding
+        ? const <SshKey>[]
+        : agentKeys.isEmpty
+        ? [?targetKey]
+        : agentKeys;
 
     final proxyUrl = chain.first.proxy;
     final proxy = proxyUrl == null ? null : parseProxy(proxyUrl);
     if (proxyUrl != null && proxy == null) {
       return Err(ValidationFailure('El proxy de ${chain.first.alias} no es válido'));
     }
-    return _connector.connect(route: route, proxy: proxy, columns: columns, rows: rows);
+    return _connector.connect(
+      route: route,
+      proxy: proxy,
+      forwardedAgentKeys: [for (final key in forwardedAgent) key.privateKey],
+      columns: columns,
+      rows: rows,
+    );
   }
 
   /// Jump hosts outermost first, ending with [host]; each with its group's defaults applied.
@@ -103,7 +131,7 @@ class ConnectToHost {
   SshHop _hop(
     Host host,
     String username,
-    SshKey? key,
+    List<SshKey> keys,
     String? savedPassword,
     Future<bool> Function(String hostAlias, HostKeyPrompt prompt) confirmHostKey,
     Future<String?> Function(String target) askPassword,
@@ -115,7 +143,7 @@ class ConnectToHost {
       address: address,
       port: port,
       username: username,
-      privateKeys: [?key?.privateKey],
+      privateKeys: [for (final key in keys) key.privateKey],
       askPassword: () async {
         if (unusedPassword case final saved?) {
           unusedPassword = null;

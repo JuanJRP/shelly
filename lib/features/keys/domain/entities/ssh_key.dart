@@ -22,5 +22,8 @@ abstract class SshKey with _$SshKey {
     required String publicKey,
     required String privateKey,
     required String fingerprint,
+
+    /// Offered on every connection and to servers with agent forwarding, like a key added with `ssh-add`.
+    @Default(false) bool inAgent,
   }) = _SshKey;
 }
