@@ -51,6 +51,7 @@ class ConnectToHost {
       proxy: proxy,
       forwardedAgentKeys: forwardedAgentKeys,
       mosh: host.mosh,
+      environment: host.environment,
       columns: columns,
       rows: rows,
     ),

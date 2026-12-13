@@ -184,9 +184,16 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
   Widget build(BuildContext context) {
     final provider = terminalViewModelProvider(widget.sessionId);
     final sessionCount = ref.watch(openSessionsProvider.select((sessions) => sessions.length));
-    final settings = ref.watch(terminalSettingsProvider);
-    final theme = terminalThemeFor(settings.theme);
     final state = ref.watch(provider);
+    final global = ref.watch(terminalSettingsProvider);
+    final settings = (
+      theme: state.theme ?? global.theme,
+      font: state.font ?? global.font,
+      fontSize: global.fontSize,
+      keys: global.keys,
+      haptics: global.haptics,
+    );
+    final theme = terminalThemeFor(settings.theme);
     ref.listen(provider, (_, next) {
       if (next.status is ConnectionCancelled) _close();
     });

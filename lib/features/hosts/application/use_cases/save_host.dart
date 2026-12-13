@@ -20,7 +20,27 @@ typedef HostDraft = ({
   String proxy,
   bool agentForwarding,
   bool mosh,
+  String? terminalTheme,
+  String? terminalFont,
+  String? encoding,
+  String environment,
 });
+
+final _environmentName = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
+
+/// One `NAME=value` per line; null when a line is not one.
+Map<String, String>? parseEnvironment(String text) {
+  final environment = <String, String>{};
+  for (final line in text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty)) {
+    final equals = line.indexOf('=');
+    if (equals <= 0 || !_environmentName.hasMatch(line.substring(0, equals))) return null;
+    environment[line.substring(0, equals)] = line.substring(equals + 1);
+  }
+  return environment;
+}
+
+String formatEnvironment(Map<String, String> environment) =>
+    [for (final MapEntry(:key, :value) in environment.entries) '$key=$value'].join('\n');
 
 class SaveHost {
   const SaveHost(this._hosts);
@@ -45,6 +65,10 @@ class SaveHost {
     if (proxy != null && parseProxy(proxy) == null) {
       return const Err(ValidationFailure('Usa socks5://host:puerto o http://host:puerto', field: 'proxy'));
     }
+    final environment = parseEnvironment(draft.environment);
+    if (environment == null) {
+      return const Err(ValidationFailure('Una variable por línea, como LANG=es_ES.UTF-8', field: 'environment'));
+    }
     if (draft.mosh && (draft.jumpHostId != null || proxy != null)) {
       return const Err(ValidationFailure('Mosh va directo por UDP: sin salto ni proxy', field: 'mosh'));
     }
@@ -67,6 +91,10 @@ class SaveHost {
       proxy: proxy,
       agentForwarding: draft.agentForwarding,
       mosh: draft.mosh,
+      terminalTheme: draft.terminalTheme,
+      terminalFont: draft.terminalFont,
+      encoding: draft.encoding,
+      environment: environment,
     );
 
     return switch (await _hosts.save(host)) {

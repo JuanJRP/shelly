@@ -28,6 +28,16 @@ abstract class Host with _$Host {
 
     /// The SSH login only starts `mosh-server`; the session then runs over Mosh's UDP protocol.
     @Default(false) bool mosh,
+
+    /// Name of a terminal theme or font; null follows the app's terminal settings.
+    String? terminalTheme,
+    String? terminalFont,
+
+    /// `latin1` for servers that still use ISO-8859-1; null is UTF-8.
+    String? encoding,
+
+    /// Sent before the shell starts; servers only accept the names in their `AcceptEnv`.
+    @Default(<String, String>{}) Map<String, String> environment,
     String? startupCommand,
     @Default(<String>[]) List<String> tags,
   }) = _Host;

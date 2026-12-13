@@ -8,6 +8,9 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
+import '../../../../shared/presentation/widgets/section_header.dart';
+import '../../../terminal/domain/terminal_settings.dart';
+import '../../application/use_cases/save_host.dart';
 import '../../domain/entities/host.dart';
 import '../../application/use_cases/load_host_form.dart';
 import '../view_models/host_edit_view_model.dart';
@@ -32,6 +35,10 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   final _startupCommand = TextEditingController();
   final _tags = TextEditingController();
   final _proxy = TextEditingController();
+  final _environment = TextEditingController();
+  String? _terminalTheme;
+  String? _terminalFont;
+  String? _encoding;
   String? _jumpHostId;
   bool _agentForwarding = false;
   bool _mosh = false;
@@ -45,7 +52,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
 
   @override
   void dispose() {
-    for (final c in [_alias, _address, _port, _username, _startupCommand, _tags, _proxy]) {
+    for (final c in [_alias, _address, _port, _username, _startupCommand, _tags, _proxy, _environment]) {
       c.dispose();
     }
     super.dispose();
@@ -65,6 +72,10 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       _jumpHostId = host.jumpHostId;
       _agentForwarding = host.agentForwarding;
       _mosh = host.mosh;
+      _terminalTheme = host.terminalTheme;
+      _terminalFont = host.terminalFont;
+      _encoding = host.encoding;
+      _environment.text = formatEnvironment(host.environment);
       _groupId = host.groupId;
       _identityId = host.identityId;
     }
@@ -85,6 +96,10 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       proxy: _proxy.text,
       agentForwarding: _agentForwarding,
       mosh: _mosh,
+      terminalTheme: _terminalTheme,
+      terminalFont: _terminalFont,
+      encoding: _encoding,
+      environment: _environment.text,
     ));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -220,6 +235,42 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                   style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                 ),
               ),
+              const SizedBox(height: 8),
+              const SectionHeader('Terminal'),
+              PickerField(
+                label: 'Tema',
+                value: TerminalThemeId.values.asNameMap()[_terminalTheme]?.label ?? 'El de Ajustes',
+                onTap: () => _pickOption('Tema', _terminalTheme, {
+                  for (final theme in TerminalThemeId.values) theme.name: theme.label,
+                }, (value) => _terminalTheme = value),
+              ),
+              PickerField(
+                label: 'Fuente',
+                value: TerminalFont.values.asNameMap()[_terminalFont]?.label ?? 'La de Ajustes',
+                onTap: () => _pickOption(
+                  'Fuente',
+                  _terminalFont,
+                  {for (final font in TerminalFont.values) font.name: font.label},
+                  (value) => _terminalFont = value,
+                  defaultLabel: 'La de Ajustes',
+                ),
+              ),
+              PickerField(
+                label: 'Codificación',
+                value: _encoding == 'latin1' ? 'ISO-8859-1' : 'UTF-8',
+                onTap: () => _pickOption('Codificación', _encoding, {'latin1': 'ISO-8859-1'}, (value) {
+                  _encoding = value;
+                }, defaultLabel: 'UTF-8'),
+              ),
+              LabeledField(
+                label: 'Variables de entorno',
+                controller: _environment,
+                hint: 'LANG=es_ES.UTF-8',
+                mono: true,
+                maxLines: 3,
+                helper: 'Una por línea; el servidor solo acepta las de su AcceptEnv',
+                error: _errorFor('environment'),
+              ),
               if (form.host case final host?) PortForwardSection(hostId: host.id),
             ],
           ),
@@ -257,6 +308,26 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       ],
     );
     if (mounted && picked != null) setState(() => _jumpHostId = picked.value);
+  }
+
+  /// [options] maps stored values to labels; null keeps the default.
+  Future<void> _pickOption(
+    String title,
+    String? current,
+    Map<String, String> options,
+    void Function(String? value) apply, {
+    String defaultLabel = 'El de Ajustes',
+  }) async {
+    final picked = await showChoiceSheet<String?>(
+      context,
+      title: title,
+      choices: [
+        (value: null, label: defaultLabel, detail: null, selected: current == null),
+        for (final MapEntry(:key, :value) in options.entries)
+          (value: key, label: value, detail: null, selected: key == current),
+      ],
+    );
+    if (mounted && picked != null) setState(() => apply(picked.value));
   }
 
   Future<void> _pickGroup(HostForm form) async {
