@@ -25,11 +25,12 @@ class DartSsh2Connector implements SshConnector {
     ProxyEndpoint? proxy,
     List<String> forwardedAgentKeys = const [],
     bool mosh = false,
+    Map<String, String> environment = const {},
     required int columns,
     required int rows,
   }) => _open(route, proxy, forwardedAgentKeys, (clients) async {
     if (mosh) {
-      final moshSession = await _startMosh(clients.last, route.last.address, columns, rows);
+      final moshSession = await _startMosh(clients.last, route.last.address, environment, columns, rows);
       for (final client in clients.reversed) {
         unawaited(client.close());
       }
@@ -37,6 +38,7 @@ class DartSsh2Connector implements SshConnector {
     }
     final session = await clients.last.shell(
       pty: SSHPtyConfig(type: 'xterm-256color', width: columns, height: rows),
+      environment: environment,
     );
     return _DartSsh2Shell(clients, session);
   });
@@ -133,8 +135,18 @@ class DartSsh2Connector implements SshConnector {
 final _moshConnect = RegExp(r'MOSH CONNECT (\d+) ([A-Za-z0-9/+]{22})');
 
 /// Runs `mosh-server` over the SSH login, as the `mosh` script does, and connects to the port it prints.
-Future<MoshSession> _startMosh(SSHClient client, String address, int columns, int rows) async {
-  final server = await client.execute('mosh-server new -s -c 256 -l LANG=en_US.UTF-8');
+Future<MoshSession> _startMosh(
+  SSHClient client,
+  String address,
+  Map<String, String> environment,
+  int columns,
+  int rows,
+) async {
+  final variables = {
+    'LANG': 'en_US.UTF-8',
+    ...environment,
+  }.entries.map((variable) => "-l '${variable.key}=${variable.value.replaceAll("'", r"'\''")}'").join(' ');
+  final server = await client.execute('mosh-server new -s -c 256 $variables');
   final printed = StringBuffer();
   void collect(Uint8List bytes) => printed.write(utf8.decode(bytes, allowMalformed: true));
   final stdout = server.stdout.listen(collect);

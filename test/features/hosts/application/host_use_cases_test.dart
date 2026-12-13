@@ -23,6 +23,10 @@ HostDraft draft({String alias = '', String address = 'nas.lan', String port = '2
   proxy: '',
   agentForwarding: false,
   mosh: false,
+  terminalTheme: null,
+  terminalFont: null,
+  encoding: null,
+  environment: '',
 );
 
 void main() {
@@ -71,6 +75,10 @@ void main() {
           proxy: ' socks5://10.0.0.1:1080 ',
           agentForwarding: true,
           mosh: false,
+          terminalTheme: 'paper',
+          terminalFont: null,
+          encoding: 'latin1',
+          environment: 'LANG=es_ES.UTF-8\nTZ=Europe/Madrid',
         ), existing: created),
       );
 
@@ -79,6 +87,10 @@ void main() {
       expect(edited.jumpHostId, 'bastion');
       expect(edited.proxy, 'socks5://10.0.0.1:1080');
       expect(edited.agentForwarding, isTrue);
+      expect(edited.terminalTheme, 'paper');
+      expect(edited.encoding, 'latin1');
+      expect(edited.environment, {'LANG': 'es_ES.UTF-8', 'TZ': 'Europe/Madrid'});
+      expect(parseEnvironment('1BAD=x'), isNull);
       expect(okValue(await hosts.getAll()), hasLength(1));
     });
 
@@ -97,6 +109,10 @@ void main() {
         proxy: 'ftp://proxy',
         agentForwarding: false,
         mosh: false,
+        terminalTheme: null,
+        terminalFont: null,
+        encoding: null,
+        environment: '',
       ));
       expect(((result as Err).failure as ValidationFailure).field, 'proxy');
     });
@@ -116,6 +132,10 @@ void main() {
         proxy: '',
         agentForwarding: false,
         mosh: true,
+        terminalTheme: null,
+        terminalFont: null,
+        encoding: null,
+        environment: '',
       ));
       expect(((result as Err).failure as ValidationFailure).field, 'mosh');
     });

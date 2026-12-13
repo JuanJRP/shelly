@@ -76,6 +76,7 @@ abstract interface class SshConnector {
 
     /// Starts `mosh-server` on the last server and returns a Mosh session instead of the SSH shell.
     bool mosh = false,
+    Map<String, String> environment = const {},
     required int columns,
     required int rows,
   });

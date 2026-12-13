@@ -17,6 +17,7 @@ import '../../../snippets/application/snippets_providers.dart';
 import '../../application/open_sessions.dart';
 import '../../domain/modifiers.dart';
 import '../../domain/search.dart';
+import '../../domain/terminal_settings.dart';
 
 sealed class TerminalStatus {
   const TerminalStatus();
@@ -46,11 +47,32 @@ final class ConnectionCancelled extends TerminalStatus {
   const ConnectionCancelled();
 }
 
-typedef TerminalState = ({String title, TerminalStatus status, bool ctrl, bool alt});
+/// [theme] and [font] are the host's own, when it sets them.
+typedef TerminalState = ({
+  String title,
+  TerminalStatus status,
+  bool ctrl,
+  bool alt,
+  TerminalThemeId? theme,
+  TerminalFont? font,
+});
 
 extension on TerminalState {
-  TerminalState copyWith({String? title, TerminalStatus? status, bool? ctrl, bool? alt}) =>
-      (title: title ?? this.title, status: status ?? this.status, ctrl: ctrl ?? this.ctrl, alt: alt ?? this.alt);
+  TerminalState copyWith({
+    String? title,
+    TerminalStatus? status,
+    bool? ctrl,
+    bool? alt,
+    TerminalThemeId? theme,
+    TerminalFont? font,
+  }) => (
+    title: title ?? this.title,
+    status: status ?? this.status,
+    ctrl: ctrl ?? this.ctrl,
+    alt: alt ?? this.alt,
+    theme: theme ?? this.theme,
+    font: font ?? this.font,
+  );
 }
 
 abstract interface class ConnectionPrompts {
@@ -91,6 +113,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
   ShellSession? _session;
   StreamSubscription<String>? _output;
   bool _started = false;
+  bool _latin1 = false;
   int _reconnectAttempt = 0;
   Timer? _reconnect;
 
@@ -106,7 +129,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
       _closeSession();
       controller.dispose();
     });
-    return (title: '', status: const Connecting(), ctrl: false, alt: false);
+    return (title: '', status: const Connecting(), ctrl: false, alt: false, theme: null, font: null);
   }
 
   /// Connects the first time the session is shown; later visits find it already running.
@@ -135,7 +158,13 @@ class TerminalViewModel extends Notifier<TerminalState> {
       state = state.copyWith(status: const Disconnected('El host ya no existe'));
       return;
     }
-    state = state.copyWith(title: host.alias, status: const Connecting());
+    _latin1 = host.encoding == 'latin1';
+    state = state.copyWith(
+      title: host.alias,
+      status: const Connecting(),
+      theme: TerminalThemeId.values.asNameMap()[host.terminalTheme],
+      font: TerminalFont.values.asNameMap()[host.terminalFont],
+    );
     ref.read(openSessionsProvider.notifier).rename(sessionId, host.alias);
 
     final result = await ref.read(connectToHostProvider)(
@@ -169,7 +198,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
         ];
         if (ref.mounted && identical(_session, session)) {
           for (final command in commands) {
-            session.write(utf8.encode('$command\r'));
+            session.write(_encode('$command\r'));
           }
         }
       case Err(failure: CancelledFailure()):
@@ -241,7 +270,10 @@ class TerminalViewModel extends Notifier<TerminalState> {
   }
 
   /// Types [command] and Enter, as if the user had.
-  void run(String command) => _session?.write(utf8.encode('$command\r'));
+  void run(String command) => _session?.write(_encode('$command\r'));
+
+  /// Characters ISO-8859-1 cannot hold go out as `?`, as a Latin-1 terminal would send them.
+  List<int> _encode(String text) => _latin1 ? [for (final c in text.runes) c < 256 ? c : 0x3f] : utf8.encode(text);
 
   void paste(String text) => terminal.paste(text);
 
@@ -254,10 +286,13 @@ class TerminalViewModel extends Notifier<TerminalState> {
 
   void _attach(ShellSession session) {
     _session = session;
-    _output = session.output.transform(const Utf8Decoder(allowMalformed: true)).listen(terminal.write);
+    final Converter<List<int>, String> decoder = _latin1
+        ? const Latin1Decoder()
+        : const Utf8Decoder(allowMalformed: true);
+    _output = session.output.transform(decoder).listen(terminal.write);
     terminal.onOutput = (data) {
       final current = state;
-      session.write(utf8.encode(applyModifiers(data, ctrl: current.ctrl, alt: current.alt)));
+      session.write(_encode(applyModifiers(data, ctrl: current.ctrl, alt: current.alt)));
       if (current.ctrl || current.alt) state = current.copyWith(ctrl: false, alt: false);
     };
     terminal.onResize = (columns, rows, _, _) => session.resize(columns, rows);
