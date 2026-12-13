@@ -16,10 +16,6 @@ final class SwitchSession extends TerminalMenuAction {
   final String id;
 }
 
-final class RunSnippet extends TerminalMenuAction {
-  const RunSnippet();
-}
-
 final class SearchOutput extends TerminalMenuAction {
   const SearchOutput();
 }
@@ -45,10 +41,22 @@ Future<TerminalMenuAction?> showTerminalMenu(
   BuildContext context, {
   required String currentSessionId,
   required bool? split,
-}) => showModalBottomSheet<TerminalMenuAction>(
+}) => showGeneralDialog<TerminalMenuAction>(
   context: context,
-  isScrollControlled: true,
-  builder: (_) => _TerminalMenu(currentSessionId: currentSessionId, split: split),
+  barrierDismissible: true,
+  barrierLabel: 'Cerrar menú',
+  barrierColor: const Color(0x66050608),
+  transitionDuration: const Duration(milliseconds: 120),
+  pageBuilder: (_, _, _) => SafeArea(
+    child: Align(
+      alignment: Alignment.topRight,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 52, right: 10),
+        child: _TerminalMenu(currentSessionId: currentSessionId, split: split),
+      ),
+    ),
+  ),
+  transitionBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
 );
 
 class _TerminalMenu extends ConsumerWidget {
@@ -63,87 +71,155 @@ class _TerminalMenu extends ConsumerWidget {
     final fontSize = ref.watch(terminalSettingsProvider.select((s) => s.fontSize));
     final settings = ref.read(terminalSettingsProvider.notifier);
 
-    Widget item(IconData icon, String label, TerminalMenuAction action, {Color color = ShellyColors.ink}) => ListTile(
-      leading: Icon(icon, color: color == ShellyColors.ink ? ShellyColors.inkSecondary : color),
-      title: Text(label, style: ShellyText.body.copyWith(color: color)),
+    Widget row({required Widget child, required VoidCallback onTap, bool selected = false}) => Material(
+      color: selected ? ShellyColors.accent.withValues(alpha: 0.12) : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: child),
+        ),
+      ),
+    );
+    Widget item(IconData icon, String label, TerminalMenuAction action, {Color color = ShellyColors.ink}) => row(
       onTap: () => Navigator.pop(context, action),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(label, style: ShellyText.bodySmall.copyWith(color: color)),
+          ),
+        ],
+      ),
+    );
+    const divider = Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Divider(height: 1, thickness: 1, color: Color(0xFF2E333B)),
+    );
+    Widget stepper(String label, String tooltip, VoidCallback? onPressed) => SizedBox(
+      width: 36,
+      height: 34,
+      child: IconButton(
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Text(label, style: ShellyText.body.copyWith(fontSize: 18, color: ShellyColors.ink)),
+      ),
     );
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-              child: Text(
-                'SESIONES',
-                style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted, letterSpacing: 0.8),
-              ),
-            ),
-            for (final session in sessions)
-              ListTile(
-                leading: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(color: ShellyColors.success, shape: BoxShape.circle),
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        width: 264,
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - 120),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF363C46)),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF23272F), Color(0xFF1A1D23)],
+          ),
+          boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 48, offset: Offset(0, 24))],
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                child: Text(
+                  'SESIONES',
+                  style: ShellyText.overline.copyWith(fontSize: 11, color: ShellyColors.inkMuted),
                 ),
-                title: Text(
-                  session.title.isEmpty ? 'Conectando…' : session.title,
-                  style: ShellyText.body.copyWith(
-                    color: session.id == currentSessionId ? ShellyColors.accentLight : ShellyColors.ink,
+              ),
+              for (final session in sessions)
+                row(
+                  selected: session.id == currentSessionId,
+                  onTap: () =>
+                      Navigator.pop(context, session.id == currentSessionId ? null : SwitchSession(session.id)),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(color: ShellyColors.success, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          session.title.isEmpty ? 'Conectando…' : session.title,
+                          overflow: TextOverflow.ellipsis,
+                          style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
+                        ),
+                      ),
+                      if (session.id == currentSessionId) const Icon(Icons.check, size: 16, color: ShellyColors.accent),
+                    ],
                   ),
                 ),
-                trailing: session.id == currentSessionId ? const Icon(Icons.check, color: ShellyColors.accent) : null,
-                onTap: () => Navigator.pop(context, session.id == currentSessionId ? null : SwitchSession(session.id)),
-              ),
-            const Divider(color: ShellyColors.divider),
-            item(Icons.bolt_outlined, 'Snippets', const RunSnippet()),
-            item(Icons.search, 'Buscar en la salida', const SearchOutput()),
-            item(Icons.add, 'Nueva sesión', const NewSession()),
-            item(Icons.copy_all_outlined, 'Duplicar sesión', const DuplicateSession()),
-            if (split case final split?)
-              item(
-                split ? Icons.crop_square : Icons.vertical_split_outlined,
-                split ? 'Quitar división' : 'Dividir pantalla',
-                const ToggleSplit(),
-              ),
-            ListTile(
-              leading: const Icon(Icons.format_size, color: ShellyColors.inkSecondary),
-              title: Text('Tamaño de texto', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: 'Reducir',
-                    onPressed: fontSize > TerminalSettingsController.minFontSize
-                        ? () => settings.change(fontSize: fontSize - 0.5)
-                        : null,
-                    icon: const Icon(Icons.remove),
-                  ),
-                  SizedBox(
-                    width: 36,
-                    child: Text(
-                      fontSize.toStringAsFixed(fontSize % 1 == 0 ? 0 : 1),
-                      textAlign: TextAlign.center,
-                      style: ShellyText.body.copyWith(color: ShellyColors.ink),
+              divider,
+              item(Icons.add, 'Nueva sesión', const NewSession()),
+              item(Icons.copy_all_outlined, 'Duplicar sesión', const DuplicateSession()),
+              item(Icons.search, 'Buscar en la salida', const SearchOutput()),
+              if (split case final split?)
+                item(
+                  split ? Icons.crop_square : Icons.vertical_split_outlined,
+                  split ? 'Quitar división' : 'Dividir pantalla',
+                  const ToggleSplit(),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text('Tamaño de texto', style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink)),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Aumentar',
-                    onPressed: fontSize < TerminalSettingsController.maxFontSize
-                        ? () => settings.change(fontSize: fontSize + 0.5)
-                        : null,
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF14171B),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF2E333B)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          stepper(
+                            '−',
+                            'Reducir',
+                            fontSize > TerminalSettingsController.minFontSize
+                                ? () => settings.change(fontSize: fontSize - 0.5)
+                                : null,
+                          ),
+                          SizedBox(
+                            width: 34,
+                            child: Text(
+                              fontSize.toStringAsFixed(fontSize % 1 == 0 ? 0 : 1),
+                              textAlign: TextAlign.center,
+                              style: ShellyText.data.copyWith(fontSize: 13, color: ShellyColors.ink),
+                            ),
+                          ),
+                          stepper(
+                            '+',
+                            'Aumentar',
+                            fontSize < TerminalSettingsController.maxFontSize
+                                ? () => settings.change(fontSize: fontSize + 0.5)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Divider(color: ShellyColors.divider),
-            item(Icons.link_off, 'Desconectar', const Disconnect(), color: ShellyColors.danger),
-          ],
+              divider,
+              item(Icons.power_settings_new, 'Desconectar', const Disconnect(), color: ShellyColors.danger),
+            ],
+          ),
         ),
       ),
     );

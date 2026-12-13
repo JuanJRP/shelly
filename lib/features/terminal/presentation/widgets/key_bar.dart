@@ -98,8 +98,13 @@ class _KeyBarState extends State<KeyBar> {
 
     return Container(
       decoration: const BoxDecoration(
-        color: ShellyColors.surfaceSunken,
-        border: Border(top: BorderSide(color: ShellyColors.divider)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF1A1D23), Color(0xFF14171B)],
+        ),
+        border: Border(top: BorderSide(color: ShellyColors.border)),
+        boxShadow: [BoxShadow(color: Color(0x80000000), blurRadius: 20, offset: Offset(0, -8))],
       ),
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       child: Row(
