@@ -41,21 +41,23 @@ class ConnectToHost {
     required Future<String?> Function(String hostAlias) askUsername,
     required Future<bool> Function(String hostAlias, HostKeyPrompt prompt) confirmHostKey,
     required Future<String?> Function(String target) askPassword,
-  }) => _connect(
-    host,
-    askUsername,
-    confirmHostKey,
-    askPassword,
-    (route, proxy, forwardedAgentKeys) => _connector.connect(
-      route: route,
-      proxy: proxy,
-      forwardedAgentKeys: forwardedAgentKeys,
-      mosh: host.mosh,
-      environment: host.environment,
-      columns: columns,
-      rows: rows,
-    ),
-  );
+  }) => host.protocol == Protocol.telnet
+      ? _connector.telnet(address: host.address.value, port: host.port.value, columns: columns, rows: rows)
+      : _connect(
+          host,
+          askUsername,
+          confirmHostKey,
+          askPassword,
+          (route, proxy, forwardedAgentKeys) => _connector.connect(
+            route: route,
+            proxy: proxy,
+            forwardedAgentKeys: forwardedAgentKeys,
+            mosh: host.mosh,
+            environment: host.environment,
+            columns: columns,
+            rows: rows,
+          ),
+        );
 
   /// An SFTP session to [host], logging in the same way as [call]; Mosh does not apply.
   Future<Result<RemoteFiles>> files(
@@ -63,13 +65,15 @@ class ConnectToHost {
     required Future<String?> Function(String hostAlias) askUsername,
     required Future<bool> Function(String hostAlias, HostKeyPrompt prompt) confirmHostKey,
     required Future<String?> Function(String target) askPassword,
-  }) => _connect(
-    host,
-    askUsername,
-    confirmHostKey,
-    askPassword,
-    (route, proxy, _) => _connector.openFiles(route: route, proxy: proxy),
-  );
+  }) async => host.protocol == Protocol.telnet
+      ? const Err(ConnectionFailure('Telnet no tiene transferencia de archivos'))
+      : _connect(
+          host,
+          askUsername,
+          confirmHostKey,
+          askPassword,
+          (route, proxy, _) => _connector.openFiles(route: route, proxy: proxy),
+        );
 
   Future<Result<T>> _connect<T>(
     Host host,

@@ -42,6 +42,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   String? _jumpHostId;
   bool _agentForwarding = false;
   bool _mosh = false;
+  bool _telnet = false;
   String? _groupId;
   String? _identityId;
   ValidationFailure? _error;
@@ -72,6 +73,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       _jumpHostId = host.jumpHostId;
       _agentForwarding = host.agentForwarding;
       _mosh = host.mosh;
+      _telnet = host.protocol == Protocol.telnet;
       _terminalTheme = host.terminalTheme;
       _terminalFont = host.terminalFont;
       _encoding = host.encoding;
@@ -96,6 +98,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       proxy: _proxy.text,
       agentForwarding: _agentForwarding,
       mosh: _mosh,
+      telnet: _telnet,
       terminalTheme: _terminalTheme,
       terminalFont: _terminalFont,
       encoding: _encoding,
@@ -222,6 +225,23 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                   _errorFor('mosh') ?? 'Aguanta cambios de red y suspensiones; necesita mosh-server en el servidor',
                   style: ShellyText.caption.copyWith(
                     color: _errorFor('mosh') == null ? ShellyColors.inkMuted : ShellyColors.danger,
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _telnet,
+                onChanged: (on) => setState(() {
+                  _telnet = on;
+                  // Follow the protocol's usual port while the user has not chosen another.
+                  if (on && (_port.text.trim().isEmpty || _port.text.trim() == '22')) _port.text = '23';
+                  if (!on && _port.text.trim() == '23') _port.text = '22';
+                }),
+                title: Text('Telnet', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                subtitle: Text(
+                  _errorFor('telnet') ?? 'Sin cifrar: solo para equipos antiguos o de red que no tienen SSH',
+                  style: ShellyText.caption.copyWith(
+                    color: _errorFor('telnet') == null ? ShellyColors.inkMuted : ShellyColors.danger,
                   ),
                 ),
               ),

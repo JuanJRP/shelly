@@ -46,6 +46,14 @@ class FakeConnector implements SshConnector {
   List<String> get privateKeys => [for (final key in route.last.keys) key.privateKey];
 
   @override
+  Future<Result<ShellSession>> telnet({
+    required String address,
+    required int port,
+    required int columns,
+    required int rows,
+  }) async => const Err(ConnectionFailure('not used'));
+
+  @override
   Future<Result<RemoteFiles>> openFiles({required List<SshHop> route, ProxyEndpoint? proxy}) async =>
       const Err(ConnectionFailure('not used'));
 
