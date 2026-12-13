@@ -15,6 +15,7 @@ import '../../domain/entities/host.dart';
 import '../../application/use_cases/load_host_form.dart';
 import '../view_models/host_edit_view_model.dart';
 import '../widgets/port_forward_section.dart';
+import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
 
 const _newEntry = '\u0000new';
 
@@ -125,17 +126,19 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
     final form = ref.watch(hostEditViewModelProvider(widget.hostId));
     if (form case AsyncData(:final value)) _fill(value);
     return Scaffold(
-      body: SafeArea(
-        child: switch (form) {
-          AsyncData(:final value) => _buildForm(value),
-          AsyncError(:final error) => Center(
-            child: Text(
-              error is Failure ? error.message : 'No se pudo abrir el host',
-              style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
+      body: ShellyBackdrop(
+        child: SafeArea(
+          child: switch (form) {
+            AsyncData(:final value) => _buildForm(value),
+            AsyncError(:final error) => Center(
+              child: Text(
+                error is Failure ? error.message : 'No se pudo abrir el host',
+                style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
+              ),
             ),
-          ),
-          _ => const Center(child: CircularProgressIndicator()),
-        },
+            _ => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     );
   }

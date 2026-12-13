@@ -21,6 +21,7 @@ import '../../application/terminal_settings_providers.dart';
 import '../../domain/alerts.dart';
 import '../../domain/command_history.dart';
 import '../../domain/local_shell.dart';
+import '../../domain/serial.dart';
 import '../../domain/modifiers.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
@@ -164,7 +165,15 @@ class TerminalViewModel extends Notifier<TerminalState> {
     _closeSession();
     state = state.copyWith(status: const Connecting());
     final hostId = this.hostId;
-    if (hostId == localShellHostId) return _startLocalShell();
+    if (hostId == localShellHostId) {
+      return _startLocal(
+        'Este dispositivo',
+        () => ref.read(localShellProvider).start(columns: terminal.viewWidth, rows: terminal.viewHeight),
+      );
+    }
+    if (parseSerialHostId(hostId ?? '') case (:final deviceId, :final baud)) {
+      return _startLocal('Serial · $baud', () => ref.read(serialPortsProvider).open(deviceId, baud));
+    }
 
     final host = switch (await ref.read(loadHostFormProvider)(hostId)) {
       Ok(value: (host: final host?, :final groups, identities: _, jumpHosts: _)) => withGroupDefaults(
@@ -238,11 +247,12 @@ class TerminalViewModel extends Notifier<TerminalState> {
     }
   }
 
-  Future<void> _startLocalShell() async {
+  /// Sessions on this device itself, with no host to log in to: the local shell and serial lines.
+  Future<void> _startLocal(String title, Future<Result<ShellSession>> Function() open) async {
     _latin1 = false;
-    state = state.copyWith(title: 'Este dispositivo', status: const Connecting());
-    ref.read(openSessionsProvider.notifier).rename(sessionId, 'Este dispositivo');
-    final result = await ref.read(localShellProvider).start(columns: terminal.viewWidth, rows: terminal.viewHeight);
+    state = state.copyWith(title: title, status: const Connecting());
+    ref.read(openSessionsProvider.notifier).rename(sessionId, title);
+    final result = await open();
     if (!ref.mounted) {
       if (result case Ok(value: final session)) session.close();
       return;
