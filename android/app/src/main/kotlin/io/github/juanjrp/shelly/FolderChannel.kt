@@ -15,6 +15,7 @@ class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHa
     companion object {
         const val PICK_REQUEST = 4210
         const val OPEN_TEXT_REQUEST = 4211
+        const val PICK_FILES_REQUEST = 4212
     }
 
     private val io = Executors.newSingleThreadExecutor()
@@ -25,6 +26,14 @@ class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHa
         when (call.method) {
             "pick" -> pick(result)
             "openText" -> openText(result)
+            "pickFiles" -> pickFiles(result)
+            "copyUri" -> background(result) {
+                val source = Uri.parse(call.argument<String>("uri"))
+                activity.contentResolver.openInputStream(source)?.use { input ->
+                    java.io.File(call.argument<String>("path")!!).outputStream().use { input.copyTo(it) }
+                } ?: error("No se pudo abrir el archivo")
+                null
+            }
             "read" -> background(result) { read(Uri.parse(call.argument<String>("uri")), call.argument<String>("name")!!) }
             "write" -> background(result) {
                 write(Uri.parse(call.argument<String>("uri")), call.argument<String>("name")!!, call.argument<ByteArray>("bytes")!!)
@@ -73,6 +82,38 @@ class FolderChannel(private val activity: Activity) : MethodChannel.MethodCallHa
         pendingText = result
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
         activity.startActivityForResult(intent, OPEN_TEXT_REQUEST)
+    }
+
+    private var pendingFiles: MethodChannel.Result? = null
+
+    private fun pickFiles(result: MethodChannel.Result) {
+        pendingFiles?.success(null)
+        pendingFiles = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        activity.startActivityForResult(intent, PICK_FILES_REQUEST)
+    }
+
+    fun onFilesPicked(resultCode: Int, data: Intent?) {
+        val result = pendingFiles ?: return
+        pendingFiles = null
+        if (resultCode != Activity.RESULT_OK || data == null) return result.success(null)
+        val uris = data.clipData?.let { clip -> (0 until clip.itemCount).map { clip.getItemAt(it).uri } }
+            ?: listOfNotNull(data.data)
+        background(result) {
+            val columns = arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE)
+            uris.map { uri ->
+                var name: String? = null
+                var size = 0L
+                activity.contentResolver.query(uri, columns, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        name = cursor.getString(0)
+                        if (!cursor.isNull(1)) size = cursor.getLong(1)
+                    }
+                }
+                mapOf("uri" to uri.toString(), "name" to (name ?: uri.lastPathSegment ?: "archivo"), "size" to size)
+            }
+        }
     }
 
     fun onTextOpened(resultCode: Int, data: Intent?) {

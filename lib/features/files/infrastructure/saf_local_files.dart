@@ -26,6 +26,19 @@ class SafLocalFiles implements LocalFiles {
   }
 
   @override
+  Future<List<PickedFile>> pickFiles() async {
+    final picked = await _channel.invokeListMethod<Map<Object?, Object?>>('pickFiles');
+    return [
+      for (final file in picked ?? const <Map<Object?, Object?>>[])
+        (id: file['uri']! as String, name: file['name']! as String, size: file['size']! as int),
+    ];
+  }
+
+  @override
+  Future<Result<void>> copyPicked(String id, String path) =>
+      _guard(() => _channel.invokeMethod<void>('copyUri', {'uri': id, 'path': path}));
+
+  @override
   Future<LocalFolder?> savedFolder() async {
     final saved = await _storage.read(key: _folderKey);
     if (saved == null) return null;
