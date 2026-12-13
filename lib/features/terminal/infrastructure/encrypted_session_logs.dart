@@ -15,10 +15,7 @@ import '../domain/session_log.dart';
 /// One file per session made of AES-256-GCM records, each prefixed by its length. The first record holds the
 /// title and start time; the rest is output in the order it arrived. The key lives in the Keystore.
 class EncryptedSessionLogs implements SessionLogStore {
-  EncryptedSessionLogs({
-    this._storage = const FlutterSecureStorage(),
-    this._root = getApplicationSupportDirectory,
-  });
+  EncryptedSessionLogs({this._storage = const FlutterSecureStorage(), this._root = getApplicationSupportDirectory});
 
   static const _keyName = 'session_log_key';
 

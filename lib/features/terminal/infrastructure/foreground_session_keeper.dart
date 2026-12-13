@@ -15,4 +15,13 @@ class ForegroundSessionKeeper implements SessionKeeper {
       // Without the service sessions still work; Android may just close them sooner in the background.
     }
   }
+
+  @override
+  Future<void> alert(String title, String body) async {
+    try {
+      await _channel.invokeMethod<void>('alert', {'title': title, 'body': body});
+    } on PlatformException {
+      // Notifications denied or unavailable: the alert is simply not shown.
+    }
+  }
 }

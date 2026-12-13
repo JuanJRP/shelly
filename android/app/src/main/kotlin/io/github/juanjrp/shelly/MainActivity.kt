@@ -37,6 +37,10 @@ class MainActivity : FlutterFragmentActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/folder").setMethodCallHandler(folders)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/sessions").setMethodCallHandler { call, result ->
+            if (call.method == "alert") {
+                SessionService.alert(this, call.argument<String>("title")!!, call.argument<String>("body")!!)
+                return@setMethodCallHandler result.success(null)
+            }
             if (call.method != "update") return@setMethodCallHandler result.notImplemented()
             @Suppress("UNCHECKED_CAST")
             val titles = call.arguments as List<String>

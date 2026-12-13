@@ -112,6 +112,9 @@ class MemoryTerminalSettings implements TerminalSettingsStore {
 class NoSessionKeeper implements SessionKeeper {
   @override
   Future<void> update(List<String> titles) async {}
+
+  @override
+  Future<void> alert(String title, String body) async {}
 }
 
 class _Unlocked extends AppLock {

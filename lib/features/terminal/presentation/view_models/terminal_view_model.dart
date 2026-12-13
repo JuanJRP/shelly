@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xterm/xterm.dart';
 
@@ -15,8 +16,9 @@ import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../../snippets/application/snippets_providers.dart';
 import '../../application/open_sessions.dart';
-import '../../domain/modifiers.dart';
 import '../../application/terminal_settings_providers.dart';
+import '../../domain/alerts.dart';
+import '../../domain/modifiers.dart';
 import '../../domain/search.dart';
 import '../../domain/session_log.dart';
 import '../../domain/terminal_settings.dart';
@@ -127,6 +129,10 @@ class TerminalViewModel extends Notifier<TerminalState> {
 
   @override
   TerminalState build() {
+    terminal.onBell = () => _alert(null, 'Campana');
+    terminal.onPrivateOSC = (code, args) {
+      if (notificationRequest(code, args) case final request?) _alert(request.title, request.body);
+    };
     ref.onDispose(() {
       _reconnect?.cancel();
       _closeSession();
@@ -236,6 +242,22 @@ class TerminalViewModel extends Notifier<TerminalState> {
     _closeSession();
     ref.read(openSessionsProvider.notifier).close(sessionId);
     ref.invalidateSelf();
+  }
+
+  static const _alertGap = Duration(seconds: 5);
+  DateTime? _lastAlert;
+
+  /// A short vibration when this session is on screen; otherwise a notification, at most one every few seconds.
+  void _alert(String? title, String body) {
+    final visible = prompts is! NoPrompts && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    if (visible) {
+      unawaited(HapticFeedback.vibrate());
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastAlert != null && now.difference(_lastAlert!) < _alertGap) return;
+    _lastAlert = now;
+    unawaited(ref.read(sessionKeeperProvider).alert(title == null ? state.title : '${state.title}: $title', body));
   }
 
   void toggleCtrl() => state = state.copyWith(ctrl: !state.ctrl);

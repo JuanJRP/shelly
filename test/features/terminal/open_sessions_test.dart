@@ -8,6 +8,9 @@ class RecordingKeeper implements SessionKeeper {
 
   @override
   Future<void> update(List<String> titles) async => updates.add(titles);
+
+  @override
+  Future<void> alert(String title, String body) async {}
 }
 
 void main() {
