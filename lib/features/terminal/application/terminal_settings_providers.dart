@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/session_log.dart';
 import '../domain/terminal_settings.dart';
 
 // Bound in app/dependencies.dart.
@@ -31,7 +32,14 @@ class TerminalSettingsController extends Notifier<TerminalSettings> {
     if (saved != null && ref.mounted && !_changed) state = saved;
   }
 
-  void change({TerminalThemeId? theme, TerminalFont? font, double? fontSize, List<String>? keys, bool? haptics}) {
+  void change({
+    TerminalThemeId? theme,
+    TerminalFont? font,
+    double? fontSize,
+    List<String>? keys,
+    bool? haptics,
+    bool? logSessions,
+  }) {
     _changed = true;
     state = (
       theme: theme ?? state.theme,
@@ -39,7 +47,13 @@ class TerminalSettingsController extends Notifier<TerminalSettings> {
       fontSize: (fontSize ?? state.fontSize).clamp(minFontSize, maxFontSize),
       keys: keys ?? state.keys,
       haptics: haptics ?? state.haptics,
+      logSessions: logSessions ?? state.logSessions,
     );
     unawaited(ref.read(terminalSettingsStoreProvider).save(state));
   }
 }
+
+// Bound in app/dependencies.dart.
+final sessionLogStoreProvider = Provider<SessionLogStore>(
+  (_) => throw UnimplementedError('sessionLogStoreProvider must be overridden'),
+);

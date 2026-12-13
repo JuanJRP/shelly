@@ -34,6 +34,9 @@ typedef TerminalSettings = ({
   double fontSize,
   List<String> keys,
   bool haptics,
+
+  /// Saves the output of every session, encrypted, to read it later.
+  bool logSessions,
 });
 
 const TerminalSettings defaultTerminalSettings = (
@@ -42,6 +45,7 @@ const TerminalSettings defaultTerminalSettings = (
   fontSize: 12.5,
   keys: defaultKeyBar,
   haptics: true,
+  logSessions: false,
 );
 
 abstract interface class TerminalSettingsStore {

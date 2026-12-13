@@ -155,6 +155,13 @@ class SettingsView extends ConsumerWidget {
                       value: terminal.haptics,
                       onChanged: (on) => terminalSettings.change(haptics: on),
                     ),
+                    _Toggle(
+                      label: 'Registrar sesiones',
+                      detail: 'Guarda la salida de cada sesión, cifrada, en este dispositivo',
+                      value: terminal.logSessions,
+                      onChanged: (on) => terminalSettings.change(logSessions: on),
+                    ),
+                    _Row(label: 'Registros guardados', value: '', onTap: () => context.push('/settings/logs')),
                   ],
                 ),
               ],
