@@ -10,13 +10,23 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../hosts/application/hosts_providers.dart';
+import '../../../vault/application/vault_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../application/open_sessions.dart';
 import '../../application/recent_targets.dart';
+import '../../domain/host_suggestions.dart';
 import '../../domain/local_shell.dart';
 import '../../domain/quick_connect.dart';
 import '../view_models/terminal_view_model.dart';
 import '../widgets/new_session.dart';
+
+final _savedHostsProvider = FutureProvider<List<Host>>((ref) async {
+  ref.watch(vaultRevisionProvider);
+  return switch (await ref.watch(hostRepositoryProvider).getAll()) {
+    Ok(:final value) => value,
+    Err() => const <Host>[],
+  };
+});
 
 class SessionsView extends ConsumerStatefulWidget {
   const SessionsView({super.key});
@@ -28,6 +38,12 @@ class SessionsView extends ConsumerStatefulWidget {
 class _SessionsViewState extends ConsumerState<SessionsView> {
   final _target = TextEditingController();
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _target.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -107,6 +123,22 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           _QuickConnect(controller: _target, onConnect: _connect),
+          for (final host in suggestHosts(ref.watch(_savedHostsProvider).value ?? const [], _target.text))
+            // The page sits on the app's backdrop; ink needs a Material of its own to show over it.
+            Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.dns_outlined, size: 18, color: ShellyColors.inkMuted),
+                title: Text(host.alias, style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink)),
+                subtitle: Text(hostTarget(host), style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
+                onTap: () {
+                  _target.clear();
+                  setState(() => _error = null);
+                  _open(host.id);
+                },
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
             child: Text(
