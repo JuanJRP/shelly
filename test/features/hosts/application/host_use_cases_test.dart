@@ -58,6 +58,13 @@ void main() {
       expect(host.alias, 'nas.lan');
     });
 
+    test('editing keeps the detected system unless the address changes', () async {
+      final created = okValue(await SaveHost(hosts)(draft())).copyWith(system: 'debian');
+
+      expect(okValue(await SaveHost(hosts)(draft(alias: 'nas'), existing: created)).system, 'debian');
+      expect(okValue(await SaveHost(hosts)(draft(address: 'pi.lan'), existing: created)).system, isNull);
+    });
+
     test('editing keeps the id and saves the jump host and proxy', () async {
       final created = okValue(await SaveHost(hosts)(draft()));
       final edit = draft(alias: 'nas', port: '2222');

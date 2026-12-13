@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../value_objects/hostname.dart';
 import '../value_objects/proxy.dart';
+import '../host_system.dart';
 import 'group.dart';
 import '../value_objects/port.dart';
 
@@ -40,6 +41,9 @@ abstract class Host with _$Host {
     @Default(<String, String>{}) Map<String, String> environment,
     String? startupCommand,
     @Default(<String>[]) List<String> tags,
+
+    /// Seen at the last connection; see [systemFromInfo].
+    String? system,
   }) = _Host;
 }
 

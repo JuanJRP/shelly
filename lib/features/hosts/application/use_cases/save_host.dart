@@ -100,6 +100,7 @@ class SaveHost {
       terminalFont: draft.terminalFont,
       encoding: draft.encoding,
       environment: environment,
+      system: address.value == existing?.address ? existing?.system : null,
     );
 
     return switch (await _hosts.save(host)) {
