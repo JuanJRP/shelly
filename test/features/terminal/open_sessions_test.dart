@@ -5,6 +5,10 @@ import 'package:shelly/features/terminal/domain/session_keeper.dart';
 
 class RecordingKeeper implements SessionKeeper {
   final updates = <List<String>>[];
+  void Function()? disconnectAll;
+
+  @override
+  void onDisconnectAll(void Function() handler) => disconnectAll = handler;
 
   @override
   Future<void> update(List<String> titles) async => updates.add(titles);
@@ -33,5 +37,31 @@ void main() {
     expect(container.read(openSessionsProvider), isEmpty);
     expect(keeper.updates.last, isEmpty);
     expect(keeper.updates[2], ['', 'web']);
+  });
+
+  test('keeps the status of each session', () {
+    final container = ProviderContainer(overrides: [sessionKeeperProvider.overrideWithValue(RecordingKeeper())]);
+    addTearDown(container.dispose);
+    final sessions = container.read(openSessionsProvider.notifier);
+
+    final id = sessions.open('web');
+    expect(sessions.byId(id)!.status, SessionStatus.connecting);
+
+    sessions.setStatus(id, SessionStatus.connected);
+    expect(sessions.byId(id)!.status, SessionStatus.connected);
+  });
+
+  test('the notification button closes every session', () {
+    final keeper = RecordingKeeper();
+    final container = ProviderContainer(overrides: [sessionKeeperProvider.overrideWithValue(keeper)]);
+    addTearDown(container.dispose);
+    container.read(openSessionsProvider.notifier)
+      ..open('web')
+      ..open('db');
+
+    keeper.disconnectAll!();
+
+    expect(container.read(openSessionsProvider), isEmpty);
+    expect(keeper.updates.last, isEmpty);
   });
 }

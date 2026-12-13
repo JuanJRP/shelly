@@ -23,4 +23,15 @@ void main() {
 
     expect(okValue(await repository.getAll()), [host]);
   });
+
+  test('keeps the detected system and loads older hosts without one', () async {
+    final store = MemoryVaultStore();
+    final repository = VaultHostRepository(store);
+    final host = Host(id: 'h1', alias: 'pi', address: okValue(Hostname.create('pi.lan')), system: 'raspberrypi');
+    okValue(await repository.save(host));
+    expect(okValue(await repository.getAll()), [host]);
+
+    final data = hostToData(host)..remove('system');
+    expect(okValue(hostFromData('h1', data)).system, isNull);
+  });
 }

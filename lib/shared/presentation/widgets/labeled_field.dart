@@ -97,23 +97,52 @@ class FormHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onAction != null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
       child: Row(
         children: [
-          TextButton(
+          IconButton(
+            tooltip: 'Cancelar',
             onPressed: () => Navigator.pop(context),
-            style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-            child: const Text('Cancelar'),
+            icon: const Icon(Icons.close, size: 20, color: ShellyColors.inkSecondary),
           ),
+          const SizedBox(width: 4),
           Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: ShellyText.title.copyWith(color: ShellyColors.ink),
+            child: Text(title, style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+          ),
+          Opacity(
+            opacity: enabled ? 1 : 0.5,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [ShellyColors.accentLight, ShellyColors.accentDark],
+                ),
+                boxShadow: enabled
+                    ? const [BoxShadow(color: Color(0x47F0A43A), blurRadius: 18, offset: Offset(0, 6))]
+                    : null,
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: onAction,
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    alignment: Alignment.center,
+                    child: Text(
+                      actionLabel,
+                      style: ShellyText.bodySmall.copyWith(color: ShellyColors.onAccent, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-          TextButton(onPressed: onAction, child: Text(actionLabel)),
         ],
       ),
     );

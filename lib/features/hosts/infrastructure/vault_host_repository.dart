@@ -57,6 +57,7 @@ VaultData hostToData(Host host) => {
   'environment': host.environment,
   'startupCommand': host.startupCommand,
   'tags': host.tags,
+  'system': host.system,
 };
 
 Result<Host> hostFromData(String id, VaultData data) {
@@ -89,6 +90,7 @@ Result<Host> hostFromData(String id, VaultData data) {
       environment: (data['environment'] as Map<String, Object?>?)?.cast<String, String>() ?? const {},
       startupCommand: data['startupCommand'] as String?,
       tags: (data['tags']! as List<Object?>).cast<String>(),
+      system: data['system'] as String?,
     ),
   );
 }

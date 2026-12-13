@@ -41,6 +41,7 @@ import '../features/terminal/domain/terminal_settings.dart';
 import '../features/terminal/domain/command_history.dart';
 import '../features/terminal/infrastructure/encrypted_session_logs.dart';
 import '../features/terminal/infrastructure/pty_local_shell.dart';
+import '../features/terminal/domain/local_shell.dart';
 import '../features/terminal/infrastructure/secure_storage_command_history.dart';
 import '../features/terminal/infrastructure/secure_storage_terminal_settings.dart';
 import '../features/terminal/domain/session_keeper.dart';
@@ -73,6 +74,7 @@ List<Override> dependencies(
   CommandHistoryStore? commandHistory,
   ReleaseSource? releases,
   UpdateSettingsStore? updateSettings,
+  LocalShell? localShell,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   cloudInventoryProvider.overrideWithValue(const HttpCloudInventory()),
@@ -100,7 +102,7 @@ List<Override> dependencies(
   ),
   gitTransportProvider.overrideWithValue(const GitSshTransport()),
   terminalSettingsStoreProvider.overrideWithValue(terminalSettings ?? const SecureStorageTerminalSettings()),
-  localShellProvider.overrideWithValue(const PtyLocalShell()),
+  localShellProvider.overrideWithValue(localShell ?? const PtyLocalShell()),
   serialPortsProvider.overrideWithValue(_desktop ? const TtySerialPorts() : const UsbSerialPorts()),
   commandHistoryStoreProvider.overrideWithValue(commandHistory ?? const SecureStorageCommandHistory()),
   sessionLogStoreProvider.overrideWithValue(EncryptedSessionLogs()),

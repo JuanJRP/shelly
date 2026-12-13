@@ -24,6 +24,11 @@ class MainActivity : FlutterFragmentActivity() {
         if (requestCode == FolderChannel.OPEN_TEXT_REQUEST) folders.onTextOpened(resultCode, data)
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        SessionService.onDisconnectAll = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/window").setMethodCallHandler { call, result ->
@@ -62,7 +67,9 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/sessions").setMethodCallHandler { call, result ->
+        val sessions = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shelly/sessions")
+        SessionService.onDisconnectAll = { sessions.invokeMethod("disconnectAll", null) }
+        sessions.setMethodCallHandler { call, result ->
             if (call.method == "alert") {
                 SessionService.alert(this, call.argument<String>("title")!!, call.argument<String>("body")!!)
                 return@setMethodCallHandler result.success(null)

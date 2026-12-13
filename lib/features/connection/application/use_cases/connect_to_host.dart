@@ -2,6 +2,7 @@ import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
 import '../../../hosts/domain/entities/group.dart';
 import '../../../hosts/domain/entities/host.dart';
+import '../../../hosts/domain/host_system.dart';
 import '../../../hosts/domain/repositories/group_repository.dart';
 import '../../../hosts/domain/repositories/host_repository.dart';
 import '../../../hosts/domain/value_objects/proxy.dart';
@@ -16,7 +17,15 @@ import '../../domain/services/ssh_connector.dart';
 typedef HostKeyPrompt = ({PresentedHostKey presented, String? previousFingerprint});
 
 class ConnectToHost {
-  const ConnectToHost(this._connector, this._knownHosts, this._identities, this._keys, this._hosts, this._groups);
+  const ConnectToHost(
+    this._connector,
+    this._knownHosts,
+    this._identities,
+    this._keys,
+    this._hosts,
+    this._groups, {
+    this._onHostUpdated,
+  });
 
   static const _maxJumps = 5;
 
@@ -26,6 +35,9 @@ class ConnectToHost {
   final SshKeyRepository _keys;
   final HostRepository _hosts;
   final GroupRepository _groups;
+
+  /// Called after the system seen on connecting is saved, so the host list reloads.
+  final void Function()? _onHostUpdated;
 
   /// Connects to [host], through its jump hosts first when it has them (each one's own jump host too).
   /// For every server the username comes from the host, then its identity, then [askUsername]. The identity's
@@ -56,8 +68,20 @@ class ConnectToHost {
             environment: host.environment,
             columns: columns,
             rows: rows,
+            onSystemInfo: (output) => _rememberSystem(host.id, output),
           ),
         );
+
+  /// Saves it on the stored host rather than [call]'s copy, which may carry its group's values or be stale.
+  Future<void> _rememberSystem(String hostId, String output) async {
+    final system = systemFromInfo(output);
+    if (system == null) return;
+    if (await _hosts.getAll() case Ok(value: final hosts)) {
+      final stored = hosts.where((h) => h.id == hostId).firstOrNull;
+      if (stored == null || stored.system == system) return;
+      if (await _hosts.save(stored.copyWith(system: system)) is Ok) _onHostUpdated?.call();
+    }
+  }
 
   /// An SFTP session to [host], logging in the same way as [call]; Mosh does not apply.
   Future<Result<RemoteFiles>> files(

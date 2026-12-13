@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../value_objects/hostname.dart';
 import '../value_objects/proxy.dart';
+import '../host_system.dart';
 import 'group.dart';
 import '../value_objects/port.dart';
 
@@ -40,6 +41,9 @@ abstract class Host with _$Host {
     @Default(<String, String>{}) Map<String, String> environment,
     String? startupCommand,
     @Default(<String>[]) List<String> tags,
+
+    /// Seen at the last connection; see [systemFromInfo].
+    String? system,
   }) = _Host;
 }
 
@@ -49,6 +53,18 @@ String hostTarget(Host host) {
   final port = host.port.value == 22 ? '' : ':${host.port.value}';
   return '$user${host.address.value}$port';
 }
+
+/// The line under the alias in the host list, like `SSH · juanjrp · Ubuntu`.
+String hostSummary(Host host, {String? username, String? systemName, String? via}) => [
+  switch (host.protocol) {
+    Protocol.telnet => 'Telnet',
+    _ when host.mosh => 'Mosh',
+    _ => 'SSH',
+  },
+  ?username,
+  ?systemName,
+  if (via != null) 'vía $via',
+].join(' · ');
 
 /// The host as it connects: what it leaves empty comes from its group.
 Host withGroupDefaults(Host host, Group? group) => group == null

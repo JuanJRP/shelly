@@ -10,8 +10,9 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/outline_tag.dart';
-import '../../../../shared/presentation/widgets/segmented_tabs.dart';
+import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../../shared/presentation/widgets/shelly_fab.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../../terminal/application/open_sessions.dart';
@@ -30,9 +31,9 @@ class KeysView extends ConsumerStatefulWidget {
   ConsumerState<KeysView> createState() => _KeysViewState();
 }
 
-class _KeysViewState extends ConsumerState<KeysView> {
-  bool _showIdentities = false;
+enum _NewItem { generate, import, identity }
 
+class _KeysViewState extends ConsumerState<KeysView> {
   void _snack(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
   @override
@@ -40,93 +41,68 @@ class _KeysViewState extends ConsumerState<KeysView> {
     final overview = ref.watch(keysViewModelProvider);
     return ScreenPage(
       title: 'Claves',
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: SegmentedTabs(
-              segments: const [(false, 'Claves'), (true, 'Identidades')],
-              selected: _showIdentities,
-              onChanged: (value) => setState(() => _showIdentities = value),
-            ),
+      fab: ShellyFab(tooltip: 'Añadir clave o identidad', onPressed: _add),
+      child: switch (overview) {
+        AsyncData(:final value) => _list(value),
+        AsyncError(:final error) => Center(
+          child: Text(
+            error is Failure ? error.message : 'No se pudieron leer las claves',
+            style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
           ),
-          Expanded(
-            child: switch (overview) {
-              AsyncData(:final value) => _showIdentities ? _identities(value) : _keys(value),
-              AsyncError(:final error) => Center(
-                child: Text(
-                  error is Failure ? error.message : 'No se pudieron leer las claves',
-                  style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
-                ),
-              ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
-          ),
-        ],
-      ),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
     );
   }
 
-  Widget _keys(KeysOverview overview) {
-    return Column(
-      children: [
-        Expanded(
-          child: overview.keys.isEmpty
-              ? ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  children: [_Empty(text: 'Genera una clave o importa una que ya tengas.')],
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                  itemCount: overview.keys.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) => ShellyCard(
-                    children: [
-                      _KeyTile(
-                        sshKey: overview.keys[i],
-                        identities: overview.identitiesPerKey[overview.keys[i].id] ?? 0,
-                        onTap: () => _keyActions(overview.keys[i]),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton(onPressed: () => showGenerateKeySheet(context), child: const Text('Generar clave')),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => context.push('/keys/import'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: ShellyColors.ink,
-                    backgroundColor: ShellyColors.surface,
-                    side: const BorderSide(color: ShellyColors.border),
-                    minimumSize: const Size(44, 48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Importar'),
-                ),
-              ),
-            ],
-          ),
-        ),
+  Future<void> _add() async {
+    final picked = await showChoiceSheet<_NewItem>(
+      context,
+      title: 'Añadir',
+      choices: const [
+        (value: _NewItem.generate, label: 'Generar clave', detail: 'Se crea en este dispositivo', selected: false),
+        (value: _NewItem.import, label: 'Importar clave', detail: 'Desde un archivo o pegándola', selected: false),
+        (value: _NewItem.identity, label: 'Nueva identidad', detail: 'Usuario con clave o contraseña', selected: false),
       ],
     );
+    if (picked == null || !mounted) return;
+    switch (picked.value) {
+      case _NewItem.generate:
+        await showGenerateKeySheet(context);
+      case _NewItem.import:
+        await context.push('/keys/import');
+      case _NewItem.identity:
+        await context.push('/keys/identities/new');
+    }
   }
 
-  Widget _identities(KeysOverview overview) {
+  Widget _list(KeysOverview overview) {
     final keyNames = {for (final key in overview.keys) key.id: key.name};
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
       children: [
-        if (overview.identities.isEmpty)
-          _Empty(text: 'Una identidad junta un usuario con su clave o contraseña para reutilizarlo en varios hosts.')
-        else
+        if (overview.keys.isEmpty && overview.identities.isEmpty)
+          _Empty(
+            text: 'Genera o importa una clave, o crea una identidad que junte un usuario con su clave o contraseña.',
+          ),
+        if (overview.keys.isNotEmpty) ...[
+          SectionHeader('Claves', trailing: '${overview.keys.length}'),
+          for (final key in overview.keys) ...[
+            ShellyCard(
+              children: [
+                _KeyTile(
+                  sshKey: key,
+                  identities: overview.identitiesPerKey[key.id] ?? 0,
+                  onTap: () => _keyActions(key),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 6),
+        ],
+        if (overview.identities.isNotEmpty) ...[
+          SectionHeader('Identidades', trailing: '${overview.identities.length}'),
           ShellyCard(
             children: [
               for (final identity in overview.identities)
@@ -153,8 +129,7 @@ class _KeysViewState extends ConsumerState<KeysView> {
                 ),
             ],
           ),
-        const SizedBox(height: 20),
-        FilledButton(onPressed: () => context.push('/keys/identities/new'), child: const Text('Nueva identidad')),
+        ],
       ],
     );
   }

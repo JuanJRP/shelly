@@ -5,9 +5,10 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../domain/entities/host.dart';
 import 'host_badge.dart';
 
-enum HostAction { connect, files, edit, copyAddress, delete }
+enum HostAction { connect, newSession, closeSessions, files, edit, copyAddress, delete }
 
-Future<HostAction?> showHostActions(BuildContext context, Host host, Color color) {
+/// [openSessions] adds the option to close them.
+Future<HostAction?> showHostActions(BuildContext context, Host host, Color color, {int openSessions = 0}) {
   return showModalBottomSheet<HostAction>(
     context: context,
     isScrollControlled: true,
@@ -61,13 +62,27 @@ Future<HostAction?> showHostActions(BuildContext context, Host host, Color color
                 borderRadius: BorderRadius.circular(14),
                 side: const BorderSide(color: Color(0xFF262A31)),
               ),
-              child: const Column(
+              child: Column(
                 children: [
-                  _ActionTile(icon: Icons.edit_outlined, label: 'Editar', action: HostAction.edit),
-                  Divider(height: 1, thickness: 1, color: ShellyColors.divider),
-                  _ActionTile(icon: Icons.content_copy, label: 'Copiar dirección', action: HostAction.copyAddress),
-                  Divider(height: 1, thickness: 1, color: ShellyColors.divider),
-                  _ActionTile(
+                  const _ActionTile(icon: Icons.add, label: 'Nueva sesión', action: HostAction.newSession),
+                  if (openSessions > 0) ...[
+                    const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
+                    _ActionTile(
+                      icon: Icons.link_off,
+                      label: openSessions == 1 ? 'Cerrar la sesión' : 'Cerrar las $openSessions sesiones',
+                      action: HostAction.closeSessions,
+                    ),
+                  ],
+                  const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
+                  const _ActionTile(icon: Icons.edit_outlined, label: 'Editar', action: HostAction.edit),
+                  const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
+                  const _ActionTile(
+                    icon: Icons.content_copy,
+                    label: 'Copiar dirección',
+                    action: HostAction.copyAddress,
+                  ),
+                  const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
+                  const _ActionTile(
                     icon: Icons.delete_outline,
                     label: 'Eliminar',
                     action: HostAction.delete,

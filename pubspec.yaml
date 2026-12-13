@@ -1,7 +1,7 @@
 name: shelly
 description: Cliente SSH open source con sincronización gratuita de hosts y claves.
 publish_to: 'none'
-version: 0.2.3+5
+version: 0.3.0+6
 
 environment:
   sdk: ^3.12.2
@@ -15,6 +15,7 @@ dependencies:
   flutter_pty: ^0.4.2
   flutter_riverpod: ^3.5.0
   flutter_secure_storage: ^11.2.0
+  flutter_svg: ^2.6.0
   freezed_annotation: ^3.1.0
   go_router: ^18.2.0
   local_auth: ^3.0.3
@@ -35,6 +36,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/logo.png
+    - assets/os/
     - assets/fonts/Inter-OFL.txt
     - assets/fonts/JetBrainsMono-OFL.txt
   fonts:
