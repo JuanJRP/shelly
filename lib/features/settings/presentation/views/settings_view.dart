@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/accent_card.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
@@ -38,20 +39,12 @@ class SettingsView extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
                 const SizedBox(height: 8),
-                ShellyCard(
-                  children: [
-                    ListTile(
-                      minTileHeight: 64,
-                      leading: const Icon(Icons.sync, color: ShellyColors.accent),
-                      title: Text('Sincronización', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
-                      subtitle: Text(
-                        describeLastSync(ref.watch(syncControllerProvider).value?.settings, ref.read(clockProvider)()),
-                        style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
-                      ),
-                      trailing: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
-                      onTap: () => context.push('/settings/sync'),
-                    ),
-                  ],
+                _SyncCard(
+                  detail: describeLastSync(
+                    ref.watch(syncControllerProvider).value?.settings,
+                    ref.read(clockProvider)(),
+                  ),
+                  onTap: () => context.push('/settings/sync'),
                 ),
                 const SizedBox(height: 16),
                 const SectionHeader('Seguridad'),
@@ -76,6 +69,7 @@ class SettingsView extends ConsumerWidget {
                     _Row(
                       label: 'Bloqueo automático',
                       value: settings.autoLock.label,
+                      opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<AutoLock>(
                           context,
@@ -103,6 +97,7 @@ class SettingsView extends ConsumerWidget {
                     _Row(
                       label: 'Tema',
                       value: terminal.theme.label,
+                      opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<TerminalThemeId>(
                           context,
@@ -118,6 +113,7 @@ class SettingsView extends ConsumerWidget {
                     _Row(
                       label: 'Fuente',
                       value: terminal.font.label,
+                      opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<TerminalFont>(
                           context,
@@ -133,6 +129,7 @@ class SettingsView extends ConsumerWidget {
                     _Row(
                       label: 'Tamaño',
                       value: '${terminal.fontSize.toStringAsFixed(terminal.fontSize % 1 == 0 ? 0 : 1)} px',
+                      opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<double>(
                           context,
@@ -259,10 +256,11 @@ class _Toggle extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, required this.onTap});
+  const _Row({required this.label, required this.value, required this.onTap, this.opensSheet = false});
 
   final String label;
   final String value;
+  final bool opensSheet;
   final VoidCallback onTap;
 
   @override
@@ -274,10 +272,55 @@ class _Row extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(value, style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted)),
-          const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+          Icon(opensSheet ? Icons.expand_more : Icons.chevron_right, color: ShellyColors.inkMuted),
         ],
       ),
       onTap: onTap,
+    );
+  }
+}
+
+class _SyncCard extends StatelessWidget {
+  const _SyncCard({required this.detail, required this.onTap});
+
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AccentCard(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: ShellyColors.accent.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.cloud_upload_outlined, color: ShellyColors.accent, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Sincronización',
+                    style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(detail, style: ShellyText.caption.copyWith(color: const Color(0xFFB8BDC5))),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
+          ],
+        ),
+      ),
     );
   }
 }

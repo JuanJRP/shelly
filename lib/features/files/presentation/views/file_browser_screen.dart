@@ -5,6 +5,9 @@ import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../shared/presentation/widgets/segmented_tabs.dart';
+import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
+import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../../shared/presentation/widgets/connection_dialogs.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../domain/local_files.dart';
@@ -54,58 +57,73 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(fileBrowserViewModelProvider(widget.hostId));
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(state.title, style: ShellyText.title),
-        actions: [
-          if (!_showPhone && state.remotePath != null) ...[
-            IconButton(
-              tooltip: 'Nueva carpeta',
-              icon: const Icon(Icons.create_new_folder_outlined),
-              onPressed: _newFolder,
-            ),
-            IconButton(
-              tooltip: 'Actualizar',
-              icon: const Icon(Icons.refresh),
-              onPressed: () => _run(_viewModel.refreshRemote()),
-            ),
+    return ShellyBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: Text(state.title, style: ShellyText.title),
+          actions: [
+            if (!_showPhone && state.remotePath != null) ...[
+              IconButton(
+                tooltip: 'Nueva carpeta',
+                icon: const Icon(Icons.create_new_folder_outlined),
+                onPressed: _newFolder,
+              ),
+              IconButton(
+                tooltip: 'Actualizar',
+                icon: const Icon(Icons.refresh),
+                onPressed: () => _run(_viewModel.refreshRemote()),
+              ),
+            ],
+            if (_showPhone && state.folder != null)
+              IconButton(
+                tooltip: 'Cambiar carpeta',
+                icon: const Icon(Icons.folder_open_outlined),
+                onPressed: _viewModel.pickFolder,
+              ),
           ],
-          if (_showPhone && state.folder != null)
-            IconButton(
-              tooltip: 'Cambiar carpeta',
-              icon: const Icon(Icons.folder_open_outlined),
-              onPressed: _viewModel.pickFolder,
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Servidor'), icon: Icon(Icons.dns_outlined)),
-                ButtonSegment(value: true, label: Text('Móvil'), icon: Icon(Icons.smartphone)),
-              ],
-              selected: {_showPhone},
-              showSelectedIcon: false,
-              onSelectionChanged: (selected) => setState(() => _showPhone = selected.single),
-            ),
-          ),
-          Expanded(child: _showPhone ? _phone(state) : _server(state)),
-          if (state.transfer case final transfer?)
+        ),
+        body: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(transfer, style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
-                  const SizedBox(height: 6),
-                  const LinearProgressIndicator(),
-                ],
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: SegmentedTabs(
+                segments: const [(true, 'Este móvil'), (false, 'Remoto')],
+                selected: _showPhone,
+                onChanged: (value) => setState(() => _showPhone = value),
               ),
             ),
-        ],
+            Expanded(child: _showPhone ? _phone(state) : _server(state)),
+            if (state.transfer case final transfer?)
+              SafeArea(
+                top: false,
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: ShellyColors.surfaceOverlay,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(transfer, style: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.ink)),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: const LinearProgressIndicator(
+                          minHeight: 4,
+                          color: ShellyColors.accent,
+                          backgroundColor: Color(0xFF2E333B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -136,7 +154,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
       children: [
         _PathBar(path: path, onUp: path == '/' ? null : () => _run(_viewModel.remoteUp())),
         Expanded(
-          child: ListView(
+          child: _EntryList(
             children: [
               for (final entry in state.remoteEntries)
                 _EntryTile(
@@ -185,7 +203,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
           onUp: state.localPath.length > 1 ? () => _run(_viewModel.localUp()) : null,
         ),
         Expanded(
-          child: ListView(
+          child: _EntryList(
             children: [
               for (final entry in state.localEntries)
                 _EntryTile(
@@ -338,12 +356,24 @@ class _PathBar extends StatelessWidget {
         Expanded(
           child: Text(
             path,
-            style: ShellyText.data.copyWith(color: ShellyColors.inkSecondary),
+            style: ShellyText.data.copyWith(fontSize: 13, color: ShellyColors.inkMuted),
             overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
     ),
+  );
+}
+
+class _EntryList extends StatelessWidget {
+  const _EntryList({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+    children: [if (children.isNotEmpty) ShellyCard(children: children)],
   );
 }
 
@@ -363,18 +393,35 @@ class _EntryTile extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(
-      isDirectory ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
-      color: isDirectory ? ShellyColors.accent : ShellyColors.inkSecondary,
-    ),
-    title: Text(
-      name,
-      style: ShellyText.body.copyWith(color: ShellyColors.ink),
-      overflow: TextOverflow.ellipsis,
-    ),
-    subtitle: detail == null ? null : Text(detail!, style: ShellyText.data.copyWith(color: ShellyColors.inkMuted)),
+  Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     onLongPress: onLongPress,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Row(
+          children: [
+            Icon(
+              isDirectory ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+              size: 20,
+              color: isDirectory ? ShellyColors.accent : ShellyColors.inkMuted,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                name,
+                style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (detail case final detail?) ...[
+              const SizedBox(width: 8),
+              Text(detail, style: ShellyText.data.copyWith(fontSize: 11, color: ShellyColors.inkMuted)),
+            ],
+          ],
+        ),
+      ),
+    ),
   );
 }

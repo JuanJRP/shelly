@@ -8,6 +8,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../../../shared/presentation/widgets/shelly_fab.dart';
 import '../../../hosts/application/hosts_providers.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../../../terminal/application/open_sessions.dart';
@@ -24,9 +25,8 @@ class SnippetsView extends ConsumerWidget {
     final viewModel = ref.read(snippetsViewModelProvider.notifier);
     return ScreenPage(
       title: 'Snippets',
-      action: IconButton(
+      fab: ShellyFab(
         tooltip: 'Nuevo snippet',
-        icon: const Icon(Icons.add, color: ShellyColors.accent),
         onPressed: () => showSnippetEditor(context, save: viewModel.save),
       ),
       child: switch (snippets) {
@@ -40,20 +40,19 @@ class SnippetsView extends ConsumerWidget {
             ),
           ),
         ),
-        AsyncData(value: final snippets) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          children: [
-            ShellyCard(
-              children: [
-                for (final snippet in snippets)
-                  _SnippetTile(
-                    snippet: snippet,
-                    onTap: () => _run(context, ref, snippet),
-                    onLongPress: () => _actions(context, ref, snippet),
-                  ),
-              ],
-            ),
-          ],
+        AsyncData(value: final snippets) => ListView.separated(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+          itemCount: snippets.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) => ShellyCard(
+            children: [
+              _SnippetTile(
+                snippet: snippets[i],
+                onTap: () => _actions(context, ref, snippets[i]),
+                onRun: () => _run(context, ref, snippets[i]),
+              ),
+            ],
+          ),
         ),
         AsyncError(:final error) => Center(
           child: Text(
@@ -130,44 +129,72 @@ class SnippetsView extends ConsumerWidget {
 }
 
 class _SnippetTile extends StatelessWidget {
-  const _SnippetTile({required this.snippet, required this.onTap, required this.onLongPress});
+  const _SnippetTile({required this.snippet, required this.onTap, required this.onRun});
 
   final Snippet snippet;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback onRun;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      onLongPress: onLongPress,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(snippet.name, style: ShellyText.body.copyWith(color: ShellyColors.ink)),
-                ),
-                if (snippet.runOnConnect)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFF2E2414), borderRadius: BorderRadius.circular(6)),
-                    child: Text(
-                      'al conectar',
-                      style: ShellyText.caption.copyWith(color: ShellyColors.accent, fontWeight: FontWeight.w600),
-                    ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          snippet.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (snippet.runOnConnect) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2E2414),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'al conectar',
+                            style: ShellyText.caption.copyWith(
+                              fontSize: 11,
+                              color: ShellyColors.accent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    snippet.command,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ShellyText.data.copyWith(color: ShellyColors.inkSecondary),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              snippet.command,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
+            const SizedBox(width: 12),
+            Material(
+              color: const Color(0xFF262B33),
+              borderRadius: BorderRadius.circular(12),
+              child: IconButton(
+                tooltip: 'Ejecutar ${snippet.name}',
+                onPressed: onRun,
+                icon: const Icon(Icons.play_arrow_rounded, color: ShellyColors.accent),
+              ),
             ),
           ],
         ),

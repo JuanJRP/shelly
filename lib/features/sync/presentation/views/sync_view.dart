@@ -118,9 +118,16 @@ class SyncView extends ConsumerWidget {
     final settings = status?.settings;
     final error = status?.error;
     final syncing = status?.syncing ?? false;
+    final dot = switch ((settings, error, syncing)) {
+      (null, _, _) => ShellyColors.inkMuted,
+      (_, _, true) => ShellyColors.accent,
+      (_, _?, _) => ShellyColors.danger,
+      _ => ShellyColors.success,
+    };
 
     return ScreenPage(
       title: 'Sincronización',
+      back: 'Ajustes',
       child: status == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -131,23 +138,47 @@ class SyncView extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            switch ((settings, error, syncing)) {
-                              (null, _, _) => 'Sin activar',
-                              (_, _, true) => 'Sincronizando',
-                              (_, _?, _) => 'Error al sincronizar',
-                              _ => 'Al día',
-                            },
-                            style: ShellyText.title.copyWith(
-                              color: error != null && settings != null ? ShellyColors.danger : ShellyColors.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            error?.message ?? describeLastSync(settings, ref.read(clockProvider)()),
-                            style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
+                          Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: dot,
+                                  boxShadow: [BoxShadow(color: dot, blurRadius: 10)],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      switch ((settings, error, syncing)) {
+                                        (null, _, _) => 'Sin activar',
+                                        (_, _, true) => 'Sincronizando',
+                                        (_, _?, _) => 'Error al sincronizar',
+                                        _ => 'Al día',
+                                      },
+                                      style: ShellyText.body.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: error != null && settings != null
+                                            ? ShellyColors.danger
+                                            : ShellyColors.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      error?.message ?? describeLastSync(settings, ref.read(clockProvider)()),
+                                      style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           if (settings != null) ...[
                             const SizedBox(height: 14),
@@ -163,8 +194,14 @@ class SyncView extends ConsumerWidget {
                                 child: const Text('Escribir contraseña'),
                               )
                             else
-                              FilledButton(
+                              OutlinedButton(
                                 onPressed: syncing ? null : controller.sync,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: ShellyColors.ink,
+                                  side: const BorderSide(color: Color(0xFF3A404A)),
+                                  minimumSize: const Size(44, 44),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
                                 child: const Text('Sincronizar ahora'),
                               ),
                           ],
@@ -177,21 +214,14 @@ class SyncView extends ConsumerWidget {
                 const SectionHeader('Dónde se guarda'),
                 ShellyCard(
                   children: [
-                    const _Backend(
-                      icon: Icons.add_to_drive_outlined,
-                      name: 'Google Drive',
-                      detail: 'Próximamente',
-                      selected: false,
-                    ),
+                    const _Backend(name: 'Google Drive', detail: 'Próximamente', selected: false),
                     _Backend(
-                      icon: Icons.folder_outlined,
                       name: 'Carpeta local',
                       detail: settings?.target is FolderTarget ? settings!.target.label : 'Para Syncthing u otra app',
                       selected: settings?.target is FolderTarget,
                       onTap: settings == null && !syncing ? () => _chooseFolder(context, ref) : null,
                     ),
                     _Backend(
-                      icon: Icons.commit,
                       name: 'Repositorio Git',
                       detail: settings?.target is GitTarget ? settings!.target.label : 'Privado, por SSH',
                       selected: settings?.target is GitTarget,
@@ -199,16 +229,23 @@ class SyncView extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 14),
+                ShellyCard(
                   children: [
-                    const Icon(Icons.lock_outline, size: 16, color: ShellyColors.accent),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Cifrado en el móvil con tu contraseña maestra. El almacenamiento solo ve un archivo ilegible.',
-                        style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.lock_outline, size: 20, color: ShellyColors.accent),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Cifrado en el móvil con tu contraseña maestra. El almacenamiento solo ve un archivo ilegible.',
+                              style: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.inkSecondary),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -258,9 +295,8 @@ class SyncView extends ConsumerWidget {
 }
 
 class _Backend extends StatelessWidget {
-  const _Backend({required this.icon, required this.name, required this.detail, required this.selected, this.onTap});
+  const _Backend({required this.name, required this.detail, required this.selected, this.onTap});
 
-  final IconData icon;
   final String name;
   final String detail;
   final bool selected;
@@ -272,10 +308,24 @@ class _Backend extends StatelessWidget {
     return ListTile(
       enabled: enabled,
       onTap: onTap,
-      leading: Icon(icon, color: enabled ? ShellyColors.inkSecondary : ShellyColors.inkMuted),
-      title: Text(name, style: ShellyText.body.copyWith(color: enabled ? ShellyColors.ink : ShellyColors.inkMuted)),
+      leading: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: selected
+              ? Border.all(color: ShellyColors.accent, width: 6)
+              : Border.all(color: const Color(0xFF4A515C), width: 2),
+        ),
+      ),
+      title: Text(
+        name,
+        style: ShellyText.bodySmall.copyWith(
+          fontWeight: FontWeight.w500,
+          color: enabled ? ShellyColors.ink : ShellyColors.inkMuted,
+        ),
+      ),
       subtitle: Text(detail, style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted)),
-      trailing: selected ? const Icon(Icons.check_circle, color: ShellyColors.accent) : null,
     );
   }
 }
