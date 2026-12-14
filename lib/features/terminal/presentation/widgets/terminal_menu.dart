@@ -5,6 +5,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../application/open_sessions.dart';
 import '../../application/terminal_settings_providers.dart';
+import '../../../../core/i18n.dart';
 
 sealed class TerminalMenuAction {
   const TerminalMenuAction();
@@ -36,7 +37,7 @@ Future<TerminalMenuAction?> showTerminalMenu(
 }) => showGeneralDialog<TerminalMenuAction>(
   context: context,
   barrierDismissible: true,
-  barrierLabel: 'Cerrar menú',
+  barrierLabel: tr('Cerrar menú'),
   barrierColor: const Color(0x66050608),
   transitionDuration: const Duration(milliseconds: 120),
   pageBuilder: (_, _, _) => SafeArea(
@@ -126,7 +127,7 @@ class _TerminalMenu extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
                 child: Text(
-                  'SESIONES',
+                  tr('Sesiones').toUpperCase(),
                   style: ShellyText.overline.copyWith(fontSize: 11, color: ShellyColors.inkMuted),
                 ),
               ),
@@ -145,7 +146,7 @@ class _TerminalMenu extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          session.title.isEmpty ? 'Conectando…' : session.title,
+                          session.title.isEmpty ? tr('Conectando…') : session.title,
                           overflow: TextOverflow.ellipsis,
                           style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
                         ),
@@ -155,11 +156,11 @@ class _TerminalMenu extends ConsumerWidget {
                   ),
                 ),
               divider,
-              item(Icons.copy_all_outlined, 'Duplicar sesión', const DuplicateSession()),
+              item(Icons.copy_all_outlined, tr('Duplicar sesión'), const DuplicateSession()),
               if (split case final split?)
                 item(
                   split ? Icons.crop_square : Icons.vertical_split_outlined,
-                  split ? 'Quitar división' : 'Dividir pantalla',
+                  split ? tr('Quitar división') : tr('Dividir pantalla'),
                   const ToggleSplit(),
                 ),
               Padding(
@@ -167,7 +168,7 @@ class _TerminalMenu extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('Tamaño de texto', style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink)),
+                      child: Text(tr('Tamaño de texto'), style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink)),
                     ),
                     Container(
                       decoration: BoxDecoration(
@@ -180,7 +181,7 @@ class _TerminalMenu extends ConsumerWidget {
                         children: [
                           stepper(
                             '−',
-                            'Reducir',
+                            tr('Reducir'),
                             fontSize > TerminalSettingsController.minFontSize
                                 ? () => settings.change(fontSize: fontSize - 0.5)
                                 : null,
@@ -195,7 +196,7 @@ class _TerminalMenu extends ConsumerWidget {
                           ),
                           stepper(
                             '+',
-                            'Aumentar',
+                            tr('Aumentar'),
                             fontSize < TerminalSettingsController.maxFontSize
                                 ? () => settings.change(fontSize: fontSize + 0.5)
                                 : null,
@@ -207,7 +208,7 @@ class _TerminalMenu extends ConsumerWidget {
                 ),
               ),
               divider,
-              item(Icons.power_settings_new, 'Desconectar', const Disconnect(), color: ShellyColors.danger),
+              item(Icons.power_settings_new, tr('Desconectar'), const Disconnect(), color: ShellyColors.danger),
             ],
           ),
         ),

@@ -7,6 +7,7 @@ import 'package:xterm/xterm.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../domain/terminal_settings.dart';
+import '../../../../core/i18n.dart';
 
 class KeyBar extends StatefulWidget {
   const KeyBar({
@@ -64,19 +65,35 @@ class _KeyBarState extends State<KeyBar> {
   Widget build(BuildContext context) {
     final haptics = widget.haptics;
     Widget key(String id) => switch (id) {
-      'esc' => _Key(label: 'esc', semantics: 'Escape', haptics: haptics, onTap: () => widget.onKey(TerminalKey.escape)),
-      'tab' => _Key(label: 'tab', semantics: 'Tabulador', haptics: haptics, onTap: () => widget.onKey(TerminalKey.tab)),
+      'esc' => _Key(
+        label: 'esc',
+        semantics: tr('Escape'),
+        haptics: haptics,
+        onTap: () => widget.onKey(TerminalKey.escape),
+      ),
+      'tab' => _Key(
+        label: 'tab',
+        semantics: tr('Tabulador'),
+        haptics: haptics,
+        onTap: () => widget.onKey(TerminalKey.tab),
+      ),
       'ctrl' => _Key(
         label: 'ctrl',
-        semantics: 'Control',
+        semantics: tr('Control'),
         haptics: haptics,
         active: widget.ctrl,
         onTap: widget.onToggleCtrl,
       ),
-      'alt' => _Key(label: 'alt', semantics: 'Alt', haptics: haptics, active: widget.alt, onTap: widget.onToggleAlt),
+      'alt' => _Key(
+        label: 'alt',
+        semantics: tr('Alt'),
+        haptics: haptics,
+        active: widget.alt,
+        onTap: widget.onToggleAlt,
+      ),
       'fn' => _Key(
         label: 'fn',
-        semantics: 'Teclas de función',
+        semantics: tr('Teclas de función'),
         haptics: haptics,
         active: _functionKeys,
         onTap: () => setState(() => _functionKeys = !_functionKeys),
@@ -124,7 +141,7 @@ class _KeyBarState extends State<KeyBar> {
           _ArrowPad(onKey: widget.onKey, haptics: haptics),
           const SizedBox(width: 4),
           IconButton(
-            tooltip: 'Teclado del sistema',
+            tooltip: tr('Teclado del sistema'),
             onPressed: widget.onToggleKeyboard,
             icon: const Icon(Icons.keyboard_outlined, color: ShellyColors.inkSecondary),
           ),
@@ -201,7 +218,7 @@ class _ArrowPad extends StatelessWidget {
       children: [
         _Arrow(
           icon: Icons.keyboard_arrow_up,
-          label: 'Arriba',
+          label: tr('Arriba'),
           haptics: haptics,
           onKey: () => onKey(TerminalKey.arrowUp),
         ),
@@ -211,21 +228,21 @@ class _ArrowPad extends StatelessWidget {
           children: [
             _Arrow(
               icon: Icons.keyboard_arrow_left,
-              label: 'Izquierda',
+              label: tr('Izquierda'),
               haptics: haptics,
               onKey: () => onKey(TerminalKey.arrowLeft),
             ),
             const SizedBox(width: 2),
             _Arrow(
               icon: Icons.keyboard_arrow_down,
-              label: 'Abajo',
+              label: tr('Abajo'),
               haptics: haptics,
               onKey: () => onKey(TerminalKey.arrowDown),
             ),
             const SizedBox(width: 2),
             _Arrow(
               icon: Icons.keyboard_arrow_right,
-              label: 'Derecha',
+              label: tr('Derecha'),
               haptics: haptics,
               onKey: () => onKey(TerminalKey.arrowRight),
             ),

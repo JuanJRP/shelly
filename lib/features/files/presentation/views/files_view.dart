@@ -9,6 +9,7 @@ import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
 import '../../../hosts/domain/entities/host.dart';
 import '../view_models/files_view_model.dart';
+import '../../../../core/i18n.dart';
 
 /// Picks the host whose files to open over SFTP.
 class FilesView extends ConsumerWidget {
@@ -18,11 +19,11 @@ class FilesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(filesViewModelProvider).value ?? const [];
     return ScreenPage(
-      title: 'Archivos',
+      title: tr('Archivos'),
       child: sections.isEmpty
           ? Center(
               child: Text(
-                'Añade un host para ver sus archivos por SFTP.',
+                tr('Añade un host para ver sus archivos por SFTP.'),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
               ),
             )
@@ -30,7 +31,7 @@ class FilesView extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
                 for (final section in sections) ...[
-                  SectionHeader(section.group?.name ?? 'Sin grupo'),
+                  SectionHeader(section.group?.name ?? tr('Sin grupo')),
                   ShellyCard(
                     children: [
                       for (final host in section.hosts)

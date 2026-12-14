@@ -11,6 +11,7 @@ import '../../../core/failure.dart';
 import '../../../core/id.dart';
 import '../../../core/result.dart';
 import '../domain/session_log.dart';
+import '../../../core/i18n.dart';
 
 /// One file per session made of AES-256-GCM records, each prefixed by its length. The first record holds the
 /// title and start time; the rest is output in the order it arrived. The key lives in the Keystore.
@@ -93,7 +94,7 @@ class EncryptedSessionLogs implements SessionLogStore {
       }
       return Ok(logs..sort((a, b) => b.started.compareTo(a.started)));
     } on Object catch (e) {
-      return Err(StorageFailure('No se pudieron leer los registros ($e)'));
+      return Err(StorageFailure(tr('No se pudieron leer los registros ({0})', [e])));
     }
   }
 
@@ -103,7 +104,7 @@ class EncryptedSessionLogs implements SessionLogStore {
       final records = await _records(File('${(await _directory()).path}/$id.log'));
       return Ok(utf8.decode([for (final record in records.skip(1)) ...record], allowMalformed: true));
     } on Object catch (e) {
-      return Err(StorageFailure('No se pudo leer el registro ($e)'));
+      return Err(StorageFailure(tr('No se pudo leer el registro ({0})', [e])));
     }
   }
 

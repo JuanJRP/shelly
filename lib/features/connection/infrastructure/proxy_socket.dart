@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 
 import '../../hosts/domain/value_objects/proxy.dart';
+import '../../../core/i18n.dart';
 
 class ProxyException implements Exception {
   const ProxyException(this.message);
@@ -71,7 +72,7 @@ class ProxySocket implements SSHSocket {
 
   Future<Uint8List> _read(int count) async {
     while (_buffer.length < count) {
-      if (_closed) throw const ProxyException('cerró la conexión');
+      if (_closed) throw ProxyException(tr('cerró la conexión'));
       await (_waiting = Completer<void>()).future;
     }
     final all = _buffer.takeBytes();
@@ -87,20 +88,20 @@ class ProxySocket implements SSHSocket {
       final user = utf8.encode(proxy.username ?? '');
       final password = utf8.encode(proxy.password ?? '');
       _socket.add([1, user.length, ...user, password.length, ...password]);
-      if ((await _read(2))[1] != 0) throw const ProxyException('usuario o contraseña incorrectos');
+      if ((await _read(2))[1] != 0) throw ProxyException(tr('usuario o contraseña incorrectos'));
     } else if (choice[1] != 0) {
-      throw const ProxyException('no acepta este método de autenticación');
+      throw ProxyException(tr('no acepta este método de autenticación'));
     }
 
     final name = utf8.encode(host);
     _socket.add([5, 1, 0, 3, name.length, ...name, port >> 8, port & 0xff]);
     final reply = await _read(4);
-    if (reply[1] != 0) throw ProxyException('rechazó la conexión (código ${reply[1]})');
+    if (reply[1] != 0) throw ProxyException(tr('rechazó la conexión (código {0})', [reply[1]]));
     final addressLength = switch (reply[3]) {
       1 => 4,
       4 => 16,
       3 => (await _read(1))[0],
-      _ => throw const ProxyException('respuesta desconocida'),
+      _ => throw ProxyException(tr('respuesta desconocida')),
     };
     await _read(addressLength + 2);
   }
@@ -115,7 +116,7 @@ class ProxySocket implements SSHSocket {
     final header = BytesBuilder();
     while (!_endsWithBlankLine(header)) {
       header.add(await _read(1));
-      if (header.length > 8192) throw const ProxyException('respuesta demasiado larga');
+      if (header.length > 8192) throw ProxyException(tr('respuesta demasiado larga'));
     }
     final status = latin1.decode(header.toBytes()).split('\r\n').first;
     if (!RegExp(r'^HTTP/1\.[01] 2\d\d').hasMatch(status)) throw ProxyException(status);

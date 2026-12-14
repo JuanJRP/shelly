@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../domain/updates.dart';
+import '../../../core/i18n.dart';
 
 class ApkUpdateInstaller implements UpdateInstaller {
   const ApkUpdateInstaller();
@@ -26,7 +27,7 @@ class ApkUpdateInstaller implements UpdateInstaller {
       final request = await client.getUrl(release.download);
       request.headers.set(HttpHeaders.userAgentHeader, 'Shelly');
       final response = await request.close();
-      if (response.statusCode != HttpStatus.ok) throw HttpException('GitHub respondió ${response.statusCode}');
+      if (response.statusCode != HttpStatus.ok) throw HttpException(tr('GitHub respondió {0}', [response.statusCode]));
       final total = response.contentLength;
       var received = 0;
       final sink = apk.openWrite();

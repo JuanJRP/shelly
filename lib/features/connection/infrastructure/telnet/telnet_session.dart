@@ -6,6 +6,7 @@ import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
 import '../../domain/entities/port_forward_rule.dart';
 import '../../domain/services/ssh_connector.dart';
+import '../../../../core/i18n.dart';
 
 const _iac = 255, _dont = 254, _do = 253, _wont = 252, _will = 251, _sb = 250, _se = 240;
 const _echo = 1, _suppressGoAhead = 3, _terminalType = 24, _windowSize = 31;
@@ -41,7 +42,9 @@ class TelnetSession implements ShellSession {
       socket.setOption(SocketOption.tcpNoDelay, true);
       return Ok(TelnetSession._(socket, columns, rows));
     } on SocketException catch (e) {
-      return Err(ConnectionFailure('No se pudo conectar a $address:$port (${e.osError?.message ?? e.message})'));
+      return Err(
+        ConnectionFailure(tr('No se pudo conectar a {0}:{1} ({2})', [address, port, e.osError?.message ?? e.message])),
+      );
     }
   }
 
@@ -89,7 +92,7 @@ class TelnetSession implements ShellSession {
 
   @override
   Future<Result<void>> startForward(PortForwardRule rule) async =>
-      const Err(ConnectionFailure('Telnet no permite reenvío de puertos'));
+      Err(ConnectionFailure(tr('Telnet no permite reenvío de puertos')));
 
   @override
   Future<Duration?> ping() async => null;

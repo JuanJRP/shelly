@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../domain/sync.dart';
+import '../../../core/i18n.dart';
 
 /// On desktop the sync folder is a plain directory, such as one Syncthing or Nextcloud keeps in step.
 class DirectoryFolderAccess implements SyncFolderAccess {
@@ -27,7 +28,7 @@ class DirectoryFolderAccess implements SyncFolderAccess {
     try {
       return Ok(await file.exists() ? await file.readAsBytes() : null);
     } on FileSystemException catch (e) {
-      return Err(StorageFailure('No se pudo leer la carpeta: ${e.osError?.message ?? e.message}'));
+      return Err(StorageFailure(tr('No se pudo leer la carpeta: {0}', [e.osError?.message ?? e.message])));
     }
   }
 
@@ -41,7 +42,7 @@ class DirectoryFolderAccess implements SyncFolderAccess {
       await partial.rename(target);
       return const Ok(null);
     } on FileSystemException catch (e) {
-      return Err(StorageFailure('No se pudo escribir en la carpeta: ${e.osError?.message ?? e.message}'));
+      return Err(StorageFailure(tr('No se pudo escribir en la carpeta: {0}', [e.osError?.message ?? e.message])));
     }
   }
 }

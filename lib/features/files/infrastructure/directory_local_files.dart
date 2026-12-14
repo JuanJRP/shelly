@@ -6,6 +6,7 @@ import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../domain/local_files.dart';
 import 'saf_local_files.dart';
+import '../../../core/i18n.dart';
 
 /// The desktop side of the file browser: a plain folder of the computer. Ids are absolute paths.
 class DirectoryLocalFiles extends SafLocalFiles {
@@ -58,7 +59,7 @@ class DirectoryLocalFiles extends SafLocalFiles {
     try {
       return Ok(await action());
     } on FileSystemException catch (e) {
-      return Err(StorageFailure('No se pudo usar la carpeta: ${e.osError?.message ?? e.message}'));
+      return Err(StorageFailure(tr('No se pudo usar la carpeta: {0}', [e.osError?.message ?? e.message])));
     }
   }
 }

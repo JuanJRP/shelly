@@ -4,6 +4,7 @@ import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../../vault/domain/vault_store.dart';
 import '../domain/sync.dart';
+import '../../../core/i18n.dart';
 
 const minPasswordLength = 8;
 
@@ -47,15 +48,15 @@ class SyncService {
     final SyncKey key;
     if (existing == null) {
       if (password.length < minPasswordLength) {
-        return const Err(ValidationFailure('Usa al menos $minPasswordLength caracteres'));
+        return Err(ValidationFailure(tr('Usa al menos {0} caracteres', [minPasswordLength])));
       }
       key = await _crypto.derive(password);
     } else {
       final salt = _crypto.saltOf(existing);
-      if (salt == null) return const Err(StorageFailure('$syncFileName no es un archivo de Shelly'));
+      if (salt == null) return Err(StorageFailure(tr('{0} no es un archivo de Shelly', [syncFileName])));
       key = await _crypto.derive(password, salt: salt);
       if (await _crypto.open(existing, key) == null) {
-        return const Err(ValidationFailure('Contraseña incorrecta'));
+        return Err(ValidationFailure(tr('Contraseña incorrecta')));
       }
     }
 
@@ -67,7 +68,7 @@ class SyncService {
   Future<Result<SyncSettings>> syncNow() async {
     final settings = await _state.loadSettings();
     final key = await _state.loadKey();
-    if (settings == null || key == null) return const Err(StorageFailure('La sincronización no está activada'));
+    if (settings == null || key == null) return Err(StorageFailure(tr('La sincronización no está activada')));
 
     var result = await _syncOnce(settings.target, key);
     // Another device pushed between this read and write; a second pass merges its changes too.
@@ -96,10 +97,10 @@ class SyncService {
         remote = {};
       case Ok(value: final bytes?):
         final salt = _crypto.saltOf(bytes);
-        if (salt == null) return const Err(StorageFailure('$syncFileName no es un archivo de Shelly'));
-        if (!_sameBytes(salt, key.salt)) return const Err(PasswordChangedFailure());
+        if (salt == null) return Err(StorageFailure(tr('{0} no es un archivo de Shelly', [syncFileName])));
+        if (!_sameBytes(salt, key.salt)) return Err(PasswordChangedFailure());
         final opened = await _crypto.open(bytes, key);
-        if (opened == null) return const Err(PasswordChangedFailure());
+        if (opened == null) return Err(PasswordChangedFailure());
         remote = opened;
     }
 
@@ -117,11 +118,11 @@ class SyncService {
   /// Re-encrypts the synced file with a new password; other devices are asked for it on their next sync.
   Future<Result<void>> changePassword(String password, String confirmation) async {
     if (password.length < minPasswordLength) {
-      return const Err(ValidationFailure('Usa al menos $minPasswordLength caracteres'));
+      return Err(ValidationFailure(tr('Usa al menos {0} caracteres', [minPasswordLength])));
     }
-    if (password != confirmation) return const Err(ValidationFailure('Las contraseñas no coinciden'));
+    if (password != confirmation) return Err(ValidationFailure(tr('Las contraseñas no coinciden')));
     final settings = await _state.loadSettings();
-    if (settings == null) return const Err(StorageFailure('La sincronización no está activada'));
+    if (settings == null) return Err(StorageFailure(tr('La sincronización no está activada')));
     final synced = await syncNow();
     if (synced case Err(:final failure)) return Err(failure);
 
@@ -149,7 +150,7 @@ class SyncService {
   /// After the password was changed elsewhere: checks [password] against the file and keeps the new key.
   Future<Result<SyncSettings>> unlockWithNewPassword(String password) async {
     final settings = await _state.loadSettings();
-    if (settings == null) return const Err(StorageFailure('La sincronización no está activada'));
+    if (settings == null) return Err(StorageFailure(tr('La sincronización no está activada')));
     return enable(settings.target, password);
   }
 
@@ -158,7 +159,7 @@ class SyncService {
   /// Empty when the backend keeps no versions (a plain folder).
   Future<Result<List<SyncVersion>>> history({int count = 10}) async {
     final settings = await _state.loadSettings();
-    if (settings == null) return const Err(StorageFailure('La sincronización no está activada'));
+    if (settings == null) return Err(StorageFailure(tr('La sincronización no está activada')));
     return switch (await _openBackend(settings.target)) {
       Ok(value: final VersionedBackend backend) => backend.history(count),
       Ok() => const Ok([]),
@@ -170,9 +171,9 @@ class SyncService {
   /// created after it are deleted, so the next merge on every device lands on that version.
   Future<Result<SyncSettings>> restore(SyncVersion version) async {
     final key = await _state.loadKey();
-    if (key == null) return const Err(StorageFailure('La sincronización no está activada'));
+    if (key == null) return Err(StorageFailure(tr('La sincronización no está activada')));
     final old = await _crypto.open(version.file, key);
-    if (old == null) return const Err(ValidationFailure('Esa versión se cifró con otra contraseña maestra'));
+    if (old == null) return Err(ValidationFailure(tr('Esa versión se cifró con otra contraseña maestra')));
 
     final VaultSnapshot current;
     switch (await _vault.mergeIn({})) {

@@ -14,6 +14,7 @@ import 'mosh/mosh_session.dart';
 import 'proxy_socket.dart';
 import 'sftp_files.dart';
 import 'telnet/telnet_session.dart';
+import '../../../core/i18n.dart';
 
 class DartSsh2Connector implements SshConnector {
   const DartSsh2Connector();
@@ -112,16 +113,16 @@ class DartSsh2Connector implements SshConnector {
       return Ok(await use(clients));
     } on SSHKeyDecodeError {
       closeAll();
-      return const Err(ConnectionFailure('La clave guardada no se pudo leer'));
+      return Err(ConnectionFailure(tr('La clave guardada no se pudo leer')));
     } on SSHError catch (e) {
       closeAll();
       if (userCancelled) return const Err(CancelledFailure());
       final where = route.length > 1 ? ' (${current.address})' : '';
       return Err(
         ConnectionFailure(switch (e) {
-          SSHAuthFailError() => 'El servidor rechazó la clave y la contraseña$where',
-          SSHHostkeyError() => 'La clave del servidor no es válida$where',
-          SSHChannelOpenError() => 'El salto no pudo abrir la conexión a ${current.address}:${current.port}',
+          SSHAuthFailError() => tr('El servidor rechazó la clave y la contraseña{0}', [where]),
+          SSHHostkeyError() => tr('La clave del servidor no es válida{0}', [where]),
+          SSHChannelOpenError() => tr('El salto no pudo abrir la conexión a {0}:{1}', [current.address, current.port]),
           _ => '$e',
         }),
       );
@@ -133,14 +134,16 @@ class DartSsh2Connector implements SshConnector {
       return Err(ConnectionFailure(e.message));
     } on ProxyException catch (e) {
       closeAll();
-      return Err(ConnectionFailure('Proxy: ${e.message}'));
+      return Err(ConnectionFailure(tr('Proxy: {0}', [e.message])));
     } on SocketException catch (e) {
       closeAll();
-      final target = proxy == null ? '${current.address}:${current.port}' : 'el proxy ${proxy.host}:${proxy.port}';
-      return Err(ConnectionFailure('No se pudo conectar a $target (${e.osError?.message ?? e.message})'));
+      final target = proxy == null
+          ? '${current.address}:${current.port}'
+          : tr('el proxy {0}:{1}', [proxy.host, proxy.port]);
+      return Err(ConnectionFailure(tr('No se pudo conectar a {0} ({1})', [target, e.osError?.message ?? e.message])));
     } on TimeoutException {
       closeAll();
-      return Err(ConnectionFailure('${current.address}:${current.port} no respondió'));
+      return Err(ConnectionFailure(tr('{0}:{1} no respondió', [current.address, current.port])));
     }
   }
 }
@@ -178,7 +181,7 @@ Future<MoshSession> _startMosh(
   try {
     await server.done.timeout(const Duration(seconds: 15));
   } on TimeoutException {
-    throw const MoshException('mosh-server no terminó de arrancar');
+    throw MoshException(tr('mosh-server no terminó de arrancar'));
   } finally {
     await stdout.cancel();
     await stderr.cancel();
@@ -188,8 +191,8 @@ Future<MoshSession> _startMosh(
     final output = printed.toString().trim();
     throw MoshException(
       server.exitCode == 127 || output.contains('not found')
-          ? 'mosh-server no está instalado en el servidor'
-          : 'mosh-server falló: ${output.split('\n').first}',
+          ? tr('mosh-server no está instalado en el servidor')
+          : tr('mosh-server falló: {0}', [output.split('\n').first]),
     );
   }
   final addresses = await InternetAddress.lookup(address);
@@ -257,7 +260,7 @@ class _DartSsh2Shell implements ShellSession {
         case ForwardType.remote:
           final forward = await client.forwardRemote(host: rule.bindAddress, port: bindPort);
           if (forward == null) {
-            return Err(ConnectionFailure('El servidor no dejó escuchar en el puerto $bindPort'));
+            return Err(ConnectionFailure(tr('El servidor no dejó escuchar en el puerto {0}', [bindPort])));
           }
           _forwardClosers.add(() async => forward.close());
           forward.connections.listen((channel) async {
@@ -278,7 +281,9 @@ class _DartSsh2Shell implements ShellSession {
       }
       return const Ok(null);
     } on SocketException catch (e) {
-      return Err(ConnectionFailure('No se pudo abrir el puerto $bindPort (${e.osError?.message ?? e.message})'));
+      return Err(
+        ConnectionFailure(tr('No se pudo abrir el puerto {0} ({1})', [bindPort, e.osError?.message ?? e.message])),
+      );
     } on SSHError catch (e) {
       return Err(ConnectionFailure('$e'));
     }

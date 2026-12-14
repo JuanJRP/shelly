@@ -5,6 +5,7 @@ import '../value_objects/proxy.dart';
 import '../host_system.dart';
 import 'group.dart';
 import '../value_objects/port.dart';
+import '../../../../core/i18n.dart';
 
 part 'host.freezed.dart';
 
@@ -63,7 +64,7 @@ String hostSummary(Host host, {String? username, String? systemName, String? via
   },
   ?username,
   ?systemName,
-  if (via != null) 'vía $via',
+  if (via != null) tr('vía {0}', [via]),
 ].join(' · ');
 
 /// The host as it connects: what it leaves empty comes from its group.

@@ -14,6 +14,7 @@ import '../../application/terminal_settings_providers.dart';
 import '../../domain/terminal_settings.dart';
 import '../terminal_theme.dart';
 import '../view_models/terminal_view_model.dart';
+import '../../../../core/i18n.dart';
 
 enum PanelTab {
   keys('Teclas'),
@@ -21,9 +22,11 @@ enum PanelTab {
   history('Historial'),
   appearance('Apariencia');
 
-  const PanelTab(this.label);
+  const PanelTab(this._label);
 
-  final String label;
+  final String _label;
+
+  String get label => tr(_label);
 }
 
 /// Takes the place of the on-screen keyboard, at about its height.
@@ -165,10 +168,10 @@ class _KeysTab extends ConsumerWidget {
       crossAxisSpacing: 6,
       childAspectRatio: 2.2,
       children: [
-        key('Pegar', onPaste),
-        key('ctrl', viewModel.toggleCtrl, active: state.ctrl, semantics: 'Control'),
-        key('alt', viewModel.toggleAlt, active: state.alt, semantics: 'Alt'),
-        key('Personalizar', () => context.push('/settings/keys')),
+        key(tr('Pegar'), onPaste),
+        key('ctrl', viewModel.toggleCtrl, active: state.ctrl, semantics: tr('Control')),
+        key('alt', viewModel.toggleAlt, active: state.alt, semantics: tr('Alt')),
+        key(tr('Personalizar'), () => context.push('/settings/keys')),
         for (final (label, terminalKey) in _keys) key(label, () => viewModel.sendKey(terminalKey)),
       ],
     );
@@ -179,7 +182,7 @@ class _KeysTab extends ConsumerWidget {
 Future<String?> _fill(BuildContext context, Snippet snippet) async {
   final names = snippetVariables(snippet.command);
   if (names.isEmpty) return snippet.command;
-  final values = await showFieldsDialog(context, title: snippet.name, fields: names, confirm: 'Listo');
+  final values = await showFieldsDialog(context, title: snippet.name, fields: names, confirm: tr('Listo'));
   return values == null ? null : fillSnippet(snippet.command, values);
 }
 
@@ -226,8 +229,8 @@ class _SnippetsTabState extends ConsumerState<_SnippetsTab> {
     if (snippets == null) return const Center(child: CircularProgressIndicator());
     if (snippets.isEmpty) {
       return _Empty(
-        text: 'Todavía no hay snippets. Se crean en Ajustes > Snippets.',
-        action: TextButton(onPressed: () => context.push('/settings/snippets'), child: const Text('Crear snippet')),
+        text: tr('Todavía no hay snippets. Se crean en Ajustes > Snippets.'),
+        action: TextButton(onPressed: () => context.push('/settings/snippets'), child: Text(tr('Crear snippet'))),
       );
     }
     final query = _query.toLowerCase();
@@ -242,9 +245,9 @@ class _SnippetsTabState extends ConsumerState<_SnippetsTab> {
           child: TextField(
             onChanged: (value) => setState(() => _query = value),
             style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
-              hintText: 'Buscar snippet',
+              hintText: tr('Buscar snippet'),
               prefixIcon: Icon(Icons.search, size: 18),
             ),
           ),
@@ -276,18 +279,18 @@ class _HistoryTab extends ConsumerWidget {
   Future<void> _saveAsSnippet(BuildContext context, WidgetRef ref, String command) async {
     final values = await showFieldsDialog(
       context,
-      title: 'Guardar como snippet',
-      fields: ['Nombre'],
-      confirm: 'Guardar',
+      title: tr('Guardar como snippet'),
+      fields: [tr('Nombre')],
+      confirm: tr('Guardar'),
     );
-    final name = values?['Nombre'];
+    final name = values?[tr('Nombre')];
     if (name == null || !context.mounted) return;
     final result = await ref.read(saveSnippetProvider)((name: name, command: command, runOnConnect: false));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(switch (result) {
-          Ok(value: final snippet) => '${snippet.name} guardado en Snippets',
+          Ok(value: final snippet) => tr('{0} guardado en Snippets', [snippet.name]),
           Err(:final failure) => failure.message,
         }),
       ),
@@ -298,7 +301,7 @@ class _HistoryTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = viewModel.history;
     if (history.isEmpty) {
-      return const _Empty(text: 'Aquí salen los comandos que ejecutes en este host.');
+      return _Empty(text: tr('Aquí salen los comandos que ejecutes en este host.'));
     }
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -342,17 +345,17 @@ class _CommandRow extends StatelessWidget {
         children: [
           if (onSave != null)
             IconButton(
-              tooltip: 'Guardar $label como snippet',
+              tooltip: tr('Guardar {0} como snippet', [label]),
               onPressed: onSave,
               icon: const Icon(Icons.bookmark_add_outlined, size: 20, color: ShellyColors.inkSecondary),
             ),
           IconButton(
-            tooltip: 'Pegar $label',
+            tooltip: tr('Pegar {0}', [label]),
             onPressed: onPaste,
             icon: const Icon(Icons.content_paste_go, size: 20, color: ShellyColors.inkSecondary),
           ),
           IconButton(
-            tooltip: 'Ejecutar $label',
+            tooltip: tr('Ejecutar {0}', [label]),
             onPressed: onRun,
             icon: const Icon(Icons.play_arrow, size: 22, color: ShellyColors.accent),
           ),
@@ -412,7 +415,7 @@ class _AppearanceTab extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(switch (result) {
-            Ok() => 'Guardado: este host abre siempre con este aspecto',
+            Ok() => tr('Guardado: este host abre siempre con este aspecto'),
             Err(:final failure) => failure.message,
           }),
         ),
@@ -425,10 +428,10 @@ class _AppearanceTab extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Tamaño', style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink)),
+              child: Text(tr('Tamaño'), style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink)),
             ),
             IconButton(
-              tooltip: 'Reducir texto',
+              tooltip: tr('Reducir texto'),
               onPressed: fontSize > TerminalSettingsController.minFontSize
                   ? () => settings.change(fontSize: fontSize - 0.5)
                   : null,
@@ -443,7 +446,7 @@ class _AppearanceTab extends ConsumerWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Aumentar texto',
+              tooltip: tr('Aumentar texto'),
               onPressed: fontSize < TerminalSettingsController.maxFontSize
                   ? () => settings.change(fontSize: fontSize + 0.5)
                   : null,
@@ -484,11 +487,11 @@ class _AppearanceTab extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Los cambios valen para esta sesión.',
+                tr('Los cambios valen para esta sesión.'),
                 style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
               ),
             ),
-            if (savedHost) TextButton(onPressed: saveForHost, child: const Text('Guardar para el host')),
+            if (savedHost) TextButton(onPressed: saveForHost, child: Text(tr('Guardar para el host'))),
           ],
         ),
       ],
@@ -509,7 +512,7 @@ class _ThemeCard extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label: 'Tema ${id.label}',
+      label: tr('Tema {0}', [id.label]),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,

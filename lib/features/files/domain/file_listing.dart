@@ -1,12 +1,16 @@
+import '../../../core/i18n.dart';
+
 enum FileSort {
   name('Nombre'),
   modified('Fecha'),
   size('Tamaño'),
   kind('Tipo');
 
-  const FileSort(this.label);
+  const FileSort(this._label);
 
-  final String label;
+  final String _label;
+
+  String get label => tr(_label);
 }
 
 typedef FileFields = ({String name, bool isDirectory, int size, DateTime? modified});
@@ -66,7 +70,7 @@ String formatModified(DateTime modified, DateTime now) {
   if (modified.year == now.year && modified.month == now.month && modified.day == now.day) {
     return '${two(modified.hour)}:${two(modified.minute)}';
   }
-  final day = '${modified.day} ${_months[modified.month - 1]}';
+  final day = '${modified.day} ${tr(_months[modified.month - 1])}';
   return modified.year == now.year ? day : '$day ${modified.year}';
 }
 

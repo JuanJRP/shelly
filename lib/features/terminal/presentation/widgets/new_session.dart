@@ -7,6 +7,7 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../application/terminal_settings_providers.dart';
 import '../../domain/serial.dart';
+import '../../../../core/i18n.dart';
 
 /// Android, Linux and macOS can run a local shell and talk to USB serial adapters.
 bool get localSessionsSupported =>
@@ -17,22 +18,23 @@ Future<String?> pickSerialHostId(BuildContext context, WidgetRef ref) async {
   final devices = await ref.read(serialPortsProvider).list();
   if (!context.mounted) return null;
   if (devices.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No hay adaptadores serial conectados')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('No hay adaptadores serial conectados'))));
     return null;
   }
   final device = devices.length == 1
       ? devices.single
       : (await showChoiceSheet<SerialDevice>(
           context,
-          title: 'Adaptador',
+          title: tr('Adaptador'),
           choices: [for (final d in devices) (value: d, label: d.name, detail: d.id, selected: false)],
         ))?.value;
   if (device == null || !context.mounted) return null;
   final baud = await showChoiceSheet<int>(
     context,
-    title: 'Velocidad',
+    title: tr('Velocidad'),
     choices: [
-      for (final rate in serialBaudRates) (value: rate, label: '$rate baudios', detail: null, selected: rate == 115200),
+      for (final rate in serialBaudRates)
+        (value: rate, label: tr('{0} baudios', [rate]), detail: null, selected: rate == 115200),
     ],
   );
   return baud == null ? null : serialHostId(device.id, baud.value);
@@ -62,23 +64,29 @@ Future<NewSessionChoice?> showNewSessionSheet(BuildContext context, {required St
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('Nueva sesión', style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+            child: Text(tr('Nueva sesión'), style: ShellyText.title.copyWith(color: ShellyColors.ink)),
           ),
           if (hostTitle != null) ...[
-            option(context, Icons.terminal, 'Otra terminal en $hostTitle', NewSessionChoice.sameHost),
+            option(context, Icons.terminal, tr('Otra terminal en {0}', [hostTitle]), NewSessionChoice.sameHost),
             option(
               context,
               Icons.folder_outlined,
-              'Archivos de $hostTitle',
+              tr('Archivos de {0}', [hostTitle]),
               NewSessionChoice.files,
-              detail: folder == null ? null : 'En $folder',
+              detail: folder == null ? null : tr('En {0}', [folder]),
             ),
             const Divider(indent: 20, endIndent: 20),
           ],
-          option(context, Icons.dns_outlined, 'Otro host', NewSessionChoice.otherHost),
+          option(context, Icons.dns_outlined, tr('Otro host'), NewSessionChoice.otherHost),
           if (localSessionsSupported) ...[
-            option(context, Icons.smartphone, 'Shell local', NewSessionChoice.localShell, detail: 'Este dispositivo'),
-            option(context, Icons.usb, 'Serial USB', NewSessionChoice.serial),
+            option(
+              context,
+              Icons.smartphone,
+              tr('Shell local'),
+              NewSessionChoice.localShell,
+              detail: tr('Este dispositivo'),
+            ),
+            option(context, Icons.usb, tr('Serial USB'), NewSessionChoice.serial),
           ],
           const SizedBox(height: 8),
         ],

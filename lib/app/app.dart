@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/i18n.dart';
 import '../features/security/application/security_providers.dart';
+import '../features/settings/application/language_providers.dart';
+import '../features/settings/domain/app_language.dart';
 import '../features/security/presentation/widgets/app_lock_gate.dart';
 import '../features/sync/application/sync_providers.dart';
 import '../features/terminal/application/open_sessions.dart';
@@ -56,8 +60,20 @@ class _ShellyAppState extends ConsumerState<ShellyApp> {
         }
       }
     });
+    final language = resolveLanguage(
+      ref.watch(appLanguageProvider),
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+    );
+    if (language != currentLanguage) {
+      currentLanguage = language;
+      // Texts are looked up while building, so every widget builds again, const ones included.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll(context as Element));
+    }
     return MaterialApp.router(
       title: 'Shelly',
+      locale: Locale(language == Language.english ? 'en' : 'es'),
+      supportedLocales: const [Locale('es'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: shellyTheme,
       routerConfig: _router,
       scaffoldMessengerKey: _messenger,
@@ -65,4 +81,10 @@ class _ShellyAppState extends ConsumerState<ShellyApp> {
       builder: (_, child) => ShellyBackdrop(child: AppLockGate(child: child!)),
     );
   }
+}
+
+void _rebuildAll(Element element) {
+  element
+    ..markNeedsBuild()
+    ..visitChildren(_rebuildAll);
 }

@@ -5,6 +5,7 @@ import '../../../features/updates/application/updates_providers.dart';
 import '../../../features/updates/domain/updates.dart';
 import '../theme/shelly_colors.dart';
 import '../theme/shelly_text.dart';
+import '../../../core/i18n.dart';
 
 Future<void> showUpdateDialog(BuildContext context, AppRelease release) => showDialog<void>(
   context: context,
@@ -45,13 +46,13 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
       if (opened) return Navigator.pop(context);
       setState(() {
         _working = false;
-        _error = 'Permite instalar apps de Shelly en los ajustes que se abrieron y vuelve a tocar Actualizar.';
+        _error = tr('Permite instalar apps de Shelly en los ajustes que se abrieron y vuelve a tocar Actualizar.');
       });
     } on Object catch (e) {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'No se pudo descargar: $e';
+          _error = tr('No se pudo descargar: {0}', [e]);
         });
       }
     }
@@ -61,13 +62,13 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   Widget build(BuildContext context) {
     final progress = _progress;
     return AlertDialog(
-      title: const Text('Hay una nueva versión'),
+      title: Text(tr('Hay una nueva versión')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Shelly ${widget.release.version} está disponible.',
+            tr('Shelly {0} está disponible.', [widget.release.version]),
             style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
           ),
           if (_working) ...[
@@ -83,7 +84,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
             ),
             const SizedBox(height: 8),
             Text(
-              progress == null ? 'Descargando…' : 'Descargando… ${(progress * 100).round()} %',
+              progress == null ? tr('Descargando…') : tr('Descargando… {0} %', [(progress * 100).round()]),
               style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
             ),
           ],
@@ -94,8 +95,11 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Más tarde')),
-        FilledButton(onPressed: _working ? null : _update, child: Text(_error == null ? 'Actualizar' : 'Reintentar')),
+        TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: Text(tr('Más tarde'))),
+        FilledButton(
+          onPressed: _working ? null : _update,
+          child: Text(_error == null ? tr('Actualizar') : tr('Reintentar')),
+        ),
       ],
     );
   }

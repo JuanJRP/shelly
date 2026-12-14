@@ -6,6 +6,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../application/security_providers.dart';
 import '../../application/use_cases/verify_pin.dart';
 import '../widgets/pin_pad.dart';
+import '../../../../core/i18n.dart';
 
 enum _Step { current, create, confirm, biometric }
 
@@ -30,7 +31,7 @@ class _PinSetupViewState extends ConsumerState<PinSetupView> {
       case _Step.current:
         final check = await ref.read(verifyPinProvider)(pin);
         setState(() {
-          _error = check is PinAccepted ? null : 'PIN incorrecto';
+          _error = check is PinAccepted ? null : tr('PIN incorrecto');
           if (check is PinAccepted) _step = _Step.create;
         });
       case _Step.create:
@@ -62,7 +63,7 @@ class _PinSetupViewState extends ConsumerState<PinSetupView> {
 
   Future<void> _enableBiometric() async {
     final biometrics = ref.read(biometricAuthProvider);
-    if (await biometrics.authenticate('Activar desbloqueo con huella')) {
+    if (await biometrics.authenticate(tr('Activar desbloqueo con huella'))) {
       final settings = await ref.read(securitySettingsProvider.future);
       await ref.read(securitySettingsProvider.notifier).change(settings.copyWith(biometricUnlock: true));
     }
@@ -73,26 +74,26 @@ class _PinSetupViewState extends ConsumerState<PinSetupView> {
   Widget build(BuildContext context) {
     if (_step == _Step.biometric) {
       return LockLayout(
-        title: '¿Desbloquear con huella?',
-        message: 'Podrás seguir usando el PIN. Se cambia en Ajustes.',
+        title: tr('¿Desbloquear con huella?'),
+        message: tr('Podrás seguir usando el PIN. Se cambia en Ajustes.'),
         pad: Column(
           children: [
-            FilledButton(onPressed: _enableBiometric, child: const Text('Usar huella')),
+            FilledButton(onPressed: _enableBiometric, child: Text(tr('Usar huella'))),
             const SizedBox(height: 8),
             TextButton(
               onPressed: widget.onDone,
               style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-              child: const Text('Ahora no'),
+              child: Text(tr('Ahora no')),
             ),
           ],
         ),
       );
     }
     final (title, message) = switch (_step) {
-      _Step.current => ('PIN actual', 'Introduce tu PIN actual'),
-      _Step.create when widget.requireCurrent => ('Nuevo PIN', 'Elige un PIN de 6 dígitos'),
-      _Step.create => ('Protege Shelly', 'Elige un PIN de 6 dígitos para abrir la app'),
-      _ => ('Confirma el PIN', 'Escríbelo otra vez'),
+      _Step.current => (tr('PIN actual'), tr('Introduce tu PIN actual')),
+      _Step.create when widget.requireCurrent => (tr('Nuevo PIN'), tr('Elige un PIN de 6 dígitos')),
+      _Step.create => (tr('Protege Shelly'), tr('Elige un PIN de 6 dígitos para abrir la app')),
+      _ => (tr('Confirma el PIN'), tr('Escríbelo otra vez')),
     };
     return LockLayout(
       title: title,

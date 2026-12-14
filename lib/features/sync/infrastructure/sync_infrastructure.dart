@@ -9,6 +9,7 @@ import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../../vault/domain/vault_store.dart';
 import '../domain/sync.dart';
+import '../../../core/i18n.dart';
 
 /// File layout: `SHLS` + format version byte + 16-byte salt + 12-byte nonce + AES-256-GCM ciphertext + 16-byte
 /// MAC. Header and salt are authenticated as associated data. The key comes from the master password with
@@ -100,7 +101,7 @@ class SafFolderAccess implements SyncFolderAccess {
     try {
       return Ok(await _channel.invokeMethod<Uint8List>('read', {'uri': folder.uri, 'name': name}));
     } on PlatformException catch (e) {
-      return Err(StorageFailure('No se pudo leer la carpeta: ${e.message}'));
+      return Err(StorageFailure(tr('No se pudo leer la carpeta: {0}', [e.message])));
     }
   }
 
@@ -110,7 +111,7 @@ class SafFolderAccess implements SyncFolderAccess {
       await _channel.invokeMethod<void>('write', {'uri': folder.uri, 'name': name, 'bytes': bytes});
       return const Ok(null);
     } on PlatformException catch (e) {
-      return Err(StorageFailure('No se pudo escribir en la carpeta: ${e.message}'));
+      return Err(StorageFailure(tr('No se pudo escribir en la carpeta: {0}', [e.message])));
     }
   }
 }

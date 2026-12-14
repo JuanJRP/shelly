@@ -6,6 +6,7 @@ import '../features/terminal/application/open_sessions.dart';
 
 import '../shared/presentation/theme/shelly_colors.dart';
 import '../shared/presentation/widgets/shelly_backdrop.dart';
+import '../core/i18n.dart';
 
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.shell});
@@ -35,18 +36,18 @@ class HomeShell extends ConsumerWidget {
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
                 destinations: [
-                  const NavigationDestination(icon: Icon(Icons.dns_outlined), label: 'Hosts'),
+                  NavigationDestination(icon: Icon(Icons.dns_outlined), label: tr('Hosts')),
                   NavigationDestination(
                     icon: Badge(
                       isLabelVisible: sessions > 0,
                       label: Text('$sessions'),
                       child: const Icon(Icons.terminal),
                     ),
-                    label: 'Sesiones',
+                    label: tr('Sesiones'),
                   ),
-                  const NavigationDestination(icon: Icon(Icons.folder_outlined), label: 'Archivos'),
-                  const NavigationDestination(icon: Icon(Icons.key_outlined), label: 'Claves'),
-                  const NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Ajustes'),
+                  NavigationDestination(icon: Icon(Icons.folder_outlined), label: tr('Archivos')),
+                  NavigationDestination(icon: Icon(Icons.key_outlined), label: tr('Claves')),
+                  NavigationDestination(icon: Icon(Icons.settings_outlined), label: tr('Ajustes')),
                 ],
               ),
             ),

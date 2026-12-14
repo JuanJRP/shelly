@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/shelly_colors.dart';
 import '../theme/shelly_text.dart';
 import '../../../features/connection/application/use_cases/connect_to_host.dart';
+import '../../../core/i18n.dart';
 
 Future<String?> showTextPrompt(
   BuildContext context, {
@@ -62,9 +63,9 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
         TextButton(
           onPressed: () => Navigator.pop(context),
           style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-          child: const Text('Cancelar'),
+          child: Text(tr('Cancelar')),
         ),
-        TextButton(onPressed: () => Navigator.pop(context, _value.text), child: const Text('Conectar')),
+        TextButton(onPressed: () => Navigator.pop(context, _value.text), child: Text(tr('Conectar'))),
       ],
     );
   }
@@ -77,7 +78,7 @@ Future<bool> showHostKeyDialog(BuildContext context, String hostAlias, HostKeyPr
     context: context,
     barrierDismissible: false,
     builder: (context) => AlertDialog(
-      title: Text(changed ? 'La huella cambió' : 'Huella desconocida'),
+      title: Text(changed ? tr('La huella cambió') : tr('Huella desconocida')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,24 +87,30 @@ Future<bool> showHostKeyDialog(BuildContext context, String hostAlias, HostKeyPr
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
             child: Text(
-              changed ? 'Posible suplantación' : 'Host nuevo',
+              changed ? tr('Posible suplantación') : tr('Host nuevo'),
               style: ShellyText.caption.copyWith(color: tone, fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(height: 12),
           Text(
             changed
-                ? 'La huella de $hostAlias no coincide con la guardada. Puede ser una reinstalación del servidor '
-                      'o alguien interceptando la conexión. Confía solo si sabes por qué cambió.'
-                : 'Es la primera vez que te conectas a $hostAlias. Comprueba que la huella coincide con la del '
-                      'servidor antes de confiar.',
+                ? tr(
+                    'La huella de {0} no coincide con la guardada. Puede ser una reinstalación del servidor o alguien '
+                    'interceptando la conexión. Confía solo si sabes por qué cambió.',
+                    [hostAlias],
+                  )
+                : tr(
+                    'Es la primera vez que te conectas a {0}. Comprueba que la huella coincide con la del servidor '
+                    'antes de confiar.',
+                    [hostAlias],
+                  ),
             style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
           ),
           const SizedBox(height: 12),
-          _Fingerprint(label: '${prompt.presented.keyType} · nueva', value: prompt.presented.fingerprint),
+          _Fingerprint(label: tr('{0} · nueva', [prompt.presented.keyType]), value: prompt.presented.fingerprint),
           if (prompt.previousFingerprint case final previous?) ...[
             const SizedBox(height: 8),
-            _Fingerprint(label: 'guardada', value: previous),
+            _Fingerprint(label: tr('guardada'), value: previous),
           ],
         ],
       ),
@@ -111,12 +118,12 @@ Future<bool> showHostKeyDialog(BuildContext context, String hostAlias, HostKeyPr
         TextButton(
           onPressed: () => Navigator.pop(context, false),
           style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-          child: const Text('Cancelar'),
+          child: Text(tr('Cancelar')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
           style: TextButton.styleFrom(foregroundColor: tone),
-          child: Text(changed ? 'Confiar en la nueva' : 'Confiar'),
+          child: Text(changed ? tr('Confiar en la nueva') : tr('Confiar')),
         ),
       ],
     ),

@@ -6,6 +6,7 @@ import '../../../hosts/domain/value_objects/port.dart';
 import '../../domain/entities/port_forward_rule.dart';
 import '../../domain/repositories/port_forward_repository.dart';
 import '../../domain/services/ssh_connector.dart';
+import '../../../../core/i18n.dart';
 
 typedef PortForwardDraft = ({
   ForwardType type,
@@ -21,9 +22,9 @@ String describeForward(PortForwardRule rule) {
       : '${rule.bindAddress}:${rule.bindPort.value}';
   final destination = '${rule.destinationHost?.value}:${rule.destinationPort?.value}';
   return switch (rule.type) {
-    ForwardType.local => 'Local $bind → $destination',
-    ForwardType.remote => 'Remoto $bind → $destination',
-    ForwardType.dynamic => 'Dinámico (SOCKS) $bind',
+    ForwardType.local => tr('Local {0} → {1}', [bind, destination]),
+    ForwardType.remote => tr('Remoto {0} → {1}', [bind, destination]),
+    ForwardType.dynamic => tr('Dinámico (SOCKS) {0}', [bind]),
   };
 }
 
@@ -51,7 +52,7 @@ class SavePortForward {
   Future<Result<PortForwardRule>> call(String hostId, PortForwardDraft draft, {PortForwardRule? existing}) async {
     final bindPort = Port.create(int.tryParse(draft.bindPort.trim()) ?? 0);
     if (bindPort is! Ok<Port>) {
-      return const Err(ValidationFailure('El puerto debe estar entre 1 y 65535', field: 'bindPort'));
+      return Err(ValidationFailure(tr('El puerto debe estar entre 1 y 65535'), field: 'bindPort'));
     }
     Hostname? destinationHost;
     Port? destinationPort;
@@ -60,13 +61,13 @@ class SavePortForward {
         case Ok(:final value):
           destinationHost = value;
         case Err():
-          return const Err(ValidationFailure('Escribe a dónde se conecta', field: 'destinationHost'));
+          return Err(ValidationFailure(tr('Escribe a dónde se conecta'), field: 'destinationHost'));
       }
       switch (Port.create(int.tryParse(draft.destinationPort.trim()) ?? 0)) {
         case Ok(:final value):
           destinationPort = value;
         case Err():
-          return const Err(ValidationFailure('El puerto debe estar entre 1 y 65535', field: 'destinationPort'));
+          return Err(ValidationFailure(tr('El puerto debe estar entre 1 y 65535'), field: 'destinationPort'));
       }
     }
     final bindAddress = draft.bindAddress.trim();

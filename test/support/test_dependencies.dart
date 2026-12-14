@@ -14,6 +14,7 @@ import 'package:shelly/features/terminal/domain/local_shell.dart';
 import 'package:shelly/features/terminal/domain/session_keeper.dart';
 import 'package:shelly/features/terminal/domain/terminal_settings.dart';
 import 'package:shelly/features/vault/domain/vault_store.dart';
+import 'package:shelly/features/settings/domain/app_language.dart';
 import 'package:shelly/features/updates/domain/updates.dart';
 
 import 'memory_vault_store.dart';
@@ -103,6 +104,16 @@ class MemorySyncState implements SyncStateStore {
   Future<void> clear() async => settings = key = null;
 }
 
+class MemoryLanguageStore implements LanguageStore {
+  AppLanguage? saved;
+
+  @override
+  Future<AppLanguage?> load() async => saved;
+
+  @override
+  Future<void> save(AppLanguage language) async => saved = language;
+}
+
 class MemoryTerminalSettings implements TerminalSettingsStore {
   TerminalSettings? saved;
 
@@ -165,6 +176,7 @@ List<Override> testDependencies({
   LocalShell? localShell,
   SshConnector? sshConnector,
   CommandHistoryStore? commandHistory,
+  LanguageStore? languageStore,
 }) => [
   ...dependencies(
     vault ?? MemoryVaultStore(),
@@ -181,6 +193,8 @@ List<Override> testDependencies({
     updateSettings: MemoryUpdateSettings(),
     localShell: localShell,
     sshConnector: sshConnector,
+    languageStore: languageStore ?? MemoryLanguageStore(),
+    language: AppLanguage.spanish,
   ),
   if (!locked) appLockProvider.overrideWith(_Unlocked.new),
 ];

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import '../domain/updates.dart';
+import '../../../core/i18n.dart';
 
 class GitHubReleaseSource implements ReleaseSource {
   const GitHubReleaseSource();
@@ -21,7 +22,7 @@ class GitHubReleaseSource implements ReleaseSource {
       final response = await request.close();
       final body = await response.transform(utf8.decoder).join();
       if (response.statusCode == HttpStatus.notFound) return null;
-      if (response.statusCode != HttpStatus.ok) throw HttpException('GitHub respondió ${response.statusCode}');
+      if (response.statusCode != HttpStatus.ok) throw HttpException(tr('GitHub respondió {0}', [response.statusCode]));
       final data = jsonDecode(body) as Map<String, Object?>;
       final apks = (data['assets'] as List? ?? const [])
           .cast<Map<String, Object?>>()

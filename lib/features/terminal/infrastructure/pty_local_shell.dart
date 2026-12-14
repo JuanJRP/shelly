@@ -10,6 +10,7 @@ import '../../../core/result.dart';
 import '../../connection/domain/entities/port_forward_rule.dart';
 import '../../connection/domain/services/ssh_connector.dart';
 import '../domain/local_shell.dart';
+import '../../../core/i18n.dart';
 
 class PtyLocalShell implements LocalShell {
   const PtyLocalShell();
@@ -29,7 +30,7 @@ class PtyLocalShell implements LocalShell {
       );
       return Ok(_PtySession(pty));
     } on Object catch (e) {
-      return Err(ConnectionFailure('No se pudo abrir la shell local ($e)'));
+      return Err(ConnectionFailure(tr('No se pudo abrir la shell local ({0})', [e])));
     }
   }
 }
@@ -65,7 +66,7 @@ class _PtySession implements ShellSession {
 
   @override
   Future<Result<void>> startForward(PortForwardRule rule) async =>
-      const Err(ConnectionFailure('La shell local no reenvía puertos'));
+      Err(ConnectionFailure(tr('La shell local no reenvía puertos')));
 
   @override
   Future<Duration?> ping() async => null;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import '../../../core/i18n.dart';
 
 typedef CertificateInfo = ({List<String> principals, DateTime? validUntil});
 
@@ -70,12 +71,12 @@ class _Reader {
 /// One line for the key list: who the certificate lets in and until when.
 String certificateSummary(String publicKey, String certificate) {
   final info = readCertificate(publicKey, certificate);
-  if (info == null) return 'certificado no válido';
-  final who = info.principals.isEmpty ? 'cualquier usuario' : info.principals.join(', ');
+  if (info == null) return tr('certificado no válido');
+  final who = info.principals.isEmpty ? tr('cualquier usuario') : info.principals.join(', ');
   final until = info.validUntil;
-  if (until == null) return 'certificado para $who';
-  if (until.isBefore(DateTime.now())) return 'certificado caducado';
+  if (until == null) return tr('certificado para {0}', [who]);
+  if (until.isBefore(DateTime.now())) return tr('certificado caducado');
   final local = until.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
-  return 'certificado para $who hasta ${local.year}-${two(local.month)}-${two(local.day)}';
+  return tr('certificado para {0} hasta {1}-{2}-{3}', [who, local.year, two(local.month), two(local.day)]);
 }

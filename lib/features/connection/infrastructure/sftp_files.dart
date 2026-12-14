@@ -6,6 +6,7 @@ import 'package:dartssh2/dartssh2.dart';
 import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../domain/services/ssh_connector.dart';
+import '../../../core/i18n.dart';
 
 class SftpFiles implements RemoteFiles {
   SftpFiles(this._clients, this._sftp);
@@ -119,9 +120,9 @@ class SftpFiles implements RemoteFiles {
     } on SftpError catch (e) {
       return Err(ConnectionFailure('$e'));
     } on SSHError catch (e) {
-      return Err(ConnectionFailure('Se perdió la conexión ($e)'));
+      return Err(ConnectionFailure(tr('Se perdió la conexión ({0})', [e])));
     } on FileSystemException catch (e) {
-      return Err(StorageFailure('No se pudo usar el archivo local (${e.osError?.message ?? e.message})'));
+      return Err(StorageFailure(tr('No se pudo usar el archivo local ({0})', [e.osError?.message ?? e.message])));
     }
   }
 }

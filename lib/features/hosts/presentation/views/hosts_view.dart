@@ -22,6 +22,7 @@ import '../widgets/host_actions_sheet.dart';
 import '../widgets/host_tile.dart';
 import '../widgets/session_row.dart';
 import '../widgets/system_logos.dart';
+import '../../../../core/i18n.dart';
 
 const _groupColors = [ShellyColors.accent, ShellyColors.groupTeal];
 
@@ -54,22 +55,22 @@ class _HostsViewState extends ConsumerState<HostsView> {
         for (final host in section.hosts) host.id: host.alias,
     };
     return ScreenPage(
-      title: 'Hosts',
+      title: tr('Hosts'),
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           const _SyncPill(),
           PopupMenuButton<_HostsMenu>(
-            tooltip: 'Más',
+            tooltip: tr('Más'),
             icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
             onSelected: (choice) => switch (choice) {
               _HostsMenu.import => showImportHosts(context),
             },
-            itemBuilder: (_) => [const PopupMenuItem(value: _HostsMenu.import, child: Text('Importar hosts'))],
+            itemBuilder: (_) => [PopupMenuItem(value: _HostsMenu.import, child: Text(tr('Importar hosts')))],
           ),
         ],
       ),
-      fab: ShellyFab(tooltip: 'Nuevo host', onPressed: () => context.push('/hosts/new')),
+      fab: ShellyFab(tooltip: tr('Nuevo host'), onPressed: () => context.push('/hosts/new')),
       child: switch (sections) {
         AsyncData(value: final sections) when sections.isEmpty => const _EmptyHosts(),
         AsyncData(value: final all) => ListView(
@@ -79,12 +80,12 @@ class _HostsViewState extends ConsumerState<HostsView> {
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'Buscar host, usuario o etiqueta',
+                hintText: tr('Buscar host, usuario o etiqueta'),
                 prefixIcon: const Icon(Icons.search, color: ShellyColors.inkMuted),
                 suffixIcon: _search.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Borrar búsqueda',
+                        tooltip: tr('Borrar búsqueda'),
                         icon: const Icon(Icons.close, color: ShellyColors.inkMuted),
                         onPressed: () => setState(_search.clear),
                       ),
@@ -100,7 +101,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8, top: 8),
                         child: ChoiceChip(
-                          label: Text(tag ?? 'Todos'),
+                          label: Text(tag ?? tr('Todos')),
                           selected: _tag == tag,
                           onSelected: (_) => setState(() => _tag = tag),
                         ),
@@ -111,13 +112,13 @@ class _HostsViewState extends ConsumerState<HostsView> {
             const SizedBox(height: 12),
             if (sessions.where((s) => !aliases.containsKey(s.hostId)).toList() case final others
                 when others.isNotEmpty) ...[
-              const SectionHeader('Otras sesiones'),
+              SectionHeader(tr('Otras sesiones')),
               ShellyCard(
                 children: [
                   for (final session in others)
                     SessionRow(
                       session: session,
-                      label: session.title.isEmpty ? 'Sesión' : session.title,
+                      label: session.title.isEmpty ? tr('Sesión') : session.title,
                       underHost: false,
                     ),
                 ],
@@ -127,7 +128,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
             for (final (i, section) in filterHostSections(all, query: _search.text, tag: _tag).indexed) ...[
               GestureDetector(
                 onLongPress: section.group == null ? null : () => showGroupEditor(context, ref, section.group!),
-                child: SectionHeader(section.group?.name ?? 'Sin grupo', trailing: '${section.hosts.length}'),
+                child: SectionHeader(section.group?.name ?? tr('Sin grupo'), trailing: '${section.hosts.length}'),
               ),
               ShellyCard(
                 children: [
@@ -150,7 +151,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
                           onMenu: () => _showActions(context, host, _groupColors[i % _groupColors.length]),
                         ),
                         for (final (n, session) in sessions.where((s) => s.hostId == host.id).indexed)
-                          SessionRow(session: session, label: 'Sesión ${n + 1}'),
+                          SessionRow(session: session, label: tr('Sesión {0}', [n + 1])),
                       ],
                     ),
                 ],
@@ -161,7 +162,9 @@ class _HostsViewState extends ConsumerState<HostsView> {
         ),
         AsyncError(:final error) => Center(
           child: Text(
-            error is Failure ? 'No se pudieron leer los hosts: ${error.message}' : 'No se pudieron leer los hosts',
+            error is Failure
+                ? tr('No se pudieron leer los hosts: {0}', [error.message])
+                : tr('No se pudieron leer los hosts'),
             style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
           ),
         ),
@@ -197,7 +200,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
       case HostAction.copyAddress:
         await Clipboard.setData(ClipboardData(text: hostTarget(host)));
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dirección copiada')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Dirección copiada'))));
         }
         return;
       case HostAction.delete:
@@ -207,7 +210,7 @@ class _HostsViewState extends ConsumerState<HostsView> {
         if (failure != null && context.mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text('No se pudo eliminar: ${failure.message}')));
+          ).showSnackBar(SnackBar(content: Text(tr('No se pudo eliminar: {0}', [failure.message]))));
         }
     }
   }
@@ -216,14 +219,14 @@ class _HostsViewState extends ConsumerState<HostsView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('¿Eliminar ${host.alias}?'),
-        content: Text('Se borra el host de este dispositivo.', style: ShellyText.bodySmall),
+        title: Text(tr('¿Eliminar {0}?', [host.alias])),
+        content: Text(tr('Se borra el host de este dispositivo.'), style: ShellyText.bodySmall),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-            child: const Text('Eliminar'),
+            child: Text(tr('Eliminar')),
           ),
         ],
       ),
@@ -243,15 +246,15 @@ class _EmptyHosts extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Todavía no hay hosts', style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+            Text(tr('Todavía no hay hosts'), style: ShellyText.title.copyWith(color: ShellyColors.ink)),
             const SizedBox(height: 8),
             Text(
-              'Agrega un servidor para conectarte por SSH.',
+              tr('Agrega un servidor para conectarte por SSH.'),
               textAlign: TextAlign.center,
               style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
             ),
             const SizedBox(height: 20),
-            FilledButton(onPressed: () => context.push('/hosts/new'), child: const Text('Nuevo host')),
+            FilledButton(onPressed: () => context.push('/hosts/new'), child: Text(tr('Nuevo host'))),
           ],
         ),
       ),
@@ -272,14 +275,14 @@ class _SyncPill extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(syncControllerProvider).value?.settings;
     final where = switch (settings?.target) {
-      FolderTarget() => 'Carpeta',
+      FolderTarget() => tr('Carpeta'),
       GitTarget() => 'Git',
       null => null,
     };
     final (label, dot) = switch ((where, settings?.lastSync)) {
-      (null, _) => ('Sin sincronizar', ShellyColors.inkMuted),
-      (final where?, null) => ('Pendiente · $where', ShellyColors.accent),
-      (final where?, _) => ('Sincronizado · $where', ShellyColors.success),
+      (null, _) => (tr('Sin sincronizar'), ShellyColors.inkMuted),
+      (final where?, null) => (tr('Pendiente · {0}', [where]), ShellyColors.accent),
+      (final where?, _) => (tr('Sincronizado · {0}', [where]), ShellyColors.success),
     };
     return Material(
       color: ShellyColors.surface,
