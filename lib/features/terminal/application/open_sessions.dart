@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/id.dart';
 import '../domain/session_keeper.dart';
+import '../../../core/i18n.dart';
 
 // Bound in app/dependencies.dart.
 final sessionKeeperProvider = Provider<SessionKeeper>(
@@ -16,9 +17,11 @@ enum SessionStatus {
   reconnecting('reconectando'),
   disconnected('desconectada');
 
-  const SessionStatus(this.label);
+  const SessionStatus(this._label);
 
-  final String label;
+  final String _label;
+
+  String get label => tr(_label);
 }
 
 /// [command] is typed once the session connects; [background] sessions connect without being shown.

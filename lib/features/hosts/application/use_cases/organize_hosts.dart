@@ -10,6 +10,7 @@ import '../../domain/host_imports.dart';
 import '../../domain/lan_discovery.dart';
 import '../../domain/value_objects/hostname.dart';
 import '../../domain/value_objects/port.dart';
+import '../../../../core/i18n.dart';
 
 typedef GroupDraft = ({String name, String username, String? identityId, String startupCommand});
 
@@ -20,7 +21,7 @@ class SaveGroup {
 
   Future<Result<Group>> call(Group group, GroupDraft draft) async {
     final name = draft.name.trim();
-    if (name.isEmpty) return const Err(ValidationFailure('Ponle un nombre al grupo', field: 'name'));
+    if (name.isEmpty) return Err(ValidationFailure(tr('Ponle un nombre al grupo'), field: 'name'));
     String? optional(String text) => text.trim().isEmpty ? null : text.trim();
     final updated = group.copyWith(
       name: name,
@@ -87,7 +88,7 @@ class ImportFromCloud {
   Future<Result<ImportSummary>> call(CloudProvider provider, Map<String, String> credentials) async {
     for (final field in provider.fields) {
       if (!field.optional && (credentials[field.key]?.trim().isEmpty ?? true)) {
-        return Err(ValidationFailure('Falta ${field.label}', field: field.key));
+        return Err(ValidationFailure(tr('Falta {0}', [tr(field.label)]), field: field.key));
       }
     }
     return switch (await _inventory.list(provider, credentials)) {

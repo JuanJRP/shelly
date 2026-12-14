@@ -9,6 +9,7 @@ import '../../application/hosts_providers.dart';
 import '../../domain/cloud_inventory.dart';
 import '../../domain/host_imports.dart';
 import '../view_models/hosts_view_model.dart';
+import '../../../../core/i18n.dart';
 
 const _lan = 'lan';
 
@@ -59,9 +60,11 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
     switch (result) {
       case Ok(value: (:final added, :final skipped)):
         ref.invalidate(hostsViewModelProvider);
-        final ignored = skipped == 0 ? '' : '; $skipped ya existían o no eran válidos';
+        final ignored = skipped == 0 ? '' : tr('; {0} ya existían o no eran válidos', [skipped]);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${added == 1 ? '1 host importado' : '$added hosts importados'}$ignored')),
+          SnackBar(
+            content: Text('${added == 1 ? tr('1 host importado') : tr('{0} hosts importados', [added])}$ignored'),
+          ),
         );
         Navigator.pop(context);
       case Err(:final failure):
@@ -76,7 +79,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   Widget build(BuildContext context) {
     final source = _source;
     return AlertDialog(
-      title: const Text('Importar hosts'),
+      title: Text(tr('Importar hosts')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -93,7 +96,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                   ),
                 DropdownMenuItem(
                   value: _lan,
-                  child: Text('Red local', style: ShellyText.body),
+                  child: Text(tr('Red local'), style: ShellyText.body),
                 ),
                 for (final provider in CloudProvider.values)
                   DropdownMenuItem(
@@ -109,14 +112,18 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
             const SizedBox(height: 8),
             if (source == _lan)
               Text(
-                'Busca en la red Wi-Fi del móvil (las 254 direcciones de su /24) las máquinas con un servidor SSH en '
-                'el puerto 22 y las importa con su nombre de red. Tarda unos segundos.',
+                tr(
+                  'Busca en la red Wi-Fi del móvil (las 254 direcciones de su /24) las máquinas con un servidor SSH '
+                  'en el puerto 22 y las importa con su nombre de red. Tarda unos segundos.',
+                ),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
               ),
             if (source is CloudProvider) ...[
               Text(
-                'Se importan las máquinas con su nombre y dirección (la pública si la tienen). Las credenciales solo '
-                'se usan para esta consulta y no se guardan.',
+                tr(
+                  'Se importan las máquinas con su nombre y dirección (la pública si la tienen). Las credenciales '
+                  'solo se usan para esta consulta y no se guardan.',
+                ),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
               ),
               for (final field in source.fields)
@@ -125,12 +132,14 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                   obscureText: field.secret,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: InputDecoration(labelText: field.label),
+                  decoration: InputDecoration(labelText: tr(field.label)),
                 ),
             ] else if (source is HostImportFormat) ...[
               Text(
-                'Pega el archivo o ábrelo. Se importan nombre, dirección, puerto y usuario; las claves se importan '
-                'aparte.',
+                tr(
+                  'Pega el archivo o ábrelo. Se importan nombre, dirección, puerto y usuario; las claves se '
+                  'importan aparte.',
+                ),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
               ),
               const SizedBox(height: 12),
@@ -140,12 +149,12 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                 maxLines: 12,
                 autocorrect: false,
                 style: ShellyText.terminal.copyWith(color: ShellyColors.ink, fontSize: 12),
-                decoration: InputDecoration(hintText: source.hint),
+                decoration: InputDecoration(hintText: tr(source.hint)),
               ),
               TextButton.icon(
                 onPressed: _busy ? null : _openFile,
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
-                label: const Text('Abrir archivo'),
+                label: Text(tr('Abrir archivo')),
               ),
             ],
             if (_message != null) Text(_message!, style: ShellyText.caption.copyWith(color: ShellyColors.danger)),
@@ -153,8 +162,8 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: _busy ? null : _import, child: const Text('Importar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: _busy ? null : _import, child: Text(tr('Importar'))),
       ],
     );
   }

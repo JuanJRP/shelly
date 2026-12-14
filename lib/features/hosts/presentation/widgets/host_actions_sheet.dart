@@ -4,6 +4,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../domain/entities/host.dart';
 import 'host_badge.dart';
+import '../../../../core/i18n.dart';
 
 enum HostAction { connect, newSession, closeSessions, files, edit, copyAddress, delete }
 
@@ -46,11 +47,16 @@ Future<HostAction?> showHostActions(BuildContext context, Host host, Color color
             Row(
               children: [
                 Expanded(
-                  child: _BigAction(icon: Icons.terminal, label: 'Conectar', action: HostAction.connect, primary: true),
+                  child: _BigAction(
+                    icon: Icons.terminal,
+                    label: tr('Conectar'),
+                    action: HostAction.connect,
+                    primary: true,
+                  ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
-                  child: _BigAction(icon: Icons.folder_outlined, label: 'Archivos', action: HostAction.files),
+                Expanded(
+                  child: _BigAction(icon: Icons.folder_outlined, label: tr('Archivos'), action: HostAction.files),
                 ),
               ],
             ),
@@ -64,27 +70,23 @@ Future<HostAction?> showHostActions(BuildContext context, Host host, Color color
               ),
               child: Column(
                 children: [
-                  const _ActionTile(icon: Icons.add, label: 'Nueva sesión', action: HostAction.newSession),
+                  _ActionTile(icon: Icons.add, label: tr('Nueva sesión'), action: HostAction.newSession),
                   if (openSessions > 0) ...[
                     const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
                     _ActionTile(
                       icon: Icons.link_off,
-                      label: openSessions == 1 ? 'Cerrar la sesión' : 'Cerrar las $openSessions sesiones',
+                      label: openSessions == 1 ? tr('Cerrar la sesión') : tr('Cerrar las {0} sesiones', [openSessions]),
                       action: HostAction.closeSessions,
                     ),
                   ],
                   const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
-                  const _ActionTile(icon: Icons.edit_outlined, label: 'Editar', action: HostAction.edit),
+                  _ActionTile(icon: Icons.edit_outlined, label: tr('Editar'), action: HostAction.edit),
                   const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
-                  const _ActionTile(
-                    icon: Icons.content_copy,
-                    label: 'Copiar dirección',
-                    action: HostAction.copyAddress,
-                  ),
+                  _ActionTile(icon: Icons.content_copy, label: tr('Copiar dirección'), action: HostAction.copyAddress),
                   const Divider(height: 1, thickness: 1, color: ShellyColors.divider),
-                  const _ActionTile(
+                  _ActionTile(
                     icon: Icons.delete_outline,
-                    label: 'Eliminar',
+                    label: tr('Eliminar'),
                     action: HostAction.delete,
                     color: ShellyColors.danger,
                   ),

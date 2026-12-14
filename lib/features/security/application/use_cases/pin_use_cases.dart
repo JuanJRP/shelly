@@ -1,6 +1,7 @@
 import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
 import '../../domain/services/security_services.dart';
+import '../../../../core/i18n.dart';
 
 const pinLength = 6;
 
@@ -11,10 +12,10 @@ class CreatePin {
 
   Future<Result<void>> call(String pin, String confirmation) async {
     if (pin.length != pinLength || int.tryParse(pin) == null) {
-      return const Err(ValidationFailure('El PIN debe tener $pinLength dígitos'));
+      return Err(ValidationFailure(tr('El PIN debe tener {0} dígitos', [pinLength])));
     }
     if (pin != confirmation) {
-      return const Err(ValidationFailure('Los PIN no coinciden'));
+      return Err(ValidationFailure(tr('Los PIN no coinciden')));
     }
     await _pins.setPin(pin);
     await _pins.setFailedAttempts(0);

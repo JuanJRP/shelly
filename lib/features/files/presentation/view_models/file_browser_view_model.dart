@@ -13,6 +13,7 @@ import '../../../hosts/domain/entities/host.dart';
 import '../../application/files_providers.dart';
 import '../../domain/file_listing.dart';
 import '../../domain/local_files.dart';
+import '../../../../core/i18n.dart';
 
 part 'file_browser_view_model.freezed.dart';
 
@@ -79,7 +80,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
     };
     if (!ref.mounted) return;
     if (host == null) {
-      state = state.copyWith(connecting: false, error: 'El host ya no existe');
+      state = state.copyWith(connecting: false, error: tr('El host ya no existe'));
       return;
     }
     state = state.copyWith(title: host.alias);
@@ -106,7 +107,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
         if (startPath == null || await openRemote(startPath) != null) await openRemote(home);
         state = state.copyWith(connecting: false);
       case Err(failure: CancelledFailure()):
-        state = state.copyWith(connecting: false, error: 'Conexión cancelada');
+        state = state.copyWith(connecting: false, error: tr('Conexión cancelada'));
       case Err(:final failure):
         state = state.copyWith(connecting: false, error: failure.message);
     }
@@ -157,20 +158,20 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
   /// Opens a path typed by hand: absolute, or from `~`.
   Future<Failure?> goTo(String typed) {
     final path = normalizeRemotePath(typed, home: state.home ?? '/');
-    if (path == null) return Future.value(const ValidationFailure('Escribe una ruta que empiece por / o ~'));
+    if (path == null) return Future.value(ValidationFailure(tr('Escribe una ruta que empiece por / o ~')));
     return openRemote(path);
   }
 
   /// Uploads files chosen anywhere on the device into the folder shown.
   Future<Failure?> uploadPicked() async {
     final remote = _remote;
-    if (remote == null) return const ConnectionFailure('Sin conexión al servidor');
+    if (remote == null) return ConnectionFailure(tr('Sin conexión al servidor'));
     final picked = await ref.read(localFilesProvider).pickFiles();
     for (final (index, file) in picked.indexed) {
       if (!ref.mounted) return null;
       final label = picked.length == 1
-          ? 'Subiendo ${file.name}'
-          : 'Subiendo ${index + 1} de ${picked.length}: ${file.name}';
+          ? tr('Subiendo {0}', [file.name])
+          : tr('Subiendo {0} de {1}: {2}', [index + 1, picked.length, file.name]);
       final failure = await _transfer(
         label,
         file.size,
@@ -186,7 +187,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
   /// Uploads a whole folder of the device, with its subfolders, into the folder shown.
   Future<Failure?> uploadFolder() async {
     final remote = _remote;
-    if (remote == null) return const ConnectionFailure('Sin conexión al servidor');
+    if (remote == null) return ConnectionFailure(tr('Sin conexión al servidor'));
     final folder = await ref.read(localFilesProvider).pickFolder();
     if (folder == null || !ref.mounted) return null;
     return _uploadTree(remote, folder, folder.name, null);
@@ -196,12 +197,12 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
   Future<Failure?> uploadLocalDirectory(LocalEntry directory) async {
     final remote = _remote;
     final folder = state.folder;
-    if (remote == null || folder == null) return const ConnectionFailure('Sin conexión al servidor');
+    if (remote == null || folder == null) return ConnectionFailure(tr('Sin conexión al servidor'));
     return _uploadTree(remote, folder, directory.name, directory.id);
   }
 
   Future<Failure?> _uploadTree(RemoteFiles remote, LocalFolder folder, String name, String? directoryId) async {
-    state = state.copyWith(transfer: 'Subiendo $name');
+    state = state.copyWith(transfer: tr('Subiendo {0}', [name]));
     final result = await ref
         .read(copyFilesProvider)
         .folderToServer(
@@ -210,7 +211,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
           remoteChild(name),
           directoryId: directoryId,
           onFile: (file) {
-            if (ref.mounted) state = state.copyWith(transfer: 'Subiendo $name · $file');
+            if (ref.mounted) state = state.copyWith(transfer: tr('Subiendo {0} · {1}', [name, file]));
           },
         );
     if (!ref.mounted) return null;
@@ -236,8 +237,8 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
 
   Future<Result<String>> readText(RemoteEntry entry) async {
     final remote = _remote;
-    if (remote == null) return const Err(ConnectionFailure('Sin conexión'));
-    if (entry.size > editableSize) return const Err(ValidationFailure('Solo se editan archivos de hasta 1 MB'));
+    if (remote == null) return Err(ConnectionFailure(tr('Sin conexión')));
+    if (entry.size > editableSize) return Err(ValidationFailure(tr('Solo se editan archivos de hasta 1 MB')));
     return switch (await remote.read(remoteChild(entry.name))) {
       Ok(:final value) => _decodeText(value),
       Err(:final failure) => Err(failure),
@@ -251,9 +252,9 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
     final remote = _remote;
     final folder = state.folder;
     if (remote == null) return null;
-    if (folder == null) return const ValidationFailure('Elige primero una carpeta del móvil');
+    if (folder == null) return ValidationFailure(tr('Elige primero una carpeta del móvil'));
     final failure = await _transfer(
-      'Bajando ${entry.name}',
+      tr('Bajando {0}', [entry.name]),
       entry.size,
       (onProgress) => ref
           .read(copyFilesProvider)
@@ -273,9 +274,9 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
   Future<Failure?> upload(LocalEntry entry) async {
     final remote = _remote;
     final folder = state.folder;
-    if (remote == null || folder == null) return const ConnectionFailure('Sin conexión al servidor');
+    if (remote == null || folder == null) return ConnectionFailure(tr('Sin conexión al servidor'));
     final failure = await _transfer(
-      'Subiendo ${entry.name}',
+      tr('Subiendo {0}', [entry.name]),
       entry.size,
       (onProgress) =>
           ref.read(copyFilesProvider).toServer(folder, entry, remote, remoteChild(entry.name), onProgress: onProgress),
@@ -324,7 +325,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
 
   Future<Failure?> _remoteChange(Future<Result<void>> Function(RemoteFiles remote) change) async {
     final remote = _remote;
-    if (remote == null) return const ConnectionFailure('Sin conexión al servidor');
+    if (remote == null) return ConnectionFailure(tr('Sin conexión al servidor'));
     if (await change(remote) case Err(:final failure)) return failure;
     return refreshRemote();
   }
@@ -340,7 +341,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
       // Progress arrives per chunk; redrawing a few times per second is enough.
       if (!ref.mounted || bytes - lastShown < 256 * 1024 && bytes != size) return;
       lastShown = bytes;
-      state = state.copyWith(transfer: '$label · ${formatSize(bytes)} de ${formatSize(size)}');
+      state = state.copyWith(transfer: tr('{0} · {1} de {2}', [label, formatSize(bytes), formatSize(size)]));
     });
     if (ref.mounted) state = state.copyWith(transfer: null);
     return result is Err ? result.failure : null;
@@ -350,7 +351,7 @@ class FileBrowserViewModel extends Notifier<FileBrowserState> {
     try {
       return Ok(utf8.decode(bytes));
     } on FormatException {
-      return const Err(ValidationFailure('No es un archivo de texto UTF-8'));
+      return Err(ValidationFailure(tr('No es un archivo de texto UTF-8')));
     }
   }
 }

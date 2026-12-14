@@ -1,3 +1,5 @@
+import '../../../core/i18n.dart';
+
 enum TerminalThemeId {
   graphite('Grafito'),
   midnight('Medianoche'),
@@ -6,18 +8,22 @@ enum TerminalThemeId {
   solarized('Solarizado'),
   amber('Ámbar');
 
-  const TerminalThemeId(this.label);
+  const TerminalThemeId(this._label);
 
-  final String label;
+  final String _label;
+
+  String get label => tr(_label);
 }
 
 enum TerminalFont {
   jetBrainsMono('JetBrains Mono'),
   system('Monoespaciada del sistema');
 
-  const TerminalFont(this.label);
+  const TerminalFont(this._label);
 
-  final String label;
+  final String _label;
+
+  String get label => tr(_label);
 }
 
 /// Keys the bar can show. `fn` swaps the symbols for F1-F12 and navigation keys.

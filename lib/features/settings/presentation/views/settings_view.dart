@@ -10,6 +10,8 @@ import '../../../../shared/presentation/widgets/choice_sheet.dart';
 import '../../../../shared/presentation/widgets/screen_page.dart';
 import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../../shared/presentation/widgets/shelly_card.dart';
+import '../../application/language_providers.dart';
+import '../../domain/app_language.dart';
 import '../../../security/application/security_providers.dart';
 import '../../../security/domain/entities/security_settings.dart';
 import '../../../sync/application/sync_providers.dart';
@@ -17,6 +19,14 @@ import '../../../terminal/application/terminal_settings_providers.dart';
 import '../../../terminal/domain/terminal_settings.dart';
 import '../../../updates/application/updates_providers.dart';
 import '../../../../shared/presentation/widgets/update_dialog.dart';
+import '../../../../core/i18n.dart';
+
+// Each language is named in itself, so it can be found whatever the current one is.
+String _languageLabel(AppLanguage language) => switch (language) {
+  AppLanguage.system => tr('Idioma del dispositivo'),
+  AppLanguage.spanish => 'Español',
+  AppLanguage.english => 'English',
+};
 
 final _biometricAvailableProvider = FutureProvider.autoDispose((ref) => ref.watch(biometricAuthProvider).isAvailable());
 
@@ -32,7 +42,7 @@ class SettingsView extends ConsumerWidget {
     final terminalSettings = ref.read(terminalSettingsProvider.notifier);
 
     return ScreenPage(
-      title: 'Ajustes',
+      title: tr('Ajustes'),
       child: settings == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -48,22 +58,46 @@ class SettingsView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 ShellyCard(
-                  children: [_Row(label: 'Snippets', value: '', onTap: () => context.push('/settings/snippets'))],
+                  children: [
+                    _Row(label: tr('Snippets'), value: '', onTap: () => context.push('/settings/snippets')),
+                    _Row(
+                      label: tr('Idioma'),
+                      value: _languageLabel(ref.watch(appLanguageProvider)),
+                      opensSheet: true,
+                      onTap: () async {
+                        final current = ref.read(appLanguageProvider);
+                        final picked = await showChoiceSheet<AppLanguage>(
+                          context,
+                          title: tr('Idioma'),
+                          choices: [
+                            for (final language in AppLanguage.values)
+                              (
+                                value: language,
+                                label: _languageLabel(language),
+                                detail: null,
+                                selected: language == current,
+                              ),
+                          ],
+                        );
+                        if (picked != null) ref.read(appLanguageProvider.notifier).change(picked.value);
+                      },
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
-                const SectionHeader('Seguridad'),
+                SectionHeader(tr('Seguridad')),
                 ShellyCard(
                   children: [
                     _Toggle(
-                      label: 'Desbloquear con huella',
-                      detail: biometricAvailable ? null : 'No hay huella configurada en el teléfono',
+                      label: tr('Desbloquear con huella'),
+                      detail: biometricAvailable ? null : tr('No hay huella configurada en el teléfono'),
                       value: settings.biometricUnlock && biometricAvailable,
                       onChanged: biometricAvailable
                           ? (on) async {
                               if (on &&
                                   !await ref
                                       .read(biometricAuthProvider)
-                                      .authenticate('Activar desbloqueo con huella')) {
+                                      .authenticate(tr('Activar desbloqueo con huella'))) {
                                 return;
                               }
                               await controller.change(settings.copyWith(biometricUnlock: on));
@@ -71,13 +105,13 @@ class SettingsView extends ConsumerWidget {
                           : null,
                     ),
                     _Row(
-                      label: 'Bloqueo automático',
+                      label: tr('Bloqueo automático'),
                       value: settings.autoLock.label,
                       opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<AutoLock>(
                           context,
-                          title: 'Bloqueo automático',
+                          title: tr('Bloqueo automático'),
                           choices: [
                             for (final option in AutoLock.values)
                               (value: option, label: option.label, detail: null, selected: option == settings.autoLock),
@@ -87,25 +121,25 @@ class SettingsView extends ConsumerWidget {
                       },
                     ),
                     _Toggle(
-                      label: 'Ocultar en apps recientes',
+                      label: tr('Ocultar en apps recientes'),
                       value: settings.hideInRecents,
                       onChanged: (on) => controller.change(settings.copyWith(hideInRecents: on)),
                     ),
-                    _Row(label: 'Cambiar PIN', value: '', onTap: () => context.push('/settings/pin')),
+                    _Row(label: tr('Cambiar PIN'), value: '', onTap: () => context.push('/settings/pin')),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const SectionHeader('Terminal'),
+                SectionHeader(tr('Terminal')),
                 ShellyCard(
                   children: [
                     _Row(
-                      label: 'Tema',
+                      label: tr('Tema'),
                       value: terminal.theme.label,
                       opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<TerminalThemeId>(
                           context,
-                          title: 'Tema',
+                          title: tr('Tema'),
                           choices: [
                             for (final theme in TerminalThemeId.values)
                               (value: theme, label: theme.label, detail: null, selected: theme == terminal.theme),
@@ -115,13 +149,13 @@ class SettingsView extends ConsumerWidget {
                       },
                     ),
                     _Row(
-                      label: 'Fuente',
+                      label: tr('Fuente'),
                       value: terminal.font.label,
                       opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<TerminalFont>(
                           context,
-                          title: 'Fuente',
+                          title: tr('Fuente'),
                           choices: [
                             for (final font in TerminalFont.values)
                               (value: font, label: font.label, detail: null, selected: font == terminal.font),
@@ -131,13 +165,13 @@ class SettingsView extends ConsumerWidget {
                       },
                     ),
                     _Row(
-                      label: 'Tamaño',
+                      label: tr('Tamaño'),
                       value: '${terminal.fontSize.toStringAsFixed(terminal.fontSize % 1 == 0 ? 0 : 1)} px',
                       opensSheet: true,
                       onTap: () async {
                         final picked = await showChoiceSheet<double>(
                           context,
-                          title: 'Tamaño de texto',
+                          title: tr('Tamaño de texto'),
                           choices: [
                             for (var size = 10.0; size <= 20; size += 1)
                               (
@@ -152,42 +186,42 @@ class SettingsView extends ConsumerWidget {
                       },
                     ),
                     _Row(
-                      label: 'Barra de teclas',
-                      value: '${terminal.keys.length} teclas',
+                      label: tr('Barra de teclas'),
+                      value: tr('{0} teclas', [terminal.keys.length]),
                       onTap: () => context.push('/settings/keys'),
                     ),
                     _Toggle(
-                      label: 'Vibrar al pulsar',
+                      label: tr('Vibrar al pulsar'),
                       value: terminal.haptics,
                       onChanged: (on) => terminalSettings.change(haptics: on),
                     ),
                     _Toggle(
-                      label: 'Sugerir comandos',
-                      detail: 'Del historial de cada host y de los snippets, mientras escribes',
+                      label: tr('Sugerir comandos'),
+                      detail: tr('Del historial de cada host y de los snippets, mientras escribes'),
                       value: terminal.suggestCommands,
                       onChanged: (on) => terminalSettings.change(suggestCommands: on),
                     ),
                     _Toggle(
-                      label: 'Registrar sesiones',
-                      detail: 'Guarda la salida de cada sesión, cifrada, en este dispositivo',
+                      label: tr('Registrar sesiones'),
+                      detail: tr('Guarda la salida de cada sesión, cifrada, en este dispositivo'),
                       value: terminal.logSessions,
                       onChanged: (on) => terminalSettings.change(logSessions: on),
                     ),
-                    _Row(label: 'Registros guardados', value: '', onTap: () => context.push('/settings/logs')),
+                    _Row(label: tr('Registros guardados'), value: '', onTap: () => context.push('/settings/logs')),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const SectionHeader('Actualizaciones'),
+                SectionHeader(tr('Actualizaciones')),
                 ShellyCard(
                   children: [
                     _Toggle(
-                      label: 'Buscar al abrir',
-                      detail: 'Una vez al día, en los releases de GitHub',
+                      label: tr('Buscar al abrir'),
+                      detail: tr('Una vez al día, en los releases de GitHub'),
                       value: ref.watch(updatesProvider).value?.checkOnStart ?? true,
                       onChanged: (on) => ref.read(updatesProvider.notifier).setCheckOnStart(on),
                     ),
                     _Row(
-                      label: 'Buscar actualización',
+                      label: tr('Buscar actualización'),
                       value: switch (ref.watch(appVersionProvider).value) {
                         final version? => 'v$version',
                         null => '',
@@ -197,17 +231,17 @@ class SettingsView extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const SectionHeader('Acerca de'),
+                SectionHeader(tr('Acerca de')),
                 ShellyCard(
                   children: [
-                    _Row(label: 'Creado por', value: 'JuanJRP', onTap: () => _open('https://github.com/JuanJRP')),
+                    _Row(label: tr('Creado por'), value: 'JuanJRP', onTap: () => _open('https://github.com/JuanJRP')),
                     _Row(
-                      label: 'Código fuente',
+                      label: tr('Código fuente'),
                       value: 'GitHub',
                       onTap: () => _open('https://github.com/JuanJRP/shelly'),
                     ),
                     _Row(
-                      label: 'Licencias',
+                      label: tr('Licencias'),
                       value: '',
                       onTap: () => showLicensePage(context: context, applicationName: 'Shelly'),
                     ),
@@ -223,19 +257,19 @@ Future<void> _open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.ext
 
 Future<void> _checkForUpdate(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
-  messenger.showSnackBar(const SnackBar(content: Text('Buscando actualización…')));
+  messenger.showSnackBar(SnackBar(content: Text(tr('Buscando actualización…'))));
   try {
     final release = await ref.read(updatesProvider.notifier).check();
     messenger.hideCurrentSnackBar();
     if (release == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Tienes la última versión')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Tienes la última versión'))));
     } else if (context.mounted) {
       await showUpdateDialog(context, release);
     }
   } on Object catch (e) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('No se pudo buscar: $e')));
+      ..showSnackBar(SnackBar(content: Text(tr('No se pudo buscar: {0}', [e]))));
   }
 }
 
@@ -312,7 +346,7 @@ class _SyncCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Sincronización',
+                    tr('Sincronización'),
                     style: ShellyText.body.copyWith(color: ShellyColors.ink, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 3),

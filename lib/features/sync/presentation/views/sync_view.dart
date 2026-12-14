@@ -15,6 +15,7 @@ import '../../../security/application/security_providers.dart';
 import '../../application/sync_providers.dart';
 import '../../application/sync_service.dart';
 import '../../domain/sync.dart';
+import '../../../../core/i18n.dart';
 
 final _historyProvider = FutureProvider.autoDispose<List<SyncVersion>>((ref) async {
   ref.watch(syncControllerProvider.select((status) => status.value?.settings?.lastSync));
@@ -29,8 +30,8 @@ String _describeTime(DateTime time, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(time.year, time.month, time.day);
   return switch (today.difference(day).inDays) {
-    0 => 'Hoy, $hour',
-    1 => 'Ayer, $hour',
+    0 => tr('Hoy, {0}', [hour]),
+    1 => tr('Ayer, {0}', [hour]),
     _ => '${time.day}/${time.month}/${time.year}, $hour',
   };
 }
@@ -52,7 +53,7 @@ class SyncView extends ConsumerWidget {
     };
     if (!context.mounted) return;
     if (keys.isEmpty) {
-      _report(context, const ValidationFailure('Primero genera o importa una clave en Claves'));
+      _report(context, ValidationFailure(tr('Primero genera o importa una clave en Claves')));
       return;
     }
     final target = await showDialog<GitTarget>(
@@ -66,7 +67,7 @@ class SyncView extends ConsumerWidget {
   Future<void> _connect(BuildContext context, WidgetRef ref, SyncTarget target) async {
     final controller = ref.read(syncControllerProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(const SnackBar(content: Text('Comprobando…'), duration: Duration(seconds: 30)));
+    messenger.showSnackBar(SnackBar(content: Text(tr('Comprobando…')), duration: Duration(seconds: 30)));
     final hasVault = await ref.read(syncServiceProvider).targetHasVault(target);
     messenger.hideCurrentSnackBar();
     if (!context.mounted) return;
@@ -77,10 +78,10 @@ class SyncView extends ConsumerWidget {
     if (joining == null) return;
     await showPasswordDialog(
       context,
-      title: joining ? 'Contraseña maestra' : 'Crea la contraseña maestra',
+      title: joining ? tr('Contraseña maestra') : tr('Crea la contraseña maestra'),
       message: joining
-          ? 'Ya hay un vault de Shelly ahí. Escribe la contraseña con la que se creó.'
-          : 'Cifra lo que se sincroniza. Sin ella nadie puede leer el archivo, y no se puede recuperar.',
+          ? tr('Ya hay un vault de Shelly ahí. Escribe la contraseña con la que se creó.')
+          : tr('Cifra lo que se sincroniza. Sin ella nadie puede leer el archivo, y no se puede recuperar.'),
       confirm: !joining,
       submit: (password, _) => controller.enable(target, password),
     );
@@ -90,20 +91,22 @@ class SyncView extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restaurar versión'),
+        title: Text(tr('Restaurar versión')),
         content: Text(
-          'Hosts, claves y snippets vuelven a como estaban el ${_describeTime(version.time, DateTime.now()).toLowerCase()}, '
-          'en todos los dispositivos. Lo de después se borra.',
+          tr(
+            'Hosts, claves y snippets vuelven a como estaban el {0}, en todos los dispositivos. Lo de después se borra.',
+            [_describeTime(version.time, DateTime.now()).toLowerCase()],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Restaurar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Restaurar'))),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
     final failure = await ref.read(syncControllerProvider.notifier).restore(version);
-    if (context.mounted) _report(context, failure ?? const ValidationFailure('Versión restaurada'));
+    if (context.mounted) _report(context, failure ?? ValidationFailure(tr('Versión restaurada')));
   }
 
   bool? _report(BuildContext context, Failure failure) {
@@ -131,8 +134,8 @@ class SyncView extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ScreenPage(
-          title: 'Sincronización',
-          back: 'Ajustes',
+          title: tr('Sincronización'),
+          back: tr('Ajustes'),
           child: status == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(
@@ -163,10 +166,10 @@ class SyncView extends ConsumerWidget {
                                       children: [
                                         Text(
                                           switch ((settings, error, syncing)) {
-                                            (null, _, _) => 'Sin activar',
-                                            (_, _, true) => 'Sincronizando',
-                                            (_, _?, _) => 'Error al sincronizar',
-                                            _ => 'Al día',
+                                            (null, _, _) => tr('Sin activar'),
+                                            (_, _, true) => tr('Sincronizando'),
+                                            (_, _?, _) => tr('Error al sincronizar'),
+                                            _ => tr('Al día'),
                                           },
                                           style: ShellyText.body.copyWith(
                                             fontWeight: FontWeight.w600,
@@ -191,12 +194,12 @@ class SyncView extends ConsumerWidget {
                                   FilledButton(
                                     onPressed: () => showPasswordDialog(
                                       context,
-                                      title: 'Contraseña maestra',
-                                      message: 'Se cambió en otro dispositivo. Escribe la nueva.',
+                                      title: tr('Contraseña maestra'),
+                                      message: tr('Se cambió en otro dispositivo. Escribe la nueva.'),
                                       confirm: false,
                                       submit: (password, _) => controller.unlockWithNewPassword(password),
                                     ),
-                                    child: const Text('Escribir contraseña'),
+                                    child: Text(tr('Escribir contraseña')),
                                   )
                                 else
                                   OutlinedButton(
@@ -207,7 +210,7 @@ class SyncView extends ConsumerWidget {
                                       minimumSize: const Size(44, 44),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                     ),
-                                    child: const Text('Sincronizar ahora'),
+                                    child: Text(tr('Sincronizar ahora')),
                                   ),
                               ],
                             ],
@@ -216,21 +219,21 @@ class SyncView extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const SectionHeader('Dónde se guarda'),
+                    SectionHeader(tr('Dónde se guarda')),
                     ShellyCard(
                       children: [
-                        const _Backend(name: 'Google Drive', detail: 'Próximamente', selected: false),
+                        _Backend(name: 'Google Drive', detail: tr('Próximamente'), selected: false),
                         _Backend(
-                          name: 'Carpeta local',
+                          name: tr('Carpeta local'),
                           detail: settings?.target is FolderTarget
                               ? settings!.target.label
-                              : 'Para Syncthing u otra app',
+                              : tr('Para Syncthing u otra app'),
                           selected: settings?.target is FolderTarget,
                           onTap: settings == null && !syncing ? () => _chooseFolder(context, ref) : null,
                         ),
                         _Backend(
-                          name: 'Repositorio Git',
-                          detail: settings?.target is GitTarget ? settings!.target.label : 'Privado, por SSH',
+                          name: tr('Repositorio Git'),
+                          detail: settings?.target is GitTarget ? settings!.target.label : tr('Privado, por SSH'),
                           selected: settings?.target is GitTarget,
                           onTap: settings == null && !syncing ? () => _chooseGit(context, ref) : null,
                         ),
@@ -248,7 +251,9 @@ class SyncView extends ConsumerWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Cifrado en el móvil con tu contraseña maestra. El almacenamiento solo ve un archivo ilegible.',
+                                  tr(
+                                    'Cifrado en el móvil con tu contraseña maestra. El almacenamiento solo ve un archivo ilegible.',
+                                  ),
                                   style: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.inkSecondary),
                                 ),
                               ),
@@ -259,35 +264,35 @@ class SyncView extends ConsumerWidget {
                     ),
                     if (settings?.target is GitTarget) ...[
                       const SizedBox(height: 16),
-                      const SectionHeader('Historial'),
+                      SectionHeader(tr('Historial')),
                       _History(onRestore: (version) => _restore(context, ref, version)),
                     ],
                     if (settings != null) ...[
                       const SizedBox(height: 16),
-                      const SectionHeader('Contraseña'),
+                      SectionHeader(tr('Contraseña')),
                       ShellyCard(
                         children: [
                           ListTile(
                             title: Text(
-                              'Cambiar contraseña maestra',
+                              tr('Cambiar contraseña maestra'),
                               style: ShellyText.body.copyWith(color: ShellyColors.ink),
                             ),
                             trailing: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
                             onTap: () => showPasswordDialog(
                               context,
-                              title: 'Nueva contraseña maestra',
-                              message: 'Los otros dispositivos te la pedirán en su próxima sincronización.',
+                              title: tr('Nueva contraseña maestra'),
+                              message: tr('Los otros dispositivos te la pedirán en su próxima sincronización.'),
                               confirm: true,
                               submit: controller.changePassword,
                             ),
                           ),
                           ListTile(
                             title: Text(
-                              'Desactivar en este móvil',
+                              tr('Desactivar en este móvil'),
                               style: ShellyText.body.copyWith(color: ShellyColors.danger),
                             ),
                             subtitle: Text(
-                              'Los datos se quedan aquí y en el almacenamiento',
+                              tr('Los datos se quedan aquí y en el almacenamiento'),
                               style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                             ),
                             onTap: controller.disable,
@@ -381,7 +386,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   Future<void> _submit() async {
     if (widget.confirm && _password.text != _confirmation.text) {
-      setState(() => _error = 'Las contraseñas no coinciden');
+      setState(() => _error = tr('Las contraseñas no coinciden'));
       return;
     }
     setState(() {
@@ -415,7 +420,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             autofocus: true,
             obscureText: true,
             enabled: !_busy,
-            decoration: InputDecoration(hintText: 'Al menos $minPasswordLength caracteres'),
+            decoration: InputDecoration(hintText: tr('Al menos {0} caracteres', [minPasswordLength])),
             onSubmitted: widget.confirm ? null : (_) => _submit(),
           ),
           if (widget.confirm) ...[
@@ -424,7 +429,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
               controller: _confirmation,
               obscureText: true,
               enabled: !_busy,
-              decoration: const InputDecoration(hintText: 'Repítela'),
+              decoration: InputDecoration(hintText: tr('Repítela')),
               onSubmitted: (_) => _submit(),
             ),
           ],
@@ -435,12 +440,12 @@ class _PasswordDialogState extends State<_PasswordDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         FilledButton(
           onPressed: _busy ? null : _submit,
           child: _busy
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Continuar'),
+              : Text(tr('Continuar')),
         ),
       ],
     );
@@ -469,7 +474,7 @@ class _GitSetupDialogState extends State<_GitSetupDialog> {
 
   void _submit() {
     if (parseGitUrl(_url.text) == null) {
-      setState(() => _error = 'Usa la URL SSH, p. ej. git@github.com:usuario/vault.git');
+      setState(() => _error = tr('Usa la URL SSH, p. ej. git@github.com:usuario/vault.git'));
       return;
     }
     Navigator.pop(context, GitTarget(url: _url.text.trim(), keyId: _key.id));
@@ -478,14 +483,16 @@ class _GitSetupDialogState extends State<_GitSetupDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Repositorio Git'),
+      title: Text(tr('Repositorio Git')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Usa un repositorio privado. Añade la clave pública como clave de despliegue con permiso de escritura.',
+              tr(
+                'Usa un repositorio privado. Añade la clave pública como clave de despliegue con permiso de escritura.',
+              ),
               style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
             ),
             const SizedBox(height: 16),
@@ -494,7 +501,7 @@ class _GitSetupDialogState extends State<_GitSetupDialog> {
               autofocus: true,
               keyboardType: TextInputType.url,
               autocorrect: false,
-              decoration: InputDecoration(hintText: 'git@github.com:usuario/vault.git', errorText: _error),
+              decoration: InputDecoration(hintText: tr('git@github.com:usuario/vault.git'), errorText: _error),
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: 12),
@@ -508,18 +515,18 @@ class _GitSetupDialogState extends State<_GitSetupDialog> {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: _key.publicKey));
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Clave pública copiada')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Clave pública copiada'))));
                 }
               },
               icon: const Icon(Icons.copy, size: 18),
-              label: const Text('Copiar clave pública'),
+              label: Text(tr('Copiar clave pública')),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: _submit, child: const Text('Continuar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: _submit, child: Text(tr('Continuar'))),
       ],
     );
   }
@@ -538,7 +545,7 @@ class _History extends ConsumerWidget {
       children: switch (history) {
         AsyncData(value: final versions) when versions.isEmpty => [
           ListTile(
-            title: Text('Sin versiones', style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted)),
+            title: Text(tr('Sin versiones'), style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted)),
           ),
         ],
         AsyncData(value: final versions) => [
@@ -546,17 +553,17 @@ class _History extends ConsumerWidget {
             ListTile(
               title: Text(_describeTime(version.time, now), style: ShellyText.body.copyWith(color: ShellyColors.ink)),
               subtitle: index == 0
-                  ? Text('Actual', style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted))
+                  ? Text(tr('Actual'), style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted))
                   : null,
               trailing: index == 0
                   ? null
-                  : TextButton(onPressed: () => onRestore(version), child: const Text('Restaurar')),
+                  : TextButton(onPressed: () => onRestore(version), child: Text(tr('Restaurar'))),
             ),
         ],
         AsyncError(:final error) => [
           ListTile(
             title: Text(
-              error is Failure ? error.message : 'No se pudo leer el historial',
+              error is Failure ? error.message : tr('No se pudo leer el historial'),
               style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
             ),
           ),

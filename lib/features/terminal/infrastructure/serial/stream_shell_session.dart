@@ -4,6 +4,7 @@ import '../../../../core/failure.dart';
 import '../../../../core/result.dart';
 import '../../../connection/domain/entities/port_forward_rule.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
+import '../../../../core/i18n.dart';
 
 /// A serial line as a session: bytes in and out, no window size and nothing to forward.
 class StreamShellSession implements ShellSession {
@@ -37,7 +38,7 @@ class StreamShellSession implements ShellSession {
 
   @override
   Future<Result<void>> startForward(PortForwardRule rule) async =>
-      const Err(ConnectionFailure('Una conexión serial no tiene port forwarding'));
+      Err(ConnectionFailure(tr('Una conexión serial no tiene port forwarding')));
 
   @override
   Future<Duration?> ping() async => null;

@@ -12,6 +12,7 @@ import '../../../keys/domain/entities/identity.dart';
 import '../../application/hosts_providers.dart';
 import '../../domain/entities/group.dart';
 import '../view_models/hosts_view_model.dart';
+import '../../../../core/i18n.dart';
 
 Future<void> showGroupEditor(BuildContext context, WidgetRef ref, Group group) async {
   final identities = switch (await ref.read(identityRepositoryProvider).getAll()) {
@@ -54,9 +55,9 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
   Future<void> _pickIdentity() async {
     final picked = await showChoiceSheet<String?>(
       context,
-      title: 'Identidad del grupo',
+      title: tr('Identidad del grupo'),
       choices: [
-        (value: null, label: 'Ninguna', detail: null, selected: _identityId == null),
+        (value: null, label: tr('Ninguna'), detail: null, selected: _identityId == null),
         for (final identity in widget.identities)
           (value: identity.id, label: identity.name, detail: identity.username, selected: identity.id == _identityId),
       ],
@@ -77,7 +78,7 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
         ref.invalidate(hostsViewModelProvider);
         Navigator.pop(context);
       case Err(:final failure):
-        setState(() => _error = failure is ValidationFailure ? failure.message : 'No se pudo guardar');
+        setState(() => _error = failure is ValidationFailure ? failure.message : tr('No se pudo guardar'));
     }
   }
 
@@ -93,28 +94,28 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Grupo', style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+              Text(tr('Grupo'), style: ShellyText.title.copyWith(color: ShellyColors.ink)),
               const SizedBox(height: 4),
               Text(
-                'Los hosts del grupo usan estos valores cuando no tienen los suyos.',
+                tr('Los hosts del grupo usan estos valores cuando no tienen los suyos.'),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
               ),
               const SizedBox(height: 16),
-              LabeledField(label: 'Nombre', controller: _name, error: _error),
-              LabeledField(label: 'Usuario', controller: _username, hint: 'root', mono: true),
+              LabeledField(label: tr('Nombre'), controller: _name, error: _error),
+              LabeledField(label: tr('Usuario'), controller: _username, hint: 'root', mono: true),
               PickerField(
-                label: 'Identidad',
-                value: identity == null ? 'Ninguna' : '${identity.name} (${identity.username})',
+                label: tr('Identidad'),
+                value: identity == null ? tr('Ninguna') : '${identity.name} (${identity.username})',
                 onTap: _pickIdentity,
               ),
               LabeledField(
-                label: 'Comando inicial',
+                label: tr('Comando inicial'),
                 controller: _startupCommand,
                 hint: 'tmux new -A -s main',
                 mono: true,
               ),
               const SizedBox(height: 8),
-              FilledButton(onPressed: _save, child: const Text('Guardar')),
+              FilledButton(onPressed: _save, child: Text(tr('Guardar'))),
             ],
           ),
         ),

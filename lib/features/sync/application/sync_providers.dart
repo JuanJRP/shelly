@@ -12,6 +12,7 @@ import '../../vault/application/vault_providers.dart';
 import '../domain/sync.dart';
 import 'open_backend.dart';
 import 'sync_service.dart';
+import '../../../core/i18n.dart';
 
 // Implementations are bound in app/dependencies.dart.
 final syncFolderAccessProvider = Provider<SyncFolderAccess>(
@@ -105,16 +106,16 @@ class SyncController extends AsyncNotifier<SyncStatus> {
 }
 
 String describeLastSync(SyncSettings? settings, DateTime now) {
-  if (settings == null) return 'Desactivada';
+  if (settings == null) return tr('Desactivada');
   final last = settings.lastSync;
-  if (last == null) return '${settings.target.label} · sin sincronizar';
+  if (last == null) return tr('{0} · sin sincronizar', [settings.target.label]);
   final ago = now.difference(last);
   final when = ago.inMinutes < 1
-      ? 'ahora'
+      ? tr('ahora')
       : ago.inHours < 1
-      ? 'hace ${ago.inMinutes} min'
+      ? tr('hace {0} min', [ago.inMinutes])
       : ago.inDays < 1
-      ? 'hace ${ago.inHours} h'
-      : 'hace ${ago.inDays} d';
+      ? tr('hace {0} h', [ago.inHours])
+      : tr('hace {0} d', [ago.inDays]);
   return '${settings.target.label} · $when';
 }

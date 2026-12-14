@@ -72,18 +72,26 @@ class MainActivity : FlutterFragmentActivity() {
         SessionService.onDisconnectAll = { sessions.invokeMethod("disconnectAll", null) }
         sessions.setMethodCallHandler { call, result ->
             if (call.method == "alert") {
-                SessionService.alert(this, call.argument<String>("title")!!, call.argument<String>("body")!!)
+                SessionService.alert(
+                    this,
+                    call.argument<String>("title")!!,
+                    call.argument<String>("body")!!,
+                    call.argument<String>("channel")!!,
+                )
                 return@setMethodCallHandler result.success(null)
             }
             if (call.method != "update") return@setMethodCallHandler result.notImplemented()
-            @Suppress("UNCHECKED_CAST")
-            val titles = call.arguments as List<String>
+            val titles = call.argument<List<String>>("titles")!!
             if (titles.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
             }
-            SessionService.update(this, titles)
+            SessionService.update(
+                this,
+                titles,
+                arrayListOf(call.argument<String>("channel")!!, call.argument<String>("title")!!, call.argument<String>("action")!!),
+            )
             result.success(null)
         }
     }

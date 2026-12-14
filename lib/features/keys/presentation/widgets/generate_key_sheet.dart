@@ -7,6 +7,7 @@ import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../domain/entities/ssh_key.dart';
 import '../view_models/keys_view_model.dart';
+import '../../../../core/i18n.dart';
 
 Future<void> showGenerateKeySheet(BuildContext context) =>
     showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const _GenerateKeySheet());
@@ -58,16 +59,19 @@ class _GenerateKeySheetState extends ConsumerState<_GenerateKeySheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Generar clave', style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+              Text(tr('Generar clave'), style: ShellyText.title.copyWith(color: ShellyColors.ink)),
               const SizedBox(height: 16),
-              LabeledField(label: 'Nombre', controller: _name, hint: 'id_${_type.name}'),
+              LabeledField(label: tr('Nombre'), controller: _name, hint: 'id_${_type.name}'),
               for (final type in KeyType.values)
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   tileColor: type == _type ? ShellyColors.accentTint : null,
                   title: Text(type.label, style: ShellyText.body.copyWith(color: ShellyColors.ink)),
-                  subtitle: Text(_typeDetails[type]!, style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted)),
+                  subtitle: Text(
+                    tr(_typeDetails[type]!),
+                    style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
+                  ),
                   trailing: type == _type ? const Icon(Icons.check, color: ShellyColors.accent) : null,
                   onTap: _working ? null : () => setState(() => _type = type),
                 ),
@@ -76,7 +80,7 @@ class _GenerateKeySheetState extends ConsumerState<_GenerateKeySheet> {
                 onPressed: _working ? null : _generate,
                 child: _working
                     ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Generar'),
+                    : Text(tr('Generar')),
               ),
             ],
           ),

@@ -10,6 +10,7 @@ import '../../domain/entities/port_forward_rule.dart';
 import '../../domain/services/ssh_connector.dart';
 import 'mosh_protocol.dart';
 import 'ocb.dart';
+import '../../../../core/i18n.dart';
 
 class MoshException implements Exception {
   const MoshException(this.message);
@@ -36,9 +37,9 @@ class MoshSession implements ShellSession {
     try {
       keyBytes = base64.decode('$key==');
     } on FormatException {
-      throw const MoshException('mosh-server devolvió una clave inválida');
+      throw MoshException(tr('mosh-server devolvió una clave inválida'));
     }
-    if (keyBytes.length != 16) throw const MoshException('mosh-server devolvió una clave inválida');
+    if (keyBytes.length != 16) throw MoshException(tr('mosh-server devolvió una clave inválida'));
     final socket = await RawDatagramSocket.bind(
       server.type == InternetAddressType.IPv6 ? InternetAddress.anyIPv6 : InternetAddress.anyIPv4,
       0,
@@ -48,7 +49,7 @@ class MoshSession implements ShellSession {
       await session._firstReply.future.timeout(_firstReplyTimeout);
     } on TimeoutException {
       session._finish(null);
-      throw MoshException('mosh-server no respondió por UDP en el puerto $port (¿firewall?)');
+      throw MoshException(tr('mosh-server no respondió por UDP en el puerto {0} (¿firewall?)', [port]));
     }
     return session;
   }
@@ -112,7 +113,7 @@ class MoshSession implements ShellSession {
 
   @override
   Future<Result<void>> startForward(PortForwardRule rule) async =>
-      const Err(ConnectionFailure('Con Mosh no hay port forwarding'));
+      Err(ConnectionFailure(tr('Con Mosh no hay port forwarding')));
 
   @override
   Future<Duration?> ping() async => null;

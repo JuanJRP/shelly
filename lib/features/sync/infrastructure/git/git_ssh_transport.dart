@@ -10,6 +10,7 @@ import '../../../../core/result.dart';
 import '../../domain/sync.dart';
 import 'git_objects.dart';
 import 'git_protocol.dart';
+import '../../../../core/i18n.dart';
 
 class GitSshTransport implements GitTransport {
   const GitSshTransport();
@@ -40,8 +41,8 @@ class _GitBackend implements VersionedBackend {
       _rootTree = const [];
       return const Ok(null);
     }
-    final tree = commitTree(objects[head] ?? (throw const _GitError('el commit no vino en el pack')));
-    _rootTree = parseTree(objects[tree]?.data ?? (throw const _GitError('el árbol no vino en el pack')));
+    final tree = commitTree(objects[head] ?? (throw _GitError(tr('el commit no vino en el pack'))));
+    _rootTree = parseTree(objects[tree]?.data ?? (throw _GitError(tr('el árbol no vino en el pack'))));
     return Ok(_fileIn(objects, tree));
   });
 
@@ -113,7 +114,7 @@ class _GitBackend implements VersionedBackend {
     try {
       final reader = ByteReader(session.stdout);
       final advertised = await readAdvertisement(reader);
-      if (advertised.refs[branch] != _head) return const Err(RemoteChangedFailure());
+      if (advertised.refs[branch] != _head) return Err(RemoteChangedFailure());
 
       session.stdin
         ..add(pktLine('${_head ?? zeroSha} ${objectSha(commit)} $branch\x00report-status\n'))
@@ -126,8 +127,8 @@ class _GitBackend implements VersionedBackend {
       final status = (await reader.readPktLine())?.trim() ?? '';
       if (status.startsWith('ng ')) {
         return status.contains('fetch first') || status.contains('non-fast-forward')
-            ? const Err(RemoteChangedFailure())
-            : Err(StorageFailure('Git rechazó el cambio: ${status.substring(3)}'));
+            ? Err(RemoteChangedFailure())
+            : Err(StorageFailure(tr('Git rechazó el cambio: {0}', [status.substring(3)])));
       }
       _head = objectSha(commit);
       return const Ok(null);
@@ -142,7 +143,7 @@ class _GitBackend implements VersionedBackend {
 
   /// A fresh connection per command: a sync is one read and at most one write, and nothing stays open after.
   Future<(SSHClient, SSHSession)> _exec(String command) async {
-    final url = parseGitUrl(_target.url) ?? (throw const _GitError('la URL del repositorio no es válida'));
+    final url = parseGitUrl(_target.url) ?? (throw _GitError(tr('la URL del repositorio no es válida')));
     final client = await _connect(url);
     try {
       return (client, await client.execute("$command '${url.path.replaceAll("'", r"'\''")}'"));
@@ -174,19 +175,19 @@ class _GitBackend implements VersionedBackend {
     try {
       return await action().timeout(const Duration(minutes: 2));
     } on _GitError catch (e) {
-      return Err(StorageFailure('Git: ${e.message}'));
+      return Err(StorageFailure(tr('Git: {0}', [e.message])));
     } on SSHAuthFailError {
-      return const Err(StorageFailure('El servidor Git rechazó la clave. ¿Está añadida al repositorio?'));
+      return Err(StorageFailure(tr('El servidor Git rechazó la clave. ¿Está añadida al repositorio?')));
     } on SSHHostkeyError {
-      return const Err(StorageFailure('La clave del servidor Git cambió; no se sincroniza'));
+      return Err(StorageFailure(tr('La clave del servidor Git cambió; no se sincroniza')));
     } on SSHError catch (e) {
-      return Err(StorageFailure('Git: $e'));
+      return Err(StorageFailure(tr('Git: {0}', [e])));
     } on SocketException catch (e) {
-      return Err(StorageFailure('No se pudo conectar al servidor Git (${e.osError?.message ?? e.message})'));
+      return Err(StorageFailure(tr('No se pudo conectar al servidor Git ({0})', [e.osError?.message ?? e.message])));
     } on TimeoutException {
-      return const Err(StorageFailure('El servidor Git no respondió'));
+      return Err(StorageFailure(tr('El servidor Git no respondió')));
     } on FormatException catch (e) {
-      return Err(StorageFailure('Respuesta de Git inesperada: ${e.message}'));
+      return Err(StorageFailure(tr('Respuesta de Git inesperada: {0}', [e.message])));
     }
   }
 }

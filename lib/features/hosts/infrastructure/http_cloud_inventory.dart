@@ -10,6 +10,7 @@ import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../domain/cloud_inventory.dart';
 import '../domain/host_imports.dart';
+import '../../../core/i18n.dart';
 
 class HttpCloudInventory implements CloudInventory {
   const HttpCloudInventory();
@@ -28,9 +29,9 @@ class HttpCloudInventory implements CloudInventory {
     } on _ApiError catch (e) {
       return Err(ConnectionFailure('${provider.label}: ${e.message}'));
     } on SocketException catch (e) {
-      return Err(ConnectionFailure('${provider.label} no respondió (${e.osError?.message ?? e.message})'));
+      return Err(ConnectionFailure(tr('{0} no respondió ({1})', [provider.label, e.osError?.message ?? e.message])));
     } on HandshakeException {
-      return Err(ConnectionFailure('${provider.label}: no se pudo verificar el certificado'));
+      return Err(ConnectionFailure(tr('{0}: no se pudo verificar el certificado', [provider.label])));
     } finally {
       client.close();
     }
@@ -139,8 +140,8 @@ class HttpCloudInventory implements CloudInventory {
         RegExp(r'"(?:message|error_description)"\s*:\s*"([^"]+)"').firstMatch(body)?[1] ??
         RegExp(r'<Message>([^<]+)</Message>').firstMatch(body)?[1];
     final reason = switch (status) {
-      401 || 403 => 'credenciales rechazadas',
-      404 => 'no encontrado',
+      401 || 403 => tr('credenciales rechazadas'),
+      404 => tr('no encontrado'),
       _ => 'error $status',
     };
     return detail == null ? reason : '$reason ($detail)';

@@ -6,6 +6,7 @@ import '../../../core/result.dart';
 import '../domain/entities/snippet.dart';
 import '../domain/repositories/snippet_repository.dart';
 import '../domain/snippet_template.dart';
+import '../../../core/i18n.dart';
 
 // Bound in app/dependencies.dart.
 final snippetRepositoryProvider = Provider<SnippetRepository>(
@@ -22,8 +23,8 @@ class SaveSnippet {
   Future<Result<Snippet>> call(SnippetDraft draft, {Snippet? existing}) async {
     final name = draft.name.trim();
     final command = draft.command.trim();
-    if (name.isEmpty) return const Err(ValidationFailure('Ponle un nombre', field: 'name'));
-    if (command.isEmpty) return const Err(ValidationFailure('Escribe el comando', field: 'command'));
+    if (name.isEmpty) return Err(ValidationFailure(tr('Ponle un nombre'), field: 'name'));
+    if (command.isEmpty) return Err(ValidationFailure(tr('Escribe el comando'), field: 'command'));
     final snippet = Snippet(
       id: existing?.id ?? newId(),
       name: name,

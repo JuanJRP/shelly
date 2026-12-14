@@ -82,6 +82,9 @@ Syncing hosts and keys between devices shouldn't cost money. In Shelly it's free
 - Local folder (for Syncthing) or Git repository over SSH, with history and restore
 - Per-record merge between devices, with deletions marked so removed items don't come back
 
+**Language**
+- English and Spanish; follows the device language and can be changed in Settings
+
 ## Install
 Shelly is not on Google Play. Install it from GitHub:
 

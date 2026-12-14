@@ -17,6 +17,7 @@ import '../features/terminal/presentation/views/session_logs_view.dart';
 import '../features/terminal/presentation/views/sessions_view.dart';
 import '../features/terminal/presentation/views/terminal_workspace.dart';
 import 'home_shell.dart';
+import '../core/i18n.dart';
 
 GoRouter createRouter() {
   final rootKey = GlobalKey<NavigatorState>();
@@ -100,7 +101,7 @@ GoRouter createRouter() {
                   GoRoute(
                     path: 'snippets',
                     parentNavigatorKey: rootKey,
-                    builder: (_, _) => const SnippetsView(back: 'Ajustes'),
+                    builder: (_, _) => SnippetsView(back: tr('Ajustes')),
                   ),
                   GoRoute(path: 'keys', parentNavigatorKey: rootKey, builder: (_, _) => const KeyBarSettingsView()),
                   GoRoute(path: 'logs', parentNavigatorKey: rootKey, builder: (_, _) => const SessionLogsView()),

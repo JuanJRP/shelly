@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/shelly_colors.dart';
 import '../theme/shelly_text.dart';
+import '../../../core/i18n.dart';
 
 /// One text field per name in [fields]; returns the values by name, or null if cancelled.
 Future<Map<String, String>?> showFieldsDialog(
@@ -62,7 +63,7 @@ class _FieldsDialogState extends State<_FieldsDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         FilledButton(onPressed: _submit, child: Text(widget.confirm)),
       ],
     );

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import '../../../../core/i18n.dart';
 
 /// Mosh wire format as in mobile-shell/mosh `src/network` and `src/protobufs`. Numbers are uint64 on the wire;
 /// Dart's int holds them as two's complement, so the shutdown state number 2^64-1 reads as -1.
@@ -41,7 +42,7 @@ List<ProtoField> readProto(Uint8List data) {
   int raw() {
     var value = 0;
     for (var shift = 0; ; shift += 7) {
-      if (at >= data.length || shift > 63) throw const FormatException('Mensaje Mosh cortado');
+      if (at >= data.length || shift > 63) throw FormatException(tr('Mensaje Mosh cortado'));
       final byte = data[at++];
       value |= (byte & 0x7f) << shift;
       if (byte & 0x80 == 0) return value;
@@ -56,7 +57,7 @@ List<ProtoField> readProto(Uint8List data) {
         fields.add((number: number, value: raw()));
       case 2:
         final length = raw();
-        if (at + length > data.length) throw const FormatException('Mensaje Mosh cortado');
+        if (at + length > data.length) throw FormatException(tr('Mensaje Mosh cortado'));
         fields.add((number: number, value: Uint8List.sublistView(data, at, at + length)));
         at += length;
       case 1:
@@ -64,7 +65,7 @@ List<ProtoField> readProto(Uint8List data) {
       case 5:
         at += 4;
       default:
-        throw const FormatException('Mensaje Mosh desconocido');
+        throw FormatException(tr('Mensaje Mosh desconocido'));
     }
   }
   return fields;
@@ -102,7 +103,7 @@ TransportInstruction decodeInstruction(Uint8List compressed) {
         diff = v;
     }
   }
-  if (version != moshProtocolVersion) throw FormatException('Versión de Mosh distinta ($version)');
+  if (version != moshProtocolVersion) throw FormatException(tr('Versión de Mosh distinta ({0})', [version]));
   return (oldNum: oldNum, newNum: newNum, ackNum: ackNum, throwawayNum: throwawayNum, diff: diff);
 }
 
@@ -174,7 +175,7 @@ class FragmentAssembly {
 
   /// The whole compressed instruction once its last missing fragment arrives.
   Uint8List? add(Uint8List fragment) {
-    if (fragment.length < 10) throw const FormatException('Fragmento Mosh cortado');
+    if (fragment.length < 10) throw FormatException(tr('Fragmento Mosh cortado'));
     final header = ByteData.sublistView(fragment, 0, 10);
     final id = header.getUint64(0);
     final combined = header.getUint16(8);

@@ -7,6 +7,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../application/use_cases/pin_use_cases.dart';
 import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
+import '../../../../core/i18n.dart';
 
 class PinPad extends StatefulWidget {
   const PinPad({super.key, required this.onComplete, this.onBiometric, this.enabled = true});
@@ -122,7 +123,7 @@ class _PinPadState extends State<PinPad> {
                   child: key(
                     const Icon(Icons.fingerprint, color: ShellyColors.accent, size: 30),
                     onTap: widget.onBiometric,
-                    label: 'Usar huella',
+                    label: tr('Usar huella'),
                     raised: false,
                   ),
                 ),
@@ -136,7 +137,7 @@ class _PinPadState extends State<PinPad> {
                   child: key(
                     const Icon(Icons.backspace_outlined, color: ShellyColors.inkSecondary),
                     onTap: _delete,
-                    label: 'Borrar',
+                    label: tr('Borrar'),
                     raised: false,
                   ),
                 ),

@@ -8,6 +8,7 @@ import '../../domain/entities/ssh_key.dart';
 import '../../domain/repositories/identity_repository.dart';
 import '../../domain/repositories/ssh_key_repository.dart';
 import '../../domain/services/ssh_key_tool.dart';
+import '../../../../core/i18n.dart';
 
 typedef KeysOverview = ({
   List<SshKey> keys,
@@ -71,7 +72,7 @@ class ImportKey {
 
   Future<Result<SshKey>> call(String name, String pem, {String? passphrase}) async {
     if (name.trim().isEmpty) {
-      return const Err(ValidationFailure('Escribe un nombre para la clave', field: 'name'));
+      return Err(ValidationFailure(tr('Escribe un nombre para la clave'), field: 'name'));
     }
     return switch (_tool.read(pem.trim(), passphrase: passphrase)) {
       Ok(value: final material) => _store(_keys, name.trim(), material),
@@ -104,9 +105,9 @@ class SetCertificate {
   Future<Result<SshKey>> call(SshKey key, String text) async {
     final trimmed = text.trim();
     if (trimmed.isNotEmpty && readCertificate(key.publicKey, trimmed) == null) {
-      return const Err(
+      return Err(
         ValidationFailure(
-          'No es un certificado de usuario de esta clave (el archivo *-cert.pub)',
+          tr('No es un certificado de usuario de esta clave (el archivo *-cert.pub)'),
           field: 'certificate',
         ),
       );
@@ -132,7 +133,7 @@ class DeleteKey {
       case Ok(value: final identities):
         final users = identities.where((i) => i.keyId == id).map((i) => i.name).toList();
         if (users.isNotEmpty) {
-          return Err(ValidationFailure('La usan estas identidades: ${users.join(', ')}'));
+          return Err(ValidationFailure(tr('La usan estas identidades: {0}', [users.join(', ')])));
         }
         return _keys.delete(id);
     }
@@ -149,7 +150,7 @@ class SaveIdentity {
   Future<Result<Identity>> call(IdentityDraft draft, {Identity? existing}) async {
     final username = draft.username.trim();
     if (username.isEmpty) {
-      return const Err(ValidationFailure('Escribe el usuario', field: 'username'));
+      return Err(ValidationFailure(tr('Escribe el usuario'), field: 'username'));
     }
     final identity = Identity(
       id: existing?.id ?? newId(),
@@ -178,7 +179,7 @@ class DeleteIdentity {
       case Ok(value: final hosts):
         final users = hosts.where((h) => h.identityId == id).map((h) => h.alias).toList();
         if (users.isNotEmpty) {
-          return Err(ValidationFailure('La usan estos hosts: ${users.join(', ')}'));
+          return Err(ValidationFailure(tr('La usan estos hosts: {0}', [users.join(', ')])));
         }
         return _identities.delete(id);
     }

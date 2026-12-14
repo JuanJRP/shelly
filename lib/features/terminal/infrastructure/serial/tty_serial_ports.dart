@@ -5,6 +5,7 @@ import '../../../../core/result.dart';
 import '../../../connection/domain/services/ssh_connector.dart';
 import '../../domain/serial.dart';
 import 'stream_shell_session.dart';
+import '../../../../core/i18n.dart';
 
 /// Linux and macOS: the adapter's `/dev` node, set up with `stty`.
 class TtySerialPorts implements SerialPorts {
@@ -38,8 +39,8 @@ class TtySerialPorts implements SerialPorts {
       return Err(
         ConnectionFailure(
           denied
-              ? 'Sin permiso para $deviceId: agrega tu usuario al grupo dialout y vuelve a iniciar sesión'
-              : 'No se pudo configurar $deviceId: ${'${setup.stderr}'.trim()}',
+              ? tr('Sin permiso para {0}: agrega tu usuario al grupo dialout y vuelve a iniciar sesión', [deviceId])
+              : tr('No se pudo configurar {0}: {1}', [deviceId, '${setup.stderr}'.trim()]),
         ),
       );
     }
@@ -47,7 +48,7 @@ class TtySerialPorts implements SerialPorts {
       final output = await File(deviceId).open(mode: FileMode.writeOnlyAppend);
       return Ok(StreamShellSession(File(deviceId).openRead(), (data) => output.writeFromSync(data), output.close));
     } on FileSystemException catch (e) {
-      return Err(ConnectionFailure('No se pudo abrir $deviceId: ${e.osError?.message ?? e.message}'));
+      return Err(ConnectionFailure(tr('No se pudo abrir {0}: {1}', [deviceId, e.osError?.message ?? e.message])));
     }
   }
 }

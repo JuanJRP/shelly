@@ -6,6 +6,7 @@ import '../../domain/repositories/host_repository.dart';
 import '../../domain/value_objects/hostname.dart';
 import '../../domain/value_objects/port.dart';
 import '../../domain/value_objects/proxy.dart';
+import '../../../../core/i18n.dart';
 
 typedef HostDraft = ({
   String alias,
@@ -52,32 +53,32 @@ class SaveHost {
   Future<Result<Host>> call(HostDraft draft, {Host? existing}) async {
     final address = Hostname.create(draft.address);
     if (address is! Ok<Hostname>) {
-      return const Err(ValidationFailure('Escribe una dirección válida, sin espacios', field: 'address'));
+      return Err(ValidationFailure(tr('Escribe una dirección válida, sin espacios'), field: 'address'));
     }
     final port = switch (int.tryParse(draft.port.trim())) {
       final number? => Port.create(number),
       null => const Err<Port>(ValidationFailure('Not a number')),
     };
     if (port is! Ok<Port>) {
-      return const Err(ValidationFailure('El puerto debe estar entre 1 y 65535', field: 'port'));
+      return Err(ValidationFailure(tr('El puerto debe estar entre 1 y 65535'), field: 'port'));
     }
 
     final proxy = draft.proxy.trim().isEmpty ? null : draft.proxy.trim();
     if (proxy != null && parseProxy(proxy) == null) {
-      return const Err(ValidationFailure('Usa socks5://host:puerto o http://host:puerto', field: 'proxy'));
+      return Err(ValidationFailure(tr('Usa socks5://host:puerto o http://host:puerto'), field: 'proxy'));
     }
     final environment = parseEnvironment(draft.environment);
     if (environment == null) {
-      return const Err(ValidationFailure('Una variable por línea, como LANG=es_ES.UTF-8', field: 'environment'));
+      return Err(ValidationFailure(tr('Una variable por línea, como LANG=es_ES.UTF-8'), field: 'environment'));
     }
     if (draft.mosh && (draft.jumpHostId != null || proxy != null)) {
-      return const Err(ValidationFailure('Mosh va directo por UDP: sin salto ni proxy', field: 'mosh'));
+      return Err(ValidationFailure(tr('Mosh va directo por UDP: sin salto ni proxy'), field: 'mosh'));
     }
     if (draft.telnet && (draft.mosh || draft.jumpHostId != null || proxy != null)) {
-      return const Err(ValidationFailure('Telnet va directo: sin Mosh, salto ni proxy', field: 'telnet'));
+      return Err(ValidationFailure(tr('Telnet va directo: sin Mosh, salto ni proxy'), field: 'telnet'));
     }
     if (existing != null && draft.jumpHostId == existing.id) {
-      return const Err(ValidationFailure('Un host no puede saltar por sí mismo', field: 'jump'));
+      return Err(ValidationFailure(tr('Un host no puede saltar por sí mismo'), field: 'jump'));
     }
 
     // The form may have loaded before a connection saved the system, so the stored one wins.

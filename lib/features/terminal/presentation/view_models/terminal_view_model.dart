@@ -30,6 +30,7 @@ import '../../domain/search.dart';
 import '../../domain/session_log.dart';
 import '../../domain/terminal_settings.dart';
 import '../../domain/working_directory.dart';
+import '../../../../core/i18n.dart';
 
 sealed class TerminalStatus {
   const TerminalStatus();
@@ -157,7 +158,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
 
   @override
   TerminalState build() {
-    terminal.onBell = () => _alert(null, 'Campana');
+    terminal.onBell = () => _alert(null, tr('Campana'));
     terminal.onPrivateOSC = (code, args) {
       if (notificationRequest(code, args) case final request?) _alert(request.title, request.body);
       if (directoryFromOsc7(code, args) case final directory?) workingDirectory = directory;
@@ -196,12 +197,12 @@ class TerminalViewModel extends Notifier<TerminalState> {
     final hostId = this.hostId;
     if (hostId == localShellHostId) {
       return _startLocal(
-        'Este dispositivo',
+        tr('Este dispositivo'),
         () => ref.read(localShellProvider).start(columns: terminal.viewWidth, rows: terminal.viewHeight),
       );
     }
     if (parseSerialHostId(hostId ?? '') case (:final deviceId, :final baud)) {
-      return _startLocal('Serial · $baud', () => ref.read(serialPortsProvider).open(deviceId, baud));
+      return _startLocal(tr('Serial · {0}', [baud]), () => ref.read(serialPortsProvider).open(deviceId, baud));
     }
 
     final quick = parseQuickHostId(hostId ?? '');
@@ -226,7 +227,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
           };
     if (!ref.mounted) return;
     if (hostId == null || host == null) {
-      state = state.copyWith(status: const Disconnected('El host ya no existe'));
+      state = state.copyWith(status: Disconnected(tr('El host ya no existe')));
       return;
     }
     _latin1 = host.encoding == 'latin1';
@@ -292,7 +293,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
   /// Sessions on this device itself, with no host to log in to: the local shell and serial lines.
   Future<void> _startLocal(String title, Future<Result<ShellSession>> Function() open) async {
     _latin1 = false;
-    state = state.copyWith(title: title, detail: 'Local', status: const Connecting());
+    state = state.copyWith(title: title, detail: tr('Local'), status: const Connecting());
     ref.read(openSessionsProvider.notifier).rename(sessionId, title);
     final result = await open();
     if (!ref.mounted) {
@@ -410,7 +411,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
         return Err(failure);
     }
     final host = hosts.where((h) => h.id == hostId).firstOrNull;
-    if (host == null) return const Err(ValidationFailure('Este destino no es un host guardado'));
+    if (host == null) return Err(ValidationFailure(tr('Este destino no es un host guardado')));
     return ref
         .read(hostRepositoryProvider)
         .save(host.copyWith(terminalTheme: state.theme?.name, terminalFont: state.font?.name));
@@ -507,7 +508,7 @@ class TerminalViewModel extends Notifier<TerminalState> {
       if (exitedNormally) {
         state = state.copyWith(status: const Disconnected());
       } else {
-        _scheduleReconnect('Se perdió la conexión');
+        _scheduleReconnect(tr('Se perdió la conexión'));
       }
     });
   }

@@ -9,6 +9,7 @@ import '../../../core/failure.dart';
 import '../../../core/id.dart';
 import '../../../core/result.dart';
 import '../domain/local_files.dart';
+import '../../../core/i18n.dart';
 
 class SafLocalFiles implements LocalFiles {
   const SafLocalFiles([this._storage = const FlutterSecureStorage()]);
@@ -98,7 +99,7 @@ class SafLocalFiles implements LocalFiles {
     try {
       return Ok(await action());
     } on PlatformException catch (e) {
-      return Err(StorageFailure('No se pudo usar la carpeta: ${e.message}'));
+      return Err(StorageFailure(tr('No se pudo usar la carpeta: {0}', [e.message])));
     }
   }
 }

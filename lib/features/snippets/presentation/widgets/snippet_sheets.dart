@@ -9,6 +9,7 @@ import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../application/snippets_providers.dart';
 import '../../domain/entities/snippet.dart';
 import '../../domain/snippet_template.dart';
+import '../../../../core/i18n.dart';
 
 /// Creates or edits a snippet; closes once [save] succeeds.
 Future<void> showSnippetEditor(
@@ -69,38 +70,38 @@ class _SnippetEditorState extends State<_SnippetEditor> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                widget.snippet == null ? 'Nuevo snippet' : 'Editar snippet',
+                widget.snippet == null ? tr('Nuevo snippet') : tr('Editar snippet'),
                 style: ShellyText.title.copyWith(color: ShellyColors.ink),
               ),
               const SizedBox(height: 16),
               LabeledField(
-                label: 'Nombre',
+                label: tr('Nombre'),
                 controller: _name,
-                hint: 'Logs del servicio',
+                hint: tr('Logs del servicio'),
                 error: _error?.field == 'name' ? _error!.message : null,
               ),
               const SizedBox(height: 12),
               LabeledField(
-                label: 'Comando',
+                label: tr('Comando'),
                 controller: _command,
-                hint: 'journalctl -u {{servicio}} -f',
+                hint: tr('journalctl -u {{servicio}} -f'),
                 mono: true,
                 maxLines: 4,
-                helper: 'Usa {{nombre}} para pedir un valor al ejecutarlo',
+                helper: tr('Usa {{nombre}} para pedir un valor al ejecutarlo'),
                 error: _error?.field == 'command' ? _error!.message : null,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _runOnConnect,
                 onChanged: (on) => setState(() => _runOnConnect = on),
-                title: Text('Ejecutar al conectar', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                title: Text(tr('Ejecutar al conectar'), style: ShellyText.body.copyWith(color: ShellyColors.ink)),
                 subtitle: Text(
-                  'En todos los hosts, si no tiene variables',
+                  tr('En todos los hosts, si no tiene variables'),
                   style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                 ),
               ),
               const SizedBox(height: 8),
-              FilledButton(onPressed: _submit, child: const Text('Guardar')),
+              FilledButton(onPressed: _submit, child: Text(tr('Guardar'))),
             ],
           ),
         ),
@@ -113,6 +114,6 @@ class _SnippetEditorState extends State<_SnippetEditor> {
 Future<String?> fillSnippetVariables(BuildContext context, Snippet snippet) async {
   final names = snippetVariables(snippet.command);
   if (names.isEmpty) return snippet.command;
-  final values = await showFieldsDialog(context, title: snippet.name, fields: names, confirm: 'Ejecutar');
+  final values = await showFieldsDialog(context, title: snippet.name, fields: names, confirm: tr('Ejecutar'));
   return values == null ? null : fillSnippet(snippet.command, values);
 }

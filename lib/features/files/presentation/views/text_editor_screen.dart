@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/failure.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
+import '../../../../core/i18n.dart';
 
 /// Edits a remote text file; [save] writes it back to the server.
 class TextEditorScreen extends StatefulWidget {
@@ -43,20 +44,20 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
       _saving = false;
       _saved = failure == null;
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure?.message ?? 'Guardado')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure?.message ?? tr('Guardado'))));
   }
 
   Future<bool> _discard() async =>
       await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('¿Salir sin guardar?'),
+          title: Text(tr('¿Salir sin guardar?')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Seguir editando')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Seguir editando'))),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
               style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-              child: const Text('Salir'),
+              child: Text(tr('Salir')),
             ),
           ],
         ),
@@ -72,7 +73,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
     child: Scaffold(
       appBar: AppBar(
         title: Text(_saved ? widget.name : '${widget.name} *', style: ShellyText.title),
-        actions: [TextButton(onPressed: _saving || _saved ? null : _save, child: const Text('Guardar'))],
+        actions: [TextButton(onPressed: _saving || _saved ? null : _save, child: Text(tr('Guardar')))],
       ),
       body: SafeArea(
         child: TextField(

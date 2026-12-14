@@ -15,6 +15,7 @@ import '../../../terminal/application/open_sessions.dart';
 import '../../domain/entities/snippet.dart';
 import '../snippets_view_model.dart';
 import '../widgets/snippet_sheets.dart';
+import '../../../../core/i18n.dart';
 
 class SnippetsView extends ConsumerWidget {
   const SnippetsView({super.key, this.back});
@@ -27,10 +28,10 @@ class SnippetsView extends ConsumerWidget {
     final snippets = ref.watch(snippetsViewModelProvider);
     final viewModel = ref.read(snippetsViewModelProvider.notifier);
     final page = ScreenPage(
-      title: 'Snippets',
+      title: tr('Snippets'),
       back: back,
       fab: ShellyFab(
-        tooltip: 'Nuevo snippet',
+        tooltip: tr('Nuevo snippet'),
         onPressed: () => showSnippetEditor(context, save: viewModel.save),
       ),
       child: switch (snippets) {
@@ -38,7 +39,7 @@ class SnippetsView extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
-              'Guarda comandos que repites. Con {{variable}} te pide el valor al ejecutarlo.',
+              tr('Guarda comandos que repites. Con {{variable}} te pide el valor al ejecutarlo.'),
               textAlign: TextAlign.center,
               style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
             ),
@@ -60,7 +61,7 @@ class SnippetsView extends ConsumerWidget {
         ),
         AsyncError(:final error) => Center(
           child: Text(
-            error is Failure ? error.message : 'No se pudieron leer los snippets',
+            error is Failure ? error.message : tr('No se pudieron leer los snippets'),
             style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
           ),
         ),
@@ -82,7 +83,7 @@ class SnippetsView extends ConsumerWidget {
     };
     if (!context.mounted) return;
     if (hosts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Primero añade un host')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Primero añade un host'))));
       return;
     }
     final command = await fillSnippetVariables(context, snippet);
@@ -112,12 +113,12 @@ class SnippetsView extends ConsumerWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.edit_outlined, color: ShellyColors.inkSecondary),
-              title: const Text('Editar'),
+              title: Text(tr('Editar')),
               onTap: () => Navigator.pop(context, 'edit'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: ShellyColors.danger),
-              title: Text('Eliminar', style: ShellyText.body.copyWith(color: ShellyColors.danger)),
+              title: Text(tr('Eliminar'), style: ShellyText.body.copyWith(color: ShellyColors.danger)),
               onTap: () => Navigator.pop(context, 'delete'),
             ),
           ],
@@ -175,7 +176,7 @@ class _SnippetTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'al conectar',
+                            tr('al conectar'),
                             style: ShellyText.caption.copyWith(
                               fontSize: 11,
                               color: ShellyColors.accent,
@@ -201,7 +202,7 @@ class _SnippetTile extends StatelessWidget {
               color: const Color(0xFF262B33),
               borderRadius: BorderRadius.circular(12),
               child: IconButton(
-                tooltip: 'Ejecutar ${snippet.name}',
+                tooltip: tr('Ejecutar {0}', [snippet.name]),
                 onPressed: onRun,
                 icon: const Icon(Icons.play_arrow_rounded, color: ShellyColors.accent),
               ),
@@ -240,14 +241,14 @@ class _RunOnSheetState extends State<_RunOnSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Ejecutar en', style: ShellyText.title.copyWith(color: ShellyColors.ink)),
+                    child: Text(tr('Ejecutar en'), style: ShellyText.title.copyWith(color: ShellyColors.ink)),
                   ),
                   TextButton(
                     onPressed: () => setState(
                       () =>
                           _selected.length == widget.hosts.length ? _selected.clear() : _selected.addAll(widget.hosts),
                     ),
-                    child: Text(_selected.length == widget.hosts.length ? 'Ninguno' : 'Seleccionar todos'),
+                    child: Text(_selected.length == widget.hosts.length ? tr('Ninguno') : tr('Seleccionar todos')),
                   ),
                 ],
               ),
@@ -270,7 +271,7 @@ class _RunOnSheetState extends State<_RunOnSheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: FilledButton(
                 onPressed: count == 0 ? null : () => Navigator.pop(context, _selected.toList()),
-                child: Text(count <= 1 ? 'Ejecutar' : 'Ejecutar en $count hosts'),
+                child: Text(count <= 1 ? tr('Ejecutar') : tr('Ejecutar en {0} hosts', [count])),
               ),
             ),
           ],
