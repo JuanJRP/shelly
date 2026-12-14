@@ -10,6 +10,7 @@ import '../../../../shared/presentation/widgets/section_header.dart';
 import '../../../connection/application/use_cases/port_forwards.dart';
 import '../../../connection/domain/entities/port_forward_rule.dart';
 import '../view_models/port_forwards_view_model.dart';
+import '../../../../core/i18n.dart';
 
 /// The host's saved rules; they start every time a session to the host connects.
 class PortForwardSection extends ConsumerWidget {
@@ -33,13 +34,13 @@ class PortForwardSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        const SectionHeader('Port forwarding'),
+        SectionHeader(tr('Port forwarding')),
         for (final rule in rules)
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
             title: Text(describeForward(rule), style: ShellyText.data.copyWith(color: ShellyColors.ink)),
             trailing: IconButton(
-              tooltip: 'Borrar',
+              tooltip: tr('Borrar'),
               icon: const Icon(Icons.delete_outline, color: ShellyColors.inkMuted),
               onPressed: () => viewModel.delete(rule.id),
             ),
@@ -47,7 +48,7 @@ class PortForwardSection extends ConsumerWidget {
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: edit, icon: const Icon(Icons.add), label: const Text('Añadir regla')),
+          child: TextButton.icon(onPressed: edit, icon: const Icon(Icons.add), label: Text(tr('Añadir regla'))),
         ),
       ],
     );
@@ -104,9 +105,9 @@ class _RuleEditorState extends State<_RuleEditor> {
   @override
   Widget build(BuildContext context) {
     final (bindLabel, destinationHelper) = switch (_type) {
-      ForwardType.local => ('Puerto en el móvil', 'Visto desde el servidor'),
-      ForwardType.remote => ('Puerto en el servidor', 'Visto desde el móvil'),
-      ForwardType.dynamic => ('Puerto SOCKS en el móvil', ''),
+      ForwardType.local => (tr('Puerto en el móvil'), tr('Visto desde el servidor')),
+      ForwardType.remote => (tr('Puerto en el servidor'), tr('Visto desde el móvil')),
+      ForwardType.dynamic => (tr('Puerto SOCKS en el móvil'), ''),
     };
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -118,15 +119,15 @@ class _RuleEditorState extends State<_RuleEditor> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                widget.rule == null ? 'Nueva regla' : 'Editar regla',
+                widget.rule == null ? tr('Nueva regla') : tr('Editar regla'),
                 style: ShellyText.title.copyWith(color: ShellyColors.ink),
               ),
               const SizedBox(height: 16),
               SegmentedButton<ForwardType>(
-                segments: const [
-                  ButtonSegment(value: ForwardType.local, label: Text('Local')),
-                  ButtonSegment(value: ForwardType.remote, label: Text('Remoto')),
-                  ButtonSegment(value: ForwardType.dynamic, label: Text('Dinámico')),
+                segments: [
+                  ButtonSegment(value: ForwardType.local, label: Text(tr('Local'))),
+                  ButtonSegment(value: ForwardType.remote, label: Text(tr('Remoto'))),
+                  ButtonSegment(value: ForwardType.dynamic, label: Text(tr('Dinámico'))),
                 ],
                 selected: {_type},
                 showSelectedIcon: false,
@@ -142,15 +143,15 @@ class _RuleEditorState extends State<_RuleEditor> {
                 error: _errorFor('bindPort'),
               ),
               LabeledField(
-                label: 'Escuchar en',
+                label: tr('Escuchar en'),
                 controller: _bindAddress,
                 mono: true,
                 keyboardType: TextInputType.url,
-                helper: '0.0.0.0 para aceptar conexiones de otros equipos',
+                helper: tr('0.0.0.0 para aceptar conexiones de otros equipos'),
               ),
               if (_type != ForwardType.dynamic) ...[
                 LabeledField(
-                  label: 'Destino',
+                  label: tr('Destino'),
                   controller: _destinationHost,
                   mono: true,
                   keyboardType: TextInputType.url,
@@ -158,7 +159,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                   error: _errorFor('destinationHost'),
                 ),
                 LabeledField(
-                  label: 'Puerto de destino',
+                  label: tr('Puerto de destino'),
                   controller: _destinationPort,
                   hint: '80',
                   mono: true,
@@ -167,7 +168,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                 ),
               ],
               const SizedBox(height: 8),
-              FilledButton(onPressed: _submit, child: const Text('Guardar')),
+              FilledButton(onPressed: _submit, child: Text(tr('Guardar'))),
             ],
           ),
         ),

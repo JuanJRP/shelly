@@ -8,6 +8,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../view_models/keys_view_model.dart';
 import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
+import '../../../../core/i18n.dart';
 
 class ImportKeyView extends ConsumerStatefulWidget {
   const ImportKeyView({super.key});
@@ -60,14 +61,14 @@ class _ImportKeyViewState extends ConsumerState<ImportKeyView> {
         child: SafeArea(
           child: Column(
             children: [
-              FormHeader(title: 'Importar clave', actionLabel: 'Importar', onAction: _working ? null : _import),
+              FormHeader(title: tr('Importar clave'), actionLabel: tr('Importar'), onAction: _working ? null : _import),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
-                    LabeledField(label: 'Nombre', controller: _name, hint: 'personal', error: _errorFor('name')),
+                    LabeledField(label: tr('Nombre'), controller: _name, hint: 'personal', error: _errorFor('name')),
                     LabeledField(
-                      label: 'Clave privada',
+                      label: tr('Clave privada'),
                       controller: _pem,
                       hint: '-----BEGIN OPENSSH PRIVATE KEY-----',
                       mono: true,
@@ -79,17 +80,19 @@ class _ImportKeyViewState extends ConsumerState<ImportKeyView> {
                       child: TextButton.icon(
                         onPressed: _paste,
                         icon: const Icon(Icons.content_paste, size: 18),
-                        label: const Text('Pegar del portapapeles'),
+                        label: Text(tr('Pegar del portapapeles')),
                       ),
                     ),
                     const SizedBox(height: 8),
                     LabeledField(
-                      label: 'Passphrase',
+                      label: tr('Passphrase'),
                       controller: _passphrase,
                       obscure: true,
-                      hint: 'Solo si la clave tiene',
+                      hint: tr('Solo si la clave tiene'),
                       error: _errorFor('passphrase'),
-                      helper: 'Se usa una vez para leer la clave. Shelly la guarda en su vault cifrado sin passphrase.',
+                      helper: tr(
+                        'Se usa una vez para leer la clave. Shelly la guarda en su vault cifrado sin passphrase.',
+                      ),
                     ),
                     if (_working) const LinearProgressIndicator(color: ShellyColors.accent),
                   ],

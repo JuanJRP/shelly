@@ -23,6 +23,7 @@ import '../../domain/entities/ssh_key.dart';
 import '../../domain/services/authorized_keys.dart';
 import '../view_models/keys_view_model.dart';
 import '../widgets/generate_key_sheet.dart';
+import '../../../../core/i18n.dart';
 
 class KeysView extends ConsumerStatefulWidget {
   const KeysView({super.key});
@@ -40,13 +41,13 @@ class _KeysViewState extends ConsumerState<KeysView> {
   Widget build(BuildContext context) {
     final overview = ref.watch(keysViewModelProvider);
     return ScreenPage(
-      title: 'Claves',
-      fab: ShellyFab(tooltip: 'Añadir clave o identidad', onPressed: _add),
+      title: tr('Claves'),
+      fab: ShellyFab(tooltip: tr('Añadir clave o identidad'), onPressed: _add),
       child: switch (overview) {
         AsyncData(:final value) => _list(value),
         AsyncError(:final error) => Center(
           child: Text(
-            error is Failure ? error.message : 'No se pudieron leer las claves',
+            error is Failure ? error.message : tr('No se pudieron leer las claves'),
             style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
           ),
         ),
@@ -58,11 +59,26 @@ class _KeysViewState extends ConsumerState<KeysView> {
   Future<void> _add() async {
     final picked = await showChoiceSheet<_NewItem>(
       context,
-      title: 'Añadir',
-      choices: const [
-        (value: _NewItem.generate, label: 'Generar clave', detail: 'Se crea en este dispositivo', selected: false),
-        (value: _NewItem.import, label: 'Importar clave', detail: 'Desde un archivo o pegándola', selected: false),
-        (value: _NewItem.identity, label: 'Nueva identidad', detail: 'Usuario con clave o contraseña', selected: false),
+      title: tr('Añadir'),
+      choices: [
+        (
+          value: _NewItem.generate,
+          label: tr('Generar clave'),
+          detail: tr('Se crea en este dispositivo'),
+          selected: false,
+        ),
+        (
+          value: _NewItem.import,
+          label: tr('Importar clave'),
+          detail: tr('Desde un archivo o pegándola'),
+          selected: false,
+        ),
+        (
+          value: _NewItem.identity,
+          label: tr('Nueva identidad'),
+          detail: tr('Usuario con clave o contraseña'),
+          selected: false,
+        ),
       ],
     );
     if (picked == null || !mounted) return;
@@ -83,10 +99,12 @@ class _KeysViewState extends ConsumerState<KeysView> {
       children: [
         if (overview.keys.isEmpty && overview.identities.isEmpty)
           _Empty(
-            text: 'Genera o importa una clave, o crea una identidad que junte un usuario con su clave o contraseña.',
+            text: tr(
+              'Genera o importa una clave, o crea una identidad que junte un usuario con su clave o contraseña.',
+            ),
           ),
         if (overview.keys.isNotEmpty) ...[
-          SectionHeader('Claves', trailing: '${overview.keys.length}'),
+          SectionHeader(tr('Claves'), trailing: '${overview.keys.length}'),
           for (final key in overview.keys) ...[
             ShellyCard(
               children: [
@@ -102,7 +120,7 @@ class _KeysViewState extends ConsumerState<KeysView> {
           const SizedBox(height: 6),
         ],
         if (overview.identities.isNotEmpty) ...[
-          SectionHeader('Identidades', trailing: '${overview.identities.length}'),
+          SectionHeader(tr('Identidades'), trailing: '${overview.identities.length}'),
           ShellyCard(
             children: [
               for (final identity in overview.identities)
@@ -117,12 +135,12 @@ class _KeysViewState extends ConsumerState<KeysView> {
                     [
                       identity.username,
                       ?keyNames[identity.keyId],
-                      if (identity.password != null) 'contraseña guardada',
+                      if (identity.password != null) tr('contraseña guardada'),
                     ].join(' · '),
                     style: ShellyText.data.copyWith(color: ShellyColors.inkMuted),
                   ),
                   trailing: Text(
-                    _count(overview.hostsPerIdentity[identity.id] ?? 0, 'host', 'hosts'),
+                    _count(overview.hostsPerIdentity[identity.id] ?? 0, tr('host'), tr('hosts')),
                     style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                   ),
                   onTap: () => context.push('/keys/identities/${identity.id}'),
@@ -139,14 +157,14 @@ class _KeysViewState extends ConsumerState<KeysView> {
     final text = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Certificado de ${key.name}'),
+        title: Text(tr('Certificado de {0}', [key.name])),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pega el contenido del archivo *-cert.pub o ábrelo. Se ofrece antes que la clave sola al conectar.',
+                tr('Pega el contenido del archivo *-cert.pub o ábrelo. Se ofrece antes que la clave sola al conectar.'),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
               ),
               TextField(
@@ -163,16 +181,16 @@ class _KeysViewState extends ConsumerState<KeysView> {
                   if (await ref.read(textFilePickerProvider).pickText() case final picked?) controller.text = picked;
                 },
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
-                label: const Text('Abrir archivo'),
+                label: Text(tr('Abrir archivo')),
               ),
             ],
           ),
         ),
         actions: [
           if (key.certificate != null)
-            TextButton(onPressed: () => Navigator.pop(context, ''), child: const Text('Quitar')),
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Guardar')),
+            TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(tr('Quitar'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: Text(tr('Guardar'))),
         ],
       ),
     );
@@ -180,7 +198,7 @@ class _KeysViewState extends ConsumerState<KeysView> {
     if (text == null || !mounted) return;
     switch (await ref.read(keysViewModelProvider.notifier).setCertificate(key, text)) {
       case Ok():
-        _snack(text.trim().isEmpty ? 'Certificado quitado' : 'Certificado guardado');
+        _snack(text.trim().isEmpty ? tr('Certificado quitado') : tr('Certificado guardado'));
       case Err(:final failure):
         _snack(failure.message);
     }
@@ -193,10 +211,10 @@ class _KeysViewState extends ConsumerState<KeysView> {
       Err() => const <Host>[],
     };
     if (!mounted) return;
-    if (hosts.isEmpty) return _snack('Primero añade un host');
+    if (hosts.isEmpty) return _snack(tr('Primero añade un host'));
     final picked = await showChoiceSheet<Host>(
       context,
-      title: 'Instalar ${key.name} en',
+      title: tr('Instalar {0} en', [key.name]),
       choices: [for (final host in hosts) (value: host, label: host.alias, detail: hostTarget(host), selected: false)],
     );
     if (picked == null || !mounted) return;
@@ -220,14 +238,14 @@ class _KeysViewState extends ConsumerState<KeysView> {
             const Divider(color: ShellyColors.divider),
             ListTile(
               leading: const Icon(Icons.copy, color: ShellyColors.ink),
-              title: Text('Copiar clave pública', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+              title: Text(tr('Copiar clave pública'), style: ShellyText.body.copyWith(color: ShellyColors.ink)),
               onTap: () => Navigator.pop(context, 'copy'),
             ),
             ListTile(
               leading: const Icon(Icons.upload_outlined, color: ShellyColors.ink),
-              title: Text('Instalar en un servidor', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+              title: Text(tr('Instalar en un servidor'), style: ShellyText.body.copyWith(color: ShellyColors.ink)),
               subtitle: Text(
-                'La añade a ~/.ssh/authorized_keys',
+                tr('La añade a ~/.ssh/authorized_keys'),
                 style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
               ),
               onTap: () => Navigator.pop(context, 'install'),
@@ -238,11 +256,11 @@ class _KeysViewState extends ConsumerState<KeysView> {
                 color: ShellyColors.ink,
               ),
               title: Text(
-                key.inAgent ? 'Quitar del agente SSH' : 'Añadir al agente SSH',
+                key.inAgent ? tr('Quitar del agente SSH') : tr('Añadir al agente SSH'),
                 style: ShellyText.body.copyWith(color: ShellyColors.ink),
               ),
               subtitle: Text(
-                'Se ofrece al conectar y con agent forwarding',
+                tr('Se ofrece al conectar y con agent forwarding'),
                 style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
               ),
               onTap: () => Navigator.pop(context, 'agent'),
@@ -250,18 +268,18 @@ class _KeysViewState extends ConsumerState<KeysView> {
             ListTile(
               leading: const Icon(Icons.verified_outlined, color: ShellyColors.ink),
               title: Text(
-                key.certificate == null ? 'Añadir certificado' : 'Cambiar o quitar certificado',
+                key.certificate == null ? tr('Añadir certificado') : tr('Cambiar o quitar certificado'),
                 style: ShellyText.body.copyWith(color: ShellyColors.ink),
               ),
               subtitle: Text(
-                'Certificado de usuario firmado por una CA (ssh-keygen -s)',
+                tr('Certificado de usuario firmado por una CA (ssh-keygen -s)'),
                 style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
               ),
               onTap: () => Navigator.pop(context, 'certificate'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: ShellyColors.danger),
-              title: Text('Eliminar', style: ShellyText.body.copyWith(color: ShellyColors.danger)),
+              title: Text(tr('Eliminar'), style: ShellyText.body.copyWith(color: ShellyColors.danger)),
               onTap: () => Navigator.pop(context, 'delete'),
             ),
             const SizedBox(height: 8),
@@ -273,7 +291,7 @@ class _KeysViewState extends ConsumerState<KeysView> {
     switch (action) {
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${key.publicKey} ${key.name}'));
-        if (mounted) _snack('Clave pública copiada');
+        if (mounted) _snack(tr('Clave pública copiada'));
       case 'install':
         await _install(key);
       case 'certificate':
@@ -284,21 +302,21 @@ class _KeysViewState extends ConsumerState<KeysView> {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text('¿Eliminar ${key.name}?'),
+            title: Text(tr('¿Eliminar {0}?', [key.name])),
             content: Text(
-              'La clave privada se borra de este dispositivo y no se puede recuperar.',
+              tr('La clave privada se borra de este dispositivo y no se puede recuperar.'),
               style: ShellyText.bodySmall,
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
                 style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-                child: const Text('Cancelar'),
+                child: Text(tr('Cancelar')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
                 style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-                child: const Text('Eliminar'),
+                child: Text(tr('Eliminar')),
               ),
             ],
           ),
@@ -310,7 +328,7 @@ class _KeysViewState extends ConsumerState<KeysView> {
   }
 }
 
-String _count(int n, String one, String many) => n == 0 ? 'Sin uso' : '$n ${n == 1 ? one : many}';
+String _count(int n, String one, String many) => n == 0 ? tr('Sin uso') : '$n ${n == 1 ? one : many}';
 
 class _KeyTile extends StatelessWidget {
   const _KeyTile({required this.sshKey, required this.identities, required this.onTap});
@@ -346,8 +364,8 @@ class _KeyTile extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               [
-                _count(identities, 'identidad', 'identidades'),
-                if (sshKey.inAgent) 'en el agente SSH',
+                _count(identities, tr('identidad'), tr('identidades')),
+                if (sshKey.inAgent) tr('en el agente SSH'),
                 if (sshKey.certificate case final certificate?) certificateSummary(sshKey.publicKey, certificate),
               ].join(' · '),
               style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),

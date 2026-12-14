@@ -1,3 +1,5 @@
+import 'i18n.dart';
+
 sealed class Failure {
   const Failure(this.message);
 
@@ -28,10 +30,10 @@ final class CancelledFailure extends Failure {
 
 /// The synced file was re-encrypted with another master password on a different device.
 final class PasswordChangedFailure extends Failure {
-  const PasswordChangedFailure() : super('La contraseña maestra cambió en otro dispositivo');
+  PasswordChangedFailure() : super(tr('La contraseña maestra cambió en otro dispositivo'));
 }
 
 /// The remote moved on between reading and writing; reading again and merging fixes it.
 final class RemoteChangedFailure extends Failure {
-  const RemoteChangedFailure() : super('El remoto cambió mientras se sincronizaba');
+  RemoteChangedFailure() : super(tr('El remoto cambió mientras se sincronizaba'));
 }

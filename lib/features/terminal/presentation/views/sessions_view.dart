@@ -19,6 +19,7 @@ import '../../domain/local_shell.dart';
 import '../../domain/quick_connect.dart';
 import '../view_models/terminal_view_model.dart';
 import '../widgets/new_session.dart';
+import '../../../../core/i18n.dart';
 
 final _savedHostsProvider = FutureProvider<List<Host>>((ref) async {
   ref.watch(vaultRevisionProvider);
@@ -73,7 +74,7 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
           .firstOrNull;
       hostId = saved?.id ?? quickHostId(target);
     } else {
-      setState(() => _error = 'Escribe usuario@host, con -p si el puerto no es el 22, o el alias de un host');
+      setState(() => _error = tr('Escribe usuario@host, con -p si el puerto no es el 22, o el alias de un host'));
       return;
     }
     if (!mounted) return;
@@ -92,14 +93,14 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Cerrar todas las sesiones?'),
-        content: Text('Se desconectan los servidores abiertos.', style: ShellyText.bodySmall),
+        title: Text(tr('¿Cerrar todas las sesiones?')),
+        content: Text(tr('Se desconectan los servidores abiertos.'), style: ShellyText.bodySmall),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-            child: const Text('Cerrar todas'),
+            child: Text(tr('Cerrar todas')),
           ),
         ],
       ),
@@ -111,13 +112,13 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
   Widget build(BuildContext context) {
     final sessions = ref.watch(openSessionsProvider);
     return ScreenPage(
-      title: 'Sesiones',
+      title: tr('Sesiones'),
       action: sessions.isEmpty
           ? null
           : TextButton(
               onPressed: _closeAll,
               style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-              child: const Text('Cerrar todas'),
+              child: Text(tr('Cerrar todas')),
             ),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -142,7 +143,7 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
             child: Text(
-              _error ?? 'También acepta el alias de un host guardado.',
+              _error ?? tr('También acepta el alias de un host guardado.'),
               style: ShellyText.caption.copyWith(color: _error == null ? ShellyColors.inkMuted : ShellyColors.danger),
             ),
           ),
@@ -157,9 +158,9 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
                     InputChip(
                       avatar: const Icon(Icons.history, size: 16),
                       label: Text(target, style: ShellyText.data),
-                      tooltip: 'Conectar a $target',
+                      tooltip: tr('Conectar a {0}', [target]),
                       onPressed: () => _connect(target),
-                      deleteButtonTooltipMessage: 'Quitar $target',
+                      deleteButtonTooltipMessage: tr('Quitar {0}', [target]),
                       onDeleted: () => ref.read(recentTargetsProvider.notifier).remove(target),
                     ),
                 ],
@@ -173,12 +174,12 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
                 children: [
                   ActionChip(
                     avatar: const Icon(Icons.smartphone, size: 16),
-                    label: const Text('Shell local'),
+                    label: Text(tr('Shell local')),
                     onPressed: () => _open(localShellHostId),
                   ),
                   ActionChip(
                     avatar: const Icon(Icons.usb, size: 16),
-                    label: const Text('Serial USB'),
+                    label: Text(tr('Serial USB')),
                     onPressed: () async {
                       if (await pickSerialHostId(context, ref) case final id?) await _open(id);
                     },
@@ -190,7 +191,7 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
             Padding(
               padding: const EdgeInsets.only(top: 48),
               child: Text(
-                'No hay sesiones abiertas. Conecta desde Hosts o escribe un servidor arriba.',
+                tr('No hay sesiones abiertas. Conecta desde Hosts o escribe un servidor arriba.'),
                 textAlign: TextAlign.center,
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
               ),
@@ -234,8 +235,8 @@ class _QuickConnect extends StatelessWidget {
               textInputAction: TextInputAction.go,
               onSubmitted: (_) => onConnect(),
               style: ShellyText.terminal.copyWith(fontSize: 14, color: ShellyColors.ink),
-              decoration: const InputDecoration(
-                hintText: 'usuario@host -p 22',
+              decoration: InputDecoration(
+                hintText: tr('usuario@host -p 22'),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -244,7 +245,7 @@ class _QuickConnect extends StatelessWidget {
               ),
             ),
           ),
-          FilledButton(onPressed: onConnect, child: const Text('Conectar')),
+          FilledButton(onPressed: onConnect, child: Text(tr('Conectar'))),
         ],
       ),
     );
@@ -331,12 +332,12 @@ class _SessionCardState extends ConsumerState<_SessionCard> {
         ref.read(openSessionsProvider.notifier).reassign(widget.session.id, host.id);
         messenger.showSnackBar(
           SnackBar(
-            content: Text('${host.alias} guardado en Hosts'),
-            action: SnackBarAction(label: 'Editar', onPressed: () => context.push('/hosts/${host.id}')),
+            content: Text(tr('{0} guardado en Hosts', [host.alias])),
+            action: SnackBarAction(label: tr('Editar'), onPressed: () => context.push('/hosts/${host.id}')),
           ),
         );
       case Err(:final failure):
-        messenger.showSnackBar(SnackBar(content: Text('No se pudo guardar: ${failure.message}')));
+        messenger.showSnackBar(SnackBar(content: Text(tr('No se pudo guardar: {0}', [failure.message]))));
     }
   }
 
@@ -344,7 +345,7 @@ class _SessionCardState extends ConsumerState<_SessionCard> {
   Widget build(BuildContext context) {
     final session = widget.session;
     final quick = parseQuickHostId(session.hostId);
-    final title = session.title.isEmpty ? 'Sesión' : session.title;
+    final title = session.title.isEmpty ? tr('Sesión') : session.title;
     final dot = switch (session.status) {
       SessionStatus.connected => ShellyColors.success,
       SessionStatus.connecting || SessionStatus.reconnecting => ShellyColors.accent,
@@ -418,12 +419,12 @@ class _SessionCardState extends ConsumerState<_SessionCard> {
                     ),
                     if (session.status == SessionStatus.disconnected)
                       IconButton(
-                        tooltip: 'Reconectar $title',
+                        tooltip: tr('Reconectar {0}', [title]),
                         onPressed: _reconnect,
                         icon: const Icon(Icons.refresh, color: ShellyColors.accent),
                       ),
                     PopupMenuButton<_CardAction>(
-                      tooltip: 'Opciones de $title',
+                      tooltip: tr('Opciones de {0}', [title]),
                       icon: const Icon(Icons.more_vert, color: ShellyColors.inkMuted),
                       onSelected: (action) => switch (action) {
                         _CardAction.reconnect => _reconnect(),
@@ -435,11 +436,11 @@ class _SessionCardState extends ConsumerState<_SessionCard> {
                       },
                       itemBuilder: (_) => [
                         if (session.status == SessionStatus.disconnected)
-                          const PopupMenuItem(value: _CardAction.reconnect, child: Text('Reconectar')),
-                        const PopupMenuItem(value: _CardAction.duplicate, child: Text('Otra sesión igual')),
+                          PopupMenuItem(value: _CardAction.reconnect, child: Text(tr('Reconectar'))),
+                        PopupMenuItem(value: _CardAction.duplicate, child: Text(tr('Otra sesión igual'))),
                         if (quick != null)
-                          const PopupMenuItem(value: _CardAction.saveHost, child: Text('Guardar como host')),
-                        const PopupMenuItem(value: _CardAction.close, child: Text('Cerrar')),
+                          PopupMenuItem(value: _CardAction.saveHost, child: Text(tr('Guardar como host'))),
+                        PopupMenuItem(value: _CardAction.close, child: Text(tr('Cerrar'))),
                       ],
                     ),
                   ],

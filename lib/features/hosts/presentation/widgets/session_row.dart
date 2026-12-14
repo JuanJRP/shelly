@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../../terminal/application/open_sessions.dart';
+import '../../../../core/i18n.dart';
 
 enum _SessionAction { open, close }
 
@@ -42,15 +43,15 @@ class SessionRow extends ConsumerWidget {
             ),
             Text(status, style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted)),
             PopupMenuButton<_SessionAction>(
-              tooltip: 'Opciones de $label',
+              tooltip: tr('Opciones de {0}', [label]),
               icon: const Icon(Icons.more_vert, size: 20, color: ShellyColors.inkMuted),
               onSelected: (action) => switch (action) {
                 _SessionAction.open => open(),
                 _SessionAction.close => ref.read(openSessionsProvider.notifier).close(session.id),
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: _SessionAction.open, child: Text('Abrir')),
-                PopupMenuItem(value: _SessionAction.close, child: Text('Cerrar')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: _SessionAction.open, child: Text(tr('Abrir'))),
+                PopupMenuItem(value: _SessionAction.close, child: Text(tr('Cerrar'))),
               ],
             ),
           ],

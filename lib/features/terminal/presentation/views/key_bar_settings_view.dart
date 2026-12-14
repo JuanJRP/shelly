@@ -7,6 +7,7 @@ import '../../../../shared/presentation/widgets/labeled_field.dart';
 import '../../application/terminal_settings_providers.dart';
 import '../../domain/terminal_settings.dart';
 import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
+import '../../../../core/i18n.dart';
 
 /// Visible keys first, in bar order and draggable; hidden ones below.
 class KeyBarSettingsView extends ConsumerWidget {
@@ -45,8 +46,8 @@ class KeyBarSettingsView extends ConsumerWidget {
           child: Column(
             children: [
               FormHeader(
-                title: 'Barra de teclas',
-                actionLabel: 'Restablecer',
+                title: tr('Barra de teclas'),
+                actionLabel: tr('Restablecer'),
                 onAction: () => settings.change(keys: defaultKeyBar),
               ),
               Expanded(
@@ -69,7 +70,7 @@ class KeyBarSettingsView extends ConsumerWidget {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                          child: Text('OCULTAS', style: ShellyText.overline.copyWith(color: ShellyColors.inkMuted)),
+                          child: Text(tr('OCULTAS'), style: ShellyText.overline.copyWith(color: ShellyColors.inkMuted)),
                         ),
                       ),
                     SliverList.list(children: [for (final key in hidden) tile(key, shown: false)]),

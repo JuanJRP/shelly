@@ -11,6 +11,7 @@ import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../domain/entities/ssh_key.dart';
 import '../domain/services/ssh_key_tool.dart';
+import '../../../core/i18n.dart';
 
 class DartSsh2KeyTool implements SshKeyTool {
   const DartSsh2KeyTool();
@@ -27,15 +28,15 @@ class DartSsh2KeyTool implements SshKeyTool {
     final SSHKeyPair pair;
     try {
       if (SSHKeyPair.isEncryptedPem(pem) && (passphrase == null || passphrase.isEmpty)) {
-        return const Err(ValidationFailure('Esta clave está protegida con passphrase', field: 'passphrase'));
+        return Err(ValidationFailure(tr('Esta clave está protegida con passphrase'), field: 'passphrase'));
       }
       pair = SSHKeyPair.fromPem(pem, passphrase).first;
     } on SSHKeyDecryptError {
-      return const Err(ValidationFailure('La passphrase no es correcta', field: 'passphrase'));
+      return Err(ValidationFailure(tr('La passphrase no es correcta'), field: 'passphrase'));
     } on SSHKeyDecodeError {
-      return const Err(ValidationFailure('No es una clave privada válida', field: 'key'));
+      return Err(ValidationFailure(tr('No es una clave privada válida'), field: 'key'));
     } on UnsupportedError {
-      return const Err(ValidationFailure('Este tipo de clave no está soportado', field: 'key'));
+      return Err(ValidationFailure(tr('Este tipo de clave no está soportado'), field: 'key'));
     }
 
     final type = switch (pair.name) {
@@ -45,7 +46,7 @@ class DartSsh2KeyTool implements SshKeyTool {
       _ => null,
     };
     if (type == null) {
-      return const Err(ValidationFailure('Este tipo de clave no está soportado', field: 'key'));
+      return Err(ValidationFailure(tr('Este tipo de clave no está soportado'), field: 'key'));
     }
 
     final publicBlob = pair.toPublicKey().encode();

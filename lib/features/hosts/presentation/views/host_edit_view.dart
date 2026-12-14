@@ -19,6 +19,7 @@ import '../../application/use_cases/load_host_form.dart';
 import '../view_models/host_edit_view_model.dart';
 import '../widgets/port_forward_section.dart';
 import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
+import '../../../../core/i18n.dart';
 
 const _newEntry = '\u0000new';
 
@@ -116,15 +117,15 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
       case Err(failure: final ValidationFailure failure):
         setState(() => _error = failure);
       case Err(:final failure):
-        _snack('No se pudo guardar: ${failure.message}');
+        _snack(tr('No se pudo guardar: {0}', [failure.message]));
     }
   }
 
   String get _protocolHint => _telnet
-      ? 'Sin cifrar: solo para equipos antiguos o de red que no tienen SSH'
+      ? tr('Sin cifrar: solo para equipos antiguos o de red que no tienen SSH')
       : _mosh
-      ? 'Aguanta cambios de red y suspensiones; necesita mosh-server en el servidor'
-      : 'Conexión cifrada estándar';
+      ? tr('Aguanta cambios de red y suspensiones; necesita mosh-server en el servidor')
+      : tr('Conexión cifrada estándar');
 
   void _setProtocol(Protocol protocol) => setState(() {
     final wasTelnet = _telnet;
@@ -137,8 +138,13 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   });
 
   Future<void> _addTag() async {
-    final values = await showFieldsDialog(context, title: 'Nueva etiqueta', fields: ['Etiqueta'], confirm: 'Añadir');
-    final tag = values?['Etiqueta']?.trim() ?? '';
+    final values = await showFieldsDialog(
+      context,
+      title: tr('Nueva etiqueta'),
+      fields: [tr('Etiqueta')],
+      confirm: tr('Añadir'),
+    );
+    final tag = values?[tr('Etiqueta')]?.trim() ?? '';
     if (!mounted || tag.isEmpty || _tags.contains(tag)) return;
     setState(() => _tags.add(tag));
   }
@@ -158,7 +164,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
             AsyncData(:final value) => _buildForm(value),
             AsyncError(:final error) => Center(
               child: Text(
-                error is Failure ? error.message : 'No se pudo abrir el host',
+                error is Failure ? error.message : tr('No se pudo abrir el host'),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
               ),
             ),
@@ -175,21 +181,21 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
     return Column(
       children: [
         FormHeader(
-          title: form.host == null ? 'Nuevo host' : 'Editar host',
-          actionLabel: 'Guardar',
+          title: form.host == null ? tr('Nuevo host') : tr('Editar host'),
+          actionLabel: tr('Guardar'),
           onAction: _saving ? null : _save,
         ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              LabeledField(label: 'Alias', controller: _alias, hint: 'Opcional, por defecto la dirección'),
+              LabeledField(label: tr('Alias'), controller: _alias, hint: tr('Opcional, por defecto la dirección')),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: LabeledField(
-                      label: 'Dirección',
+                      label: tr('Dirección'),
                       controller: _address,
                       hint: '192.168.1.20',
                       mono: true,
@@ -201,7 +207,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                   SizedBox(
                     width: 88,
                     child: LabeledField(
-                      label: 'Puerto',
+                      label: tr('Puerto'),
                       controller: _port,
                       mono: true,
                       keyboardType: TextInputType.number,
@@ -211,13 +217,13 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 ],
               ),
               LabeledField(
-                label: 'Usuario',
+                label: tr('Usuario'),
                 controller: _username,
                 hint: identity?.username ?? 'root',
                 mono: true,
-                helper: identity == null ? null : 'Vacío para usar el de la identidad',
+                helper: identity == null ? null : tr('Vacío para usar el de la identidad'),
               ),
-              Text('Protocolo', style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
+              Text(tr('Protocolo'), style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
               const SizedBox(height: 6),
               SegmentedTabs<Protocol>(
                 segments: const [(Protocol.ssh, 'SSH'), (Protocol.mosh, 'Mosh'), (Protocol.telnet, 'Telnet')],
@@ -239,14 +245,14 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
               ShellyCard(
                 children: [
                   _CardRow(
-                    label: 'Identidad',
-                    value: identity == null ? 'Ninguna' : identity.name,
+                    label: tr('Identidad'),
+                    value: identity == null ? tr('Ninguna') : identity.name,
                     onTap: () => _pickIdentity(form),
                   ),
-                  _CardRow(label: 'Grupo', value: group?.name ?? 'Sin grupo', onTap: () => _pickGroup(form)),
+                  _CardRow(label: tr('Grupo'), value: group?.name ?? tr('Sin grupo'), onTap: () => _pickGroup(form)),
                   _CardRow(
-                    label: 'Jump host',
-                    value: form.jumpHosts.where((h) => h.id == _jumpHostId).firstOrNull?.alias ?? 'Directo',
+                    label: tr('Jump host'),
+                    value: form.jumpHosts.where((h) => h.id == _jumpHostId).firstOrNull?.alias ?? tr('Directo'),
                     onTap: () => _pickJumpHost(form),
                   ),
                 ],
@@ -257,7 +263,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                   child: Text(error, style: ShellyText.caption.copyWith(color: ShellyColors.danger)),
                 ),
               const SizedBox(height: 16),
-              Text('Etiquetas', style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
+              Text(tr('Etiquetas'), style: ShellyText.caption.copyWith(color: ShellyColors.inkSecondary)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -274,7 +280,7 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                       labelStyle: ShellyText.bodySmall.copyWith(fontSize: 13, color: ShellyColors.ink),
                     ),
                   ActionChip(
-                    label: const Text('+ Añadir'),
+                    label: Text(tr('+ Añadir')),
                     onPressed: _addTag,
                     backgroundColor: Colors.transparent,
                     side: const BorderSide(color: Color(0xFF3A404A)),
@@ -284,67 +290,67 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
                 ],
               ),
               const SizedBox(height: 24),
-              const SectionHeader('Avanzado'),
+              SectionHeader(tr('Avanzado')),
               LabeledField(
-                label: 'Comando inicial',
+                label: tr('Comando inicial'),
                 controller: _startupCommand,
                 hint: group?.startupCommand ?? 'tmux new -A -s main',
                 mono: true,
-                helper: 'Se escribe al conectar',
+                helper: tr('Se escribe al conectar'),
               ),
               LabeledField(
-                label: 'Proxy',
+                label: tr('Proxy'),
                 controller: _proxy,
                 hint: 'socks5://127.0.0.1:1080',
                 mono: true,
                 keyboardType: TextInputType.url,
-                helper: 'Opcional; SOCKS5 o HTTP',
+                helper: tr('Opcional; SOCKS5 o HTTP'),
                 error: _errorFor('proxy'),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _agentForwarding,
                 onChanged: (on) => setState(() => _agentForwarding = on),
-                title: Text('Agent forwarding', style: ShellyText.body.copyWith(color: ShellyColors.ink)),
+                title: Text(tr('Agent forwarding'), style: ShellyText.body.copyWith(color: ShellyColors.ink)),
                 subtitle: Text(
-                  'El servidor puede usar las claves del agente SSH, como ssh -A',
+                  tr('El servidor puede usar las claves del agente SSH, como ssh -A'),
                   style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted),
                 ),
               ),
               const SizedBox(height: 8),
-              const SectionHeader('Terminal'),
+              SectionHeader(tr('Terminal')),
               PickerField(
-                label: 'Tema',
-                value: TerminalThemeId.values.asNameMap()[_terminalTheme]?.label ?? 'El de Ajustes',
-                onTap: () => _pickOption('Tema', _terminalTheme, {
+                label: tr('Tema'),
+                value: TerminalThemeId.values.asNameMap()[_terminalTheme]?.label ?? tr('El de Ajustes'),
+                onTap: () => _pickOption(tr('Tema'), _terminalTheme, {
                   for (final theme in TerminalThemeId.values) theme.name: theme.label,
                 }, (value) => _terminalTheme = value),
               ),
               PickerField(
-                label: 'Fuente',
-                value: TerminalFont.values.asNameMap()[_terminalFont]?.label ?? 'La de Ajustes',
+                label: tr('Fuente'),
+                value: TerminalFont.values.asNameMap()[_terminalFont]?.label ?? tr('La de Ajustes'),
                 onTap: () => _pickOption(
-                  'Fuente',
+                  tr('Fuente'),
                   _terminalFont,
                   {for (final font in TerminalFont.values) font.name: font.label},
                   (value) => _terminalFont = value,
-                  defaultLabel: 'La de Ajustes',
+                  defaultLabel: tr('La de Ajustes'),
                 ),
               ),
               PickerField(
-                label: 'Codificación',
+                label: tr('Codificación'),
                 value: _encoding == 'latin1' ? 'ISO-8859-1' : 'UTF-8',
-                onTap: () => _pickOption('Codificación', _encoding, {'latin1': 'ISO-8859-1'}, (value) {
+                onTap: () => _pickOption(tr('Codificación'), _encoding, {'latin1': 'ISO-8859-1'}, (value) {
                   _encoding = value;
                 }, defaultLabel: 'UTF-8'),
               ),
               LabeledField(
-                label: 'Variables de entorno',
+                label: tr('Variables de entorno'),
                 controller: _environment,
                 hint: 'LANG=es_ES.UTF-8',
                 mono: true,
                 maxLines: 3,
-                helper: 'Una por línea; el servidor solo acepta las de su AcceptEnv',
+                helper: tr('Una por línea; el servidor solo acepta las de su AcceptEnv'),
                 error: _errorFor('environment'),
               ),
               if (form.host case final host?) PortForwardSection(hostId: host.id),
@@ -358,13 +364,13 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   Future<void> _pickIdentity(HostForm form) async {
     final picked = await showChoiceSheet<String?>(
       context,
-      title: 'Identidad',
+      title: tr('Identidad'),
       choices: [
-        (value: null, label: 'Ninguna', detail: 'Se usa la contraseña', selected: _identityId == null),
+        (value: null, label: tr('Ninguna'), detail: tr('Se usa la contraseña'), selected: _identityId == null),
         for (final identity in form.identities)
           (value: identity.id, label: identity.name, detail: identity.username, selected: identity.id == _identityId),
       ],
-      actionLabel: 'Nueva identidad',
+      actionLabel: tr('Nueva identidad'),
       actionValue: _newEntry,
     );
     if (!mounted || picked == null) return;
@@ -376,9 +382,9 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   Future<void> _pickJumpHost(HostForm form) async {
     final picked = await showChoiceSheet<String?>(
       context,
-      title: 'Saltar por',
+      title: tr('Saltar por'),
       choices: [
-        (value: null, label: 'Conexión directa', detail: null, selected: _jumpHostId == null),
+        (value: null, label: tr('Conexión directa'), detail: null, selected: _jumpHostId == null),
         for (final host in form.jumpHosts)
           (value: host.id, label: host.alias, detail: hostTarget(host), selected: host.id == _jumpHostId),
       ],
@@ -392,8 +398,9 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
     String? current,
     Map<String, String> options,
     void Function(String? value) apply, {
-    String defaultLabel = 'El de Ajustes',
+    String? defaultLabel,
   }) async {
+    defaultLabel ??= tr('El de Ajustes');
     final picked = await showChoiceSheet<String?>(
       context,
       title: title,
@@ -409,13 +416,13 @@ class _HostEditViewState extends ConsumerState<HostEditView> {
   Future<void> _pickGroup(HostForm form) async {
     final picked = await showChoiceSheet<String?>(
       context,
-      title: 'Grupo',
+      title: tr('Grupo'),
       choices: [
-        (value: null, label: 'Sin grupo', detail: null, selected: _groupId == null),
+        (value: null, label: tr('Sin grupo'), detail: null, selected: _groupId == null),
         for (final group in form.groups)
           (value: group.id, label: group.name, detail: null, selected: group.id == _groupId),
       ],
-      actionLabel: 'Nuevo grupo',
+      actionLabel: tr('Nuevo grupo'),
       actionValue: _newEntry,
     );
     if (!mounted || picked == null) return;
@@ -488,19 +495,19 @@ class _GroupNameDialogState extends State<_GroupNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Nuevo grupo'),
+      title: Text(tr('Nuevo grupo')),
       content: TextField(
         controller: _name,
         autofocus: true,
-        decoration: const InputDecoration(hintText: 'Trabajo'),
+        decoration: InputDecoration(hintText: tr('Trabajo')),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-          child: const Text('Cancelar'),
+          child: Text(tr('Cancelar')),
         ),
-        TextButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('Crear')),
+        TextButton(onPressed: () => Navigator.pop(context, _name.text), child: Text(tr('Crear'))),
       ],
     );
   }

@@ -30,6 +30,9 @@ import '../features/security/application/security_providers.dart';
 import '../features/security/domain/repositories/security_settings_repository.dart';
 import '../features/security/domain/services/security_services.dart';
 import '../features/security/infrastructure/secure_storage_security.dart';
+import '../features/settings/application/language_providers.dart';
+import '../features/settings/domain/app_language.dart';
+import '../features/settings/infrastructure/secure_storage_language_store.dart';
 import '../features/snippets/application/snippets_providers.dart';
 import '../features/snippets/infrastructure/vault_snippet_repository.dart';
 import '../features/sync/application/sync_providers.dart';
@@ -77,6 +80,8 @@ List<Override> dependencies(
   UpdateSettingsStore? updateSettings,
   LocalShell? localShell,
   SshConnector? sshConnector,
+  LanguageStore? languageStore,
+  AppLanguage language = AppLanguage.system,
 }) => [
   vaultStoreProvider.overrideWithValue(vaultStore),
   cloudInventoryProvider.overrideWithValue(const HttpCloudInventory()),
@@ -119,4 +124,6 @@ List<Override> dependencies(
     Platform.isAndroid ? const ApkUpdateInstaller() : const ReleasePageInstaller(),
   ),
   updateSettingsStoreProvider.overrideWithValue(updateSettings ?? const SecureStorageUpdateSettings()),
+  languageStoreProvider.overrideWithValue(languageStore ?? const SecureStorageLanguageStore()),
+  savedLanguageProvider.overrideWithValue(language),
 ];

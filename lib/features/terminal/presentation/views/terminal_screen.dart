@@ -26,6 +26,7 @@ import '../widgets/key_bar.dart';
 import '../widgets/new_session.dart';
 import '../widgets/terminal_panel.dart';
 import '../widgets/terminal_gestures.dart';
+import '../../../../core/i18n.dart';
 
 class TerminalScreen extends ConsumerStatefulWidget {
   const TerminalScreen({
@@ -81,7 +82,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     final text = _viewModel.takeSelection();
     if (text == null || text.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copiado')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Copiado'))));
   }
 
   Future<void> _paste() async {
@@ -99,11 +100,11 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
 
   @override
   Future<String?> askUsername(String hostAlias) =>
-      showTextPrompt(context, title: 'Usuario', subtitle: hostAlias, hint: 'root');
+      showTextPrompt(context, title: tr('Usuario'), subtitle: hostAlias, hint: 'root');
 
   @override
   Future<String?> askPassword(String target) =>
-      showTextPrompt(context, title: 'Contraseña', subtitle: target, hint: 'Contraseña', obscure: true);
+      showTextPrompt(context, title: tr('Contraseña'), subtitle: target, hint: tr('Contraseña'), obscure: true);
 
   @override
   Future<bool> confirmHostKey(String hostAlias, HostKeyPrompt prompt) => showHostKeyDialog(context, hostAlias, prompt);
@@ -176,12 +177,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
     final sessions = ref.read(openSessionsProvider);
     final picked = await showChoiceSheet<String>(
       context,
-      title: 'Sesiones',
+      title: tr('Sesiones'),
       choices: [
         for (final s in sessions)
           (
             value: s.id,
-            label: s.title.isEmpty ? 'Conectando…' : s.title,
+            label: s.title.isEmpty ? tr('Conectando…') : s.title,
             detail: s.status.label,
             selected: s.id == widget.sessionId,
           ),
@@ -280,23 +281,23 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen> implements Conn
                     builder: (_, _) => _viewModel.controller.selection == null
                         ? const SizedBox.shrink()
                         : IconButton(
-                            tooltip: 'Copiar selección',
+                            tooltip: tr('Copiar selección'),
                             onPressed: _copy,
                             icon: const Icon(Icons.copy, size: 20, color: ShellyColors.accent),
                           ),
                   ),
                   IconButton(
-                    tooltip: 'Pegar',
+                    tooltip: tr('Pegar'),
                     onPressed: state.status is Connected ? _paste : null,
                     icon: const Icon(Icons.content_paste, size: 20, color: ShellyColors.inkSecondary),
                   ),
                   IconButton(
-                    tooltip: 'Buscar en la salida',
+                    tooltip: tr('Buscar en la salida'),
                     onPressed: () => setState(() => _searching = true),
                     icon: const Icon(Icons.search, size: 20, color: ShellyColors.inkSecondary),
                   ),
                   IconButton(
-                    tooltip: 'Menú de la terminal',
+                    tooltip: tr('Menú de la terminal'),
                     onPressed: _openMenu,
                     icon: const Icon(Icons.more_vert, size: 20, color: ShellyColors.inkSecondary),
                   ),
@@ -399,9 +400,9 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
       Connected() => (detail, ShellyColors.success),
-      Reconnecting(:final attempt) => ('Reconectando ($attempt)…', ShellyColors.accent),
-      Connecting() || ConnectionCancelled() => ('Conectando…', ShellyColors.accent),
-      Disconnected() => ('Desconectado', ShellyColors.inkMuted),
+      Reconnecting(:final attempt) => (tr('Reconectando ({0})…', [attempt]), ShellyColors.accent),
+      Connecting() || ConnectionCancelled() => (tr('Conectando…'), ShellyColors.accent),
+      Disconnected() => (tr('Desconectado'), ShellyColors.inkMuted),
     };
     return Container(
       height: 44,
@@ -460,7 +461,7 @@ class _SessionDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = title.isEmpty ? 'Conectando…' : title;
+    final name = title.isEmpty ? tr('Conectando…') : title;
     final initials = title.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
     return Container(
       height: 52,
@@ -472,14 +473,14 @@ class _SessionDock extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Sesiones',
+            tooltip: tr('Sesiones'),
             onPressed: onBack,
             icon: const Icon(Icons.chevron_left, size: 26, color: ShellyColors.inkSecondary),
           ),
           Expanded(
             child: Semantics(
               button: true,
-              label: 'Cambiar de sesión, $name',
+              label: tr('Cambiar de sesión, {0}', [name]),
               child: Material(
                 color: ShellyColors.surfaceKey,
                 borderRadius: BorderRadius.circular(20),
@@ -531,7 +532,7 @@ class _SessionDock extends StatelessWidget {
                             ),
                             child: Text(
                               '$sessionCount',
-                              semanticsLabel: '$sessionCount sesiones abiertas',
+                              semanticsLabel: tr('{0} sesiones abiertas', [sessionCount]),
                               style: ShellyText.caption.copyWith(
                                 color: ShellyColors.onAccent,
                                 fontWeight: FontWeight.w700,
@@ -539,7 +540,7 @@ class _SessionDock extends StatelessWidget {
                             ),
                           ),
                         IconButton(
-                          tooltip: 'Cerrar sesión',
+                          tooltip: tr('Cerrar sesión'),
                           visualDensity: VisualDensity.compact,
                           onPressed: onClose,
                           icon: const Icon(Icons.close, size: 18, color: ShellyColors.inkMuted),
@@ -552,12 +553,12 @@ class _SessionDock extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Nueva sesión',
+            tooltip: tr('Nueva sesión'),
             onPressed: onNew,
             icon: const Icon(Icons.add, color: ShellyColors.inkSecondary),
           ),
           IconButton(
-            tooltip: panelOpen ? 'Mostrar teclado' : 'Panel de la terminal',
+            tooltip: panelOpen ? tr('Mostrar teclado') : tr('Panel de la terminal'),
             onPressed: onTogglePanel,
             icon: Icon(
               panelOpen ? Icons.keyboard_outlined : Icons.grid_view,
@@ -598,7 +599,7 @@ class _SearchBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Cerrar búsqueda',
+            tooltip: tr('Cerrar búsqueda'),
             onPressed: onClose,
             icon: const Icon(Icons.close, color: ShellyColors.inkSecondary),
           ),
@@ -610,8 +611,8 @@ class _SearchBar extends StatelessWidget {
               onChanged: onChanged,
               onSubmitted: (_) => onPrevious(),
               style: ShellyText.terminal.copyWith(color: ShellyColors.ink),
-              decoration: const InputDecoration(
-                hintText: 'Buscar en la salida',
+              decoration: InputDecoration(
+                hintText: tr('Buscar en la salida'),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -621,12 +622,12 @@ class _SearchBar extends StatelessWidget {
           ),
           Text(label, style: ShellyText.caption.copyWith(color: ShellyColors.inkMuted)),
           IconButton(
-            tooltip: 'Anterior',
+            tooltip: tr('Anterior'),
             onPressed: onPrevious,
             icon: const Icon(Icons.keyboard_arrow_up, color: ShellyColors.inkSecondary),
           ),
           IconButton(
-            tooltip: 'Siguiente',
+            tooltip: tr('Siguiente'),
             onPressed: onNext,
             icon: const Icon(Icons.keyboard_arrow_down, color: ShellyColors.inkSecondary),
           ),
@@ -661,7 +662,7 @@ class _DisconnectedPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              error == null ? 'Sesión terminada' : 'No se pudo conectar',
+              error == null ? tr('Sesión terminada') : tr('No se pudo conectar'),
               style: ShellyText.title.copyWith(color: ShellyColors.ink),
             ),
             if (error case final error?) ...[
@@ -675,12 +676,12 @@ class _DisconnectedPanel extends StatelessWidget {
                   child: TextButton(
                     onPressed: onClose,
                     style: TextButton.styleFrom(foregroundColor: ShellyColors.inkSecondary),
-                    child: const Text('Cerrar'),
+                    child: Text(tr('Cerrar')),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(onPressed: onReconnect, child: const Text('Reconectar')),
+                  child: FilledButton(onPressed: onReconnect, child: Text(tr('Reconectar'))),
                 ),
               ],
             ),

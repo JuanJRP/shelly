@@ -4,6 +4,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../domain/entities/host.dart';
 import 'host_badge.dart';
+import '../../../../core/i18n.dart';
 
 class HostTile extends StatelessWidget {
   const HostTile({
@@ -53,7 +54,7 @@ class HostTile extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Opciones de ${host.alias}',
+              tooltip: tr('Opciones de {0}', [host.alias]),
               onPressed: onMenu,
               icon: const Icon(Icons.chevron_right, color: ShellyColors.inkMuted),
             ),

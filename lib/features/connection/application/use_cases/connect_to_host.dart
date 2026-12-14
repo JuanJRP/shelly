@@ -13,6 +13,7 @@ import '../../../keys/domain/repositories/ssh_key_repository.dart';
 import '../../domain/entities/known_host.dart';
 import '../../domain/repositories/known_host_repository.dart';
 import '../../domain/services/ssh_connector.dart';
+import '../../../../core/i18n.dart';
 
 typedef HostKeyPrompt = ({PresentedHostKey presented, String? previousFingerprint});
 
@@ -90,7 +91,7 @@ class ConnectToHost {
     required Future<bool> Function(String hostAlias, HostKeyPrompt prompt) confirmHostKey,
     required Future<String?> Function(String target) askPassword,
   }) async => host.protocol == Protocol.telnet
-      ? const Err(ConnectionFailure('Telnet no tiene transferencia de archivos'))
+      ? Err(ConnectionFailure(tr('Telnet no tiene transferencia de archivos')))
       : _connect(
           host,
           askUsername,
@@ -156,7 +157,7 @@ class ConnectToHost {
     final proxyUrl = chain.first.proxy;
     final proxy = proxyUrl == null ? null : parseProxy(proxyUrl);
     if (proxyUrl != null && proxy == null) {
-      return Err(ValidationFailure('El proxy de ${chain.first.alias} no es válido'));
+      return Err(ValidationFailure(tr('El proxy de {0} no es válido', [chain.first.alias])));
     }
     return open(route, proxy, [for (final key in forwardedAgent) key.privateKey]);
   }
@@ -177,9 +178,9 @@ class ConnectToHost {
     final seen = {host.id};
     for (var jumpId = host.jumpHostId; jumpId != null; jumpId = chain.first.jumpHostId) {
       final jump = hosts.where((h) => h.id == jumpId).firstOrNull;
-      if (jump == null) return Err(ConnectionFailure('El host de salto de ${chain.first.alias} ya no existe'));
+      if (jump == null) return Err(ConnectionFailure(tr('El host de salto de {0} ya no existe', [chain.first.alias])));
       if (!seen.add(jump.id) || chain.length > _maxJumps) {
-        return const Err(ConnectionFailure('Los hosts de salto forman un ciclo'));
+        return Err(ConnectionFailure(tr('Los hosts de salto forman un ciclo')));
       }
       chain.insert(0, withGroupDefaults(jump, groups.where((g) => g.id == jump.groupId).firstOrNull));
     }

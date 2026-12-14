@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import '../../../../core/i18n.dart';
 
 part 'security_settings.freezed.dart';
 
@@ -8,10 +9,12 @@ enum AutoLock {
   fiveMinutes(Duration(minutes: 5), 'Tras 5 min'),
   fifteenMinutes(Duration(minutes: 15), 'Tras 15 min');
 
-  const AutoLock(this.after, this.label);
+  const AutoLock(this.after, this._label);
 
   final Duration after;
-  final String label;
+  final String _label;
+
+  String get label => tr(_label);
 }
 
 /// Device-local: these never travel with the synced vault.

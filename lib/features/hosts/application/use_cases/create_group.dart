@@ -3,6 +3,7 @@ import '../../../../core/id.dart';
 import '../../../../core/result.dart';
 import '../../domain/entities/group.dart';
 import '../../domain/repositories/group_repository.dart';
+import '../../../../core/i18n.dart';
 
 class CreateGroup {
   const CreateGroup(this._groups);
@@ -12,7 +13,7 @@ class CreateGroup {
   Future<Result<Group>> call(String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
-      return const Err(ValidationFailure('Escribe un nombre para el grupo', field: 'name'));
+      return Err(ValidationFailure(tr('Escribe un nombre para el grupo'), field: 'name'));
     }
     final group = Group(id: newId(), name: trimmed);
     return switch (await _groups.save(group)) {

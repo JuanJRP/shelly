@@ -11,6 +11,7 @@ import '../../application/use_cases/key_use_cases.dart';
 import '../../domain/entities/identity.dart';
 import '../view_models/keys_view_model.dart';
 import '../../../../shared/presentation/widgets/shelly_backdrop.dart';
+import '../../../../core/i18n.dart';
 
 class IdentityEditView extends ConsumerStatefulWidget {
   const IdentityEditView({super.key, this.identityId});
@@ -82,9 +83,9 @@ class _IdentityEditViewState extends ConsumerState<IdentityEditView> {
   Future<void> _pickKey(KeysOverview overview) async {
     final picked = await showChoiceSheet<String?>(
       context,
-      title: 'Clave',
+      title: tr('Clave'),
       choices: [
-        (value: null, label: 'Sin clave', detail: 'Solo contraseña', selected: _keyId == null),
+        (value: null, label: tr('Sin clave'), detail: tr('Solo contraseña'), selected: _keyId == null),
         for (final key in overview.keys)
           (
             value: key.id,
@@ -108,40 +109,44 @@ class _IdentityEditViewState extends ConsumerState<IdentityEditView> {
             AsyncData(:final value) => Column(
               children: [
                 FormHeader(
-                  title: _existing == null ? 'Nueva identidad' : 'Editar identidad',
-                  actionLabel: 'Guardar',
+                  title: _existing == null ? tr('Nueva identidad') : tr('Editar identidad'),
+                  actionLabel: tr('Guardar'),
                   onAction: _save,
                 ),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      LabeledField(label: 'Nombre', controller: _name, hint: 'Opcional, por defecto el usuario'),
                       LabeledField(
-                        label: 'Usuario',
+                        label: tr('Nombre'),
+                        controller: _name,
+                        hint: tr('Opcional, por defecto el usuario'),
+                      ),
+                      LabeledField(
+                        label: tr('Usuario'),
                         controller: _username,
                         hint: 'deploy',
                         mono: true,
                         error: _error?.field == 'username' ? _error!.message : null,
                       ),
                       PickerField(
-                        label: 'Clave',
-                        value: value.keys.where((k) => k.id == _keyId).firstOrNull?.name ?? 'Sin clave',
+                        label: tr('Clave'),
+                        value: value.keys.where((k) => k.id == _keyId).firstOrNull?.name ?? tr('Sin clave'),
                         onTap: () => _pickKey(value),
                       ),
                       LabeledField(
-                        label: 'Contraseña',
+                        label: tr('Contraseña'),
                         controller: _password,
                         obscure: true,
-                        hint: 'Opcional',
-                        helper: 'Si la dejas vacía, se pide al conectar. Si la guardas, va en el vault cifrado.',
+                        hint: tr('Opcional'),
+                        helper: tr('Si la dejas vacía, se pide al conectar. Si la guardas, va en el vault cifrado.'),
                       ),
                       if (_existing != null) ...[
                         const SizedBox(height: 8),
                         TextButton(
                           onPressed: _delete,
                           style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-                          child: const Text('Eliminar identidad'),
+                          child: Text(tr('Eliminar identidad')),
                         ),
                       ],
                     ],
@@ -151,7 +156,7 @@ class _IdentityEditViewState extends ConsumerState<IdentityEditView> {
             ),
             AsyncError(:final error) => Center(
               child: Text(
-                error is Failure ? error.message : 'No se pudo abrir la identidad',
+                error is Failure ? error.message : tr('No se pudo abrir la identidad'),
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.danger),
               ),
             ),

@@ -6,6 +6,7 @@ import '../../../core/failure.dart';
 import '../../../core/result.dart';
 import '../domain/host_imports.dart';
 import '../domain/lan_discovery.dart';
+import '../../../core/i18n.dart';
 
 class SocketLanScanner implements LanScanner {
   const SocketLanScanner();
@@ -20,13 +21,13 @@ class SocketLanScanner implements LanScanner {
     try {
       interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
     } on SocketException catch (e) {
-      return Err(ConnectionFailure('No se pudieron leer las redes del dispositivo (${e.message})'));
+      return Err(ConnectionFailure(tr('No se pudieron leer las redes del dispositivo ({0})', [e.message])));
     }
     final targets = {
       for (final interface in interfaces)
         for (final address in interface.addresses) ...neighbours(address.address),
     }.toList();
-    if (targets.isEmpty) return const Err(ConnectionFailure('No hay una red local privada conectada'));
+    if (targets.isEmpty) return Err(ConnectionFailure(tr('No hay una red local privada conectada')));
 
     final found = <ImportedHost>[];
     for (var start = 0; start < targets.length; start += _parallel) {

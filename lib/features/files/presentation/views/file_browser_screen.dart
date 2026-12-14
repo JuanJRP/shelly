@@ -20,6 +20,7 @@ import '../../domain/file_listing.dart';
 import '../../domain/local_files.dart';
 import '../view_models/file_browser_view_model.dart';
 import 'text_editor_screen.dart';
+import '../../../../core/i18n.dart';
 
 /// Server and phone side by side as two tabs; files are copied from the one shown to the other.
 class FileBrowserScreen extends ConsumerStatefulWidget {
@@ -47,9 +48,9 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
   }
 
   Future<void> _connect() => _viewModel.connect(startPath: widget.startPath, (
-    askUsername: (alias) => showTextPrompt(context, title: 'Usuario', subtitle: alias, hint: 'root'),
+    askUsername: (alias) => showTextPrompt(context, title: tr('Usuario'), subtitle: alias, hint: 'root'),
     askPassword: (target) =>
-        showTextPrompt(context, title: 'Contraseña', subtitle: target, hint: 'Contraseña', obscure: true),
+        showTextPrompt(context, title: tr('Contraseña'), subtitle: target, hint: tr('Contraseña'), obscure: true),
     confirmHostKey: (alias, prompt) => showHostKeyDialog(context, alias, prompt),
   ));
 
@@ -73,12 +74,12 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: Text('Archivos', style: ShellyText.title),
+          title: Text(tr('Archivos'), style: ShellyText.title),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: ActionChip(
-                tooltip: 'Cambiar de host',
+                tooltip: tr('Cambiar de host'),
                 avatar: const Icon(Icons.dns_outlined, size: 16),
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -97,7 +98,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: SegmentedTabs(
-                segments: const [(true, 'Este móvil'), (false, 'Remoto')],
+                segments: [(true, tr('Este móvil')), (false, tr('Remoto'))],
                 selected: _showPhone,
                 onChanged: (value) => setState(() => _showPhone = value),
               ),
@@ -112,10 +113,10 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
                   style: ShellyText.bodySmall.copyWith(color: ShellyColors.ink),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Buscar en esta carpeta',
+                    hintText: tr('Buscar en esta carpeta'),
                     prefixIcon: const Icon(Icons.search, size: 18),
                     suffixIcon: IconButton(
-                      tooltip: 'Cerrar búsqueda',
+                      tooltip: tr('Cerrar búsqueda'),
                       icon: const Icon(Icons.close, size: 18),
                       onPressed: () {
                         _viewModel.search('');
@@ -175,7 +176,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: _connect, child: const Text('Reintentar')),
+            FilledButton(onPressed: _connect, child: Text(tr('Reintentar'))),
           ],
         ),
       );
@@ -203,7 +204,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
 
   Widget _emptyFolder(FileBrowserState state) => Center(
     child: Text(
-      state.query.isEmpty ? 'Carpeta vacía' : 'Nada coincide con "${state.query}"',
+      state.query.isEmpty ? tr('Carpeta vacía') : tr('Nada coincide con "{0}"', [state.query]),
       style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkMuted),
     ),
   );
@@ -218,13 +219,13 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
-                'Elige una carpeta del móvil para bajar archivos a ella y subir los que tenga.',
+                tr('Elige una carpeta del móvil para bajar archivos a ella y subir los que tenga.'),
                 textAlign: TextAlign.center,
                 style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
               ),
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: _viewModel.pickFolder, child: const Text('Elegir carpeta')),
+            FilledButton(onPressed: _viewModel.pickFolder, child: Text(tr('Elegir carpeta'))),
           ],
         ),
       );
@@ -271,14 +272,14 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
           Expanded(child: _Breadcrumbs(crumbs: crumbs)),
           if (remote)
             PopupMenuButton<_Upload>(
-              tooltip: 'Subir',
+              tooltip: tr('Subir'),
               onSelected: (choice) => _run(switch (choice) {
                 _Upload.files => _viewModel.uploadPicked(),
                 _Upload.folder => _viewModel.uploadFolder(),
               }),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: _Upload.files, child: Text('Archivos')),
-                PopupMenuItem(value: _Upload.folder, child: Text('Carpeta entera')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: _Upload.files, child: Text(tr('Archivos'))),
+                PopupMenuItem(value: _Upload.folder, child: Text(tr('Carpeta entera'))),
               ],
               child: Container(
                 height: 34,
@@ -290,7 +291,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
                     const Icon(Icons.upload, size: 18, color: ShellyColors.onAccent),
                     const SizedBox(width: 4),
                     Text(
-                      'Subir',
+                      tr('Subir'),
                       style: ShellyText.bodySmall.copyWith(color: ShellyColors.onAccent, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -298,35 +299,35 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
               ),
             ),
           IconButton(
-            tooltip: 'Buscar en la carpeta',
+            tooltip: tr('Buscar en la carpeta'),
             onPressed: () => setState(() => _searching = true),
             icon: const Icon(Icons.search, color: ShellyColors.inkSecondary),
           ),
           PopupMenuButton<Object>(
-            tooltip: 'Más opciones',
+            tooltip: tr('Más opciones'),
             icon: const Icon(Icons.more_vert, color: ShellyColors.inkSecondary),
             onSelected: (action) =>
                 action is FileSort ? _viewModel.setSort(action) : _folderAction(action as _FolderAction, state),
             itemBuilder: (_) => [
               if (remote) ...[
-                const PopupMenuItem(value: _FolderAction.newFolder, child: Text('Nueva carpeta')),
-                const PopupMenuItem(value: _FolderAction.terminalHere, child: Text('Abrir terminal aquí')),
+                PopupMenuItem(value: _FolderAction.newFolder, child: Text(tr('Nueva carpeta'))),
+                PopupMenuItem(value: _FolderAction.terminalHere, child: Text(tr('Abrir terminal aquí'))),
               ],
-              const PopupMenuItem(enabled: false, height: 32, child: Text('Ordenar por')),
+              PopupMenuItem(enabled: false, height: 32, child: Text(tr('Ordenar por'))),
               for (final sort in FileSort.values)
                 CheckedPopupMenuItem(value: sort, checked: state.sort == sort, child: Text(sort.label)),
               const PopupMenuDivider(),
               CheckedPopupMenuItem(
                 value: _FolderAction.hidden,
                 checked: state.showHidden,
-                child: const Text('Mostrar ocultos'),
+                child: Text(tr('Mostrar ocultos')),
               ),
               if (remote) ...[
-                const PopupMenuItem(value: _FolderAction.copyPath, child: Text('Copiar ruta')),
-                const PopupMenuItem(value: _FolderAction.goTo, child: Text('Ir a una ruta')),
+                PopupMenuItem(value: _FolderAction.copyPath, child: Text(tr('Copiar ruta'))),
+                PopupMenuItem(value: _FolderAction.goTo, child: Text(tr('Ir a una ruta'))),
               ] else
-                const PopupMenuItem(value: _FolderAction.changeFolder, child: Text('Cambiar carpeta')),
-              const PopupMenuItem(value: _FolderAction.refresh, child: Text('Actualizar')),
+                PopupMenuItem(value: _FolderAction.changeFolder, child: Text(tr('Cambiar carpeta'))),
+              PopupMenuItem(value: _FolderAction.refresh, child: Text(tr('Actualizar'))),
             ],
           ),
         ],
@@ -347,12 +348,12 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
         _viewModel.toggleHidden();
       case _FolderAction.copyPath:
         await Clipboard.setData(ClipboardData(text: state.remotePath ?? '/'));
-        if (mounted) _snack('Ruta copiada');
+        if (mounted) _snack(tr('Ruta copiada'));
       case _FolderAction.goTo:
         final path = await showTextPrompt(
           context,
-          title: 'Ir a una ruta',
-          subtitle: 'Absoluta o desde ~',
+          title: tr('Ir a una ruta'),
+          subtitle: tr('Absoluta o desde ~'),
           hint: state.remotePath ?? '/',
         );
         if (path != null && path.trim().isNotEmpty) await _run(_viewModel.goTo(path));
@@ -371,7 +372,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     if (!mounted || hosts.length < 2) return;
     final picked = await showChoiceSheet<String>(
       context,
-      title: 'Archivos de',
+      title: tr('Archivos de'),
       choices: [
         for (final host in hosts)
           (value: host.id, label: host.alias, detail: hostTarget(host), selected: host.id == widget.hostId),
@@ -383,55 +384,59 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
 
   Future<void> _remoteActions(RemoteEntry entry) async {
     final action = await _actionSheet(entry.name, [
-      if (!entry.isDirectory) ('download', Icons.download_outlined, 'Bajar al móvil'),
-      if (!entry.isDirectory) ('edit', Icons.edit_outlined, 'Editar'),
-      ('rename', Icons.drive_file_rename_outline, 'Renombrar'),
-      ('chmod', Icons.lock_outline, 'Permisos'),
-      ('delete', Icons.delete_outline, 'Borrar'),
+      if (!entry.isDirectory) ('download', Icons.download_outlined, tr('Bajar al móvil')),
+      if (!entry.isDirectory) ('edit', Icons.edit_outlined, tr('Editar')),
+      ('rename', Icons.drive_file_rename_outline, tr('Renombrar')),
+      ('chmod', Icons.lock_outline, tr('Permisos')),
+      ('delete', Icons.delete_outline, tr('Borrar')),
     ]);
     if (!mounted) return;
     switch (action) {
       case 'download':
-        await _run(_viewModel.download(entry), done: '${entry.name} está en el móvil');
+        await _run(_viewModel.download(entry), done: tr('{0} está en el móvil', [entry.name]));
       case 'edit':
         await _edit(entry);
       case 'rename':
-        final name = await showTextPrompt(context, title: 'Renombrar', subtitle: entry.name, hint: entry.name);
+        final name = await showTextPrompt(context, title: tr('Renombrar'), subtitle: entry.name, hint: entry.name);
         if (name != null && name.trim().isNotEmpty) await _run(_viewModel.rename(entry, name.trim()));
       case 'chmod':
         await _chmod(entry);
       case 'delete':
-        final what = entry.isDirectory ? 'la carpeta ${entry.name} y todo lo que tiene' : entry.name;
-        if (await _confirm('¿Borrar $what del servidor?')) await _run(_viewModel.delete(entry));
+        final what = entry.isDirectory ? tr('la carpeta {0} y todo lo que tiene', [entry.name]) : entry.name;
+        if (await _confirm(tr('¿Borrar {0} del servidor?', [what]))) await _run(_viewModel.delete(entry));
     }
   }
 
   Future<void> _localActions(LocalEntry entry) async {
     final action = await _actionSheet(entry.name, [
-      ('upload', Icons.upload_outlined, entry.isDirectory ? 'Subir la carpeta al servidor' : 'Subir al servidor'),
-      if (!entry.isDirectory) ('delete', Icons.delete_outline, 'Borrar del móvil'),
+      (
+        'upload',
+        Icons.upload_outlined,
+        entry.isDirectory ? tr('Subir la carpeta al servidor') : tr('Subir al servidor'),
+      ),
+      if (!entry.isDirectory) ('delete', Icons.delete_outline, tr('Borrar del móvil')),
     ]);
     if (!mounted) return;
     switch (action) {
       case 'upload':
         await _run(
           entry.isDirectory ? _viewModel.uploadLocalDirectory(entry) : _viewModel.upload(entry),
-          done: '${entry.name} está en el servidor',
+          done: tr('{0} está en el servidor', [entry.name]),
         );
       case 'delete':
-        if (await _confirm('¿Borrar ${entry.name} del móvil?')) await _run(_viewModel.deleteLocal(entry));
+        if (await _confirm(tr('¿Borrar {0} del móvil?', [entry.name]))) await _run(_viewModel.deleteLocal(entry));
     }
   }
 
   Future<void> _newFolder() async {
-    final name = await showTextPrompt(context, title: 'Nueva carpeta', subtitle: '', hint: 'nombre');
+    final name = await showTextPrompt(context, title: tr('Nueva carpeta'), subtitle: '', hint: tr('nombre'));
     if (name != null && name.trim().isNotEmpty) await _run(_viewModel.makeDirectory(name.trim()));
   }
 
   Future<void> _chmod(RemoteEntry entry) async {
     final octal = await showTextPrompt(
       context,
-      title: 'Permisos',
+      title: tr('Permisos'),
       subtitle:
           '${entry.name}: ${entry.permissions.toRadixString(8).padLeft(3, '0')} '
           '(${permissionString(entry.permissions)})',
@@ -439,7 +444,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     );
     if (octal == null || octal.trim().isEmpty) return;
     final permissions = int.tryParse(octal.trim(), radix: 8);
-    if (permissions == null || permissions > 0xfff) return _snack('Escribe los permisos en octal, como 644');
+    if (permissions == null || permissions > 0xfff) return _snack(tr('Escribe los permisos en octal, como 644'));
     await _run(_viewModel.setPermissions(entry, permissions));
   }
 
@@ -468,11 +473,11 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
         builder: (context) => AlertDialog(
           title: Text(question),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
               style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-              child: const Text('Borrar'),
+              child: Text(tr('Borrar')),
             ),
           ],
         ),

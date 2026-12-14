@@ -8,6 +8,7 @@ import '../../../../shared/presentation/theme/shelly_colors.dart';
 import '../../../../shared/presentation/theme/shelly_text.dart';
 import '../../domain/session_log.dart';
 import '../view_models/session_logs_view_model.dart';
+import '../../../../core/i18n.dart';
 
 class SessionLogsView extends ConsumerWidget {
   const SessionLogsView({super.key});
@@ -16,13 +17,13 @@ class SessionLogsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final logs = ref.watch(sessionLogsViewModelProvider);
     return Scaffold(
-      appBar: AppBar(title: Text('Registros de sesiones', style: ShellyText.title)),
+      appBar: AppBar(title: Text(tr('Registros de sesiones'), style: ShellyText.title)),
       body: switch (logs) {
         AsyncData(value: final logs) when logs.isEmpty => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
-              'Activa "Registrar sesiones" en Ajustes y la salida de cada sesión se guarda aquí, cifrada.',
+              tr('Activa "Registrar sesiones" en Ajustes y la salida de cada sesión se guarda aquí, cifrada.'),
               textAlign: TextAlign.center,
               style: ShellyText.bodySmall.copyWith(color: ShellyColors.inkSecondary),
             ),
@@ -75,13 +76,13 @@ class _SessionLogViewState extends ConsumerState<_SessionLogView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Borrar este registro?'),
+        title: Text(tr('¿Borrar este registro?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: ShellyColors.danger),
-            child: const Text('Borrar'),
+            child: Text(tr('Borrar')),
           ),
         ],
       ),
@@ -104,18 +105,18 @@ class _SessionLogViewState extends ConsumerState<_SessionLogView> {
           title: Text(widget.log.title, style: ShellyText.title),
           actions: [
             IconButton(
-              tooltip: 'Copiar todo',
+              tooltip: tr('Copiar todo'),
               icon: const Icon(Icons.copy),
               onPressed: text == null
                   ? null
                   : () async {
                       await Clipboard.setData(ClipboardData(text: text));
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Registro copiado')));
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Registro copiado'))));
                       }
                     },
             ),
-            IconButton(tooltip: 'Borrar', icon: const Icon(Icons.delete_outline), onPressed: _delete),
+            IconButton(tooltip: tr('Borrar'), icon: const Icon(Icons.delete_outline), onPressed: _delete),
           ],
         ),
         body: switch (snapshot.data) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/shelly_colors.dart';
 import '../theme/shelly_text.dart';
+import '../../../core/i18n.dart';
 
 class LabeledField extends StatelessWidget {
   const LabeledField({
@@ -103,7 +104,7 @@ class FormHeader extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Cancelar',
+            tooltip: tr('Cancelar'),
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.close, size: 20, color: ShellyColors.inkSecondary),
           ),

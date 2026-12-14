@@ -5,6 +5,7 @@ import '../../hosts/domain/value_objects/port.dart';
 import '../../vault/domain/vault_store.dart';
 import '../domain/entities/port_forward_rule.dart';
 import '../domain/repositories/port_forward_repository.dart';
+import '../../../core/i18n.dart';
 
 class VaultPortForwardRepository implements PortForwardRepository {
   const VaultPortForwardRepository(this._store);
@@ -60,7 +61,7 @@ Result<PortForwardRule> portForwardFromData(String id, VaultData data) {
       bindPort == null ||
       (destinationHost != null && host == null) ||
       (destinationPort != null && port == null)) {
-    return Err(StorageFailure('Regla de port forwarding $id dañada'));
+    return Err(StorageFailure(tr('Regla de port forwarding {0} dañada', [id])));
   }
   return Ok(
     PortForwardRule(

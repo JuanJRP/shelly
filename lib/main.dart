@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'app/dependencies.dart';
+import 'features/settings/domain/app_language.dart';
+import 'features/settings/infrastructure/secure_storage_language_store.dart';
 import 'features/vault/infrastructure/encrypted_vault_store.dart';
 import 'features/vault/infrastructure/vault_key_source.dart';
 
@@ -21,7 +23,15 @@ Future<void> main() async {
     keySource: const SecureStorageVaultKeySource(),
   );
 
-  runApp(ProviderScope(overrides: dependencies(vaultStore), child: const ShellyApp()));
+  const languageStore = SecureStorageLanguageStore();
+  final language = await languageStore.load() ?? AppLanguage.system;
+
+  runApp(
+    ProviderScope(
+      overrides: dependencies(vaultStore, languageStore: languageStore, language: language),
+      child: const ShellyApp(),
+    ),
+  );
 }
 
 void _registerFontLicenses() {
