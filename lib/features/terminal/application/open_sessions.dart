@@ -64,7 +64,7 @@ class OpenSessions extends Notifier<List<OpenSession>> {
 
   OpenSession? byId(String id) => state.where((s) => s.id == id).firstOrNull;
 
-  void rename(String id, String title) => _set([for (final s in state) s.id == id ? _with(s, title: title) : s]);
+  void rename(String id, String title) => _set([for (final s in state) s.id == id ? _with(s, title: title, command: s.command) : s]);
 
   /// Points the session at another host, as when a quick connection is saved as a host.
   void reassign(String id, String hostId) => _set([
