@@ -80,6 +80,9 @@ Sincronizar hosts y claves entre dispositivos no debería costar. En Shelly es g
 - Carpeta local (para Syncthing) o repositorio Git por SSH, con historial y restauración
 - Mezcla por registro entre dispositivos, con los borrados marcados para no revivir lo eliminado
 
+**Idioma**
+- Español e inglés; sigue el idioma del dispositivo y se puede cambiar en Ajustes
+
 ## Instalación
 Shelly no está en Google Play. Se instala desde GitHub:
 
