@@ -1,7 +1,7 @@
 name: shelly
 description: Cliente SSH open source con sincronización gratuita de hosts y claves.
 publish_to: 'none'
-version: 0.5.0+8
+version: 0.6.0+9
 
 environment:
   sdk: ^3.12.2
