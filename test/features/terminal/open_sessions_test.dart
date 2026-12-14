@@ -39,6 +39,18 @@ void main() {
     expect(keeper.updates[2], ['', 'web']);
   });
 
+  test('renaming keeps the queued command until it is taken', () {
+    final container = ProviderContainer(overrides: [sessionKeeperProvider.overrideWithValue(RecordingKeeper())]);
+    addTearDown(container.dispose);
+    final sessions = container.read(openSessionsProvider.notifier);
+    final id = sessions.open('web', command: 'echo hi');
+
+    sessions.rename(id, 'web');
+
+    expect(sessions.takeCommand(id), 'echo hi');
+    expect(sessions.takeCommand(id), isNull);
+  });
+
   test('keeps the status of each session', () {
     final container = ProviderContainer(overrides: [sessionKeeperProvider.overrideWithValue(RecordingKeeper())]);
     addTearDown(container.dispose);
